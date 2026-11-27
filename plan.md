@@ -44,7 +44,7 @@ database -> render.
 - [x] 11. Measure render time and size; make the logo cheaper to embed if it is the slow part.
 - [x] 12. Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm knip`, and the running app.
 - [x] 13. Update README (PDF section) and these notes.
-- [ ] 14. Commit on the branch. Push or open a pull request only after the user says so.
+- [x] 14. Commit on the branch. Push or open a pull request only after the user says so.
 
 ## Results
 
