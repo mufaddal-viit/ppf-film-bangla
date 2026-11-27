@@ -12,6 +12,7 @@ import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { normalizePhone } from '@/lib/validation/lead';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES } from './constants';
+import { isPdfText, PDF_TEXT_MESSAGE, pdfText } from '@/lib/pdf/text';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const MAX_INSTALLERS = 30;
@@ -31,7 +32,7 @@ export function parseInstallers(input: string): string[] {
 }
 
 export const vendorFormSchema = z.object({
-  shopName: z.string().trim().min(2, 'Enter the shop name.').max(100),
+  shopName: pdfText(z.string().trim().min(2, 'Enter the shop name.').max(100)),
   contactName: z.string().trim().min(2, 'Enter the contact person.').max(100),
   email: z.email('Enter a valid email address.').max(254),
   phone: z
@@ -52,7 +53,8 @@ export const vendorFormSchema = z.object({
     .max(2000)
     .transform(parseInstallers)
     .refine((names) => names.length <= MAX_INSTALLERS, `List at most ${MAX_INSTALLERS} installers.`)
-    .refine((names) => names.every((name) => name.length <= 100), 'An installer name is too long.'),
+    .refine((names) => names.every((name) => name.length <= 100), 'An installer name is too long.')
+    .refine((names) => names.every(isPdfText), `Installer names: ${PDF_TEXT_MESSAGE}`),
 });
 
 const vendorPath = (id: string) => `${ADMIN_ROUTES.vendors}/${id}`;

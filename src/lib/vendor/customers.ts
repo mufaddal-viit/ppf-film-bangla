@@ -7,6 +7,7 @@ import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
+import { pdfText } from '@/lib/pdf/text';
 
 const phoneSchema = z
   .string()
@@ -18,13 +19,13 @@ const phoneSchema = z
 export const createVendorCustomer = vendorAction({
   name: 'vendor.customer.create',
   schema: z.object({
-    name: z.string().trim().min(1, 'Enter the customer name.').max(100),
+    name: pdfText(z.string().trim().min(1, 'Enter the customer name.').max(100)),
     phone: phoneSchema,
     email: z.string().trim().email().max(254).optional().or(z.literal('')),
-    make: z.string().trim().min(1, 'Enter the vehicle make.').max(40),
-    model: z.string().trim().min(1, 'Enter the vehicle model.').max(40),
+    make: pdfText(z.string().trim().min(1, 'Enter the vehicle make.').max(40)),
+    model: pdfText(z.string().trim().min(1, 'Enter the vehicle model.').max(40)),
     year: z.coerce.number().int().min(1990).max(2100).optional(),
-    plate: z.string().trim().max(20).optional(),
+    plate: pdfText(z.string().trim().max(20)).optional(),
   }),
   async handler(input, session) {
     const vehicle = { make: input.make, model: input.model, year: input.year, plate: input.plate || undefined };
@@ -52,10 +53,10 @@ export const addVendorCustomerVehicle = vendorAction({
   name: 'vendor.customer.vehicle.add',
   schema: z.object({
     id: z.string().regex(/^[0-9a-f]{24}$/),
-    make: z.string().trim().min(1, 'Enter the make.').max(40),
-    model: z.string().trim().min(1, 'Enter the model.').max(40),
+    make: pdfText(z.string().trim().min(1, 'Enter the make.').max(40)),
+    model: pdfText(z.string().trim().min(1, 'Enter the model.').max(40)),
     year: z.coerce.number().int().min(1990).max(2100).optional(),
-    plate: z.string().trim().max(20).optional(),
+    plate: pdfText(z.string().trim().max(20)).optional(),
   }),
   async handler(input, session) {
     // Verify the customer belongs to this vendor.

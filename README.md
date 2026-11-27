@@ -190,12 +190,16 @@ Installer shops sign in at `/vendor` (English only, outside the locale routes, n
 
 ## Warranty cards and PDFs
 
-Every installation generates a warranty card identified by its warranty number.
+Every installation generates a warranty card identified by its warranty number (`PPF-YYYY-NNNNN`).
 
-- **PDF generation:** `pdf-lib` generates A4 landscape warranty certificates with the business logo, warranty number, customer details, vehicle, product, installer, vendor shop, installation and expiry dates, roll LOT number, and area covered. The business logo is embedded as a PNG in the header.
-- **Download:** `GET /api/warranty/{number}/pdf` serves the PDF. Rate-limited at 20 requests/min per IP. No authentication required — the warranty number acts as the access token.
-- **Public lookup:** `/{locale}/warranty/{number}` shows warranty details with a Valid / Expired / Voided badge, all installation details, and a "Download warranty card (PDF)" button. `/{locale}/warranty` provides a search form to enter a warranty number. Pages are not indexed by search engines.
-- **Admin and vendor views:** PDF download links appear on the installation detail page (admin), installation list (vendor), and customer detail page (admin).
+- **PDF generation:** `pdf-lib` with the built-in Helvetica font draws an A4 landscape certificate (one page): logo, warranty number and status, customer, vehicle, product, installer, shop, installation and expiry dates, roll LOT number, area covered and a link to the public check page. Generated fresh on every request, never stored. Code: `src/lib/pdf/` (`warranty-data.ts` loads, `warranty-card.ts` draws, `response.ts` serves).
+- **English only:** the built-in font prints English and accented Latin letters only. Every field printed on the card (customer name, vehicle make, model and plate, area, shop name, installer names, product name and finish) rejects other scripts when entered. Anything unprintable already in the database prints as `?` instead of failing, and is logged as `warranty_pdf.unprintable_text`. Long values shrink, wrap to two lines, then end with `…`.
+- **Who can download:**
+  - Admin owners: `GET /admin/installations/{id}/pdf`.
+  - Vendors: `GET /vendor/installations/{id}/pdf`, only for their own shop. Any other id answers 404, the same as an id that does not exist.
+  - The routes sit under `/admin` and `/vendor` because the session cookies are scoped to those paths. There is no public PDF route.
+- **Abuse protection:** each request is checked in order of cost: id format (no I/O), then 30 requests/min per IP (shared by both routes), then session, then shop ownership, then the database. Requests without a session cookie are redirected by `src/proxy.ts` before reaching the route. Responses are `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`. The logo is decoded once per server instance and reused, so a card takes about 4 ms to draw.
+- **Public check:** `/{locale}/warranty` has a search form; `/{locale}/warranty/{number}` shows status, product, vehicle make and model, area, coverage dates and shop. No customer name, phone, plate or PDF, because warranty numbers are sequential and easy to guess. Malformed numbers are rejected before the database and lookups are limited to 10/min per IP. Not indexed by search engines.
 
 ## Invoices
 

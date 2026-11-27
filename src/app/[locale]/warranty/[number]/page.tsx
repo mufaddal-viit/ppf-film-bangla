@@ -1,4 +1,4 @@
-import { Download, ShieldCheck, ShieldOff, ShieldAlert } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, ShieldOff } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
@@ -7,6 +7,9 @@ import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { productRepository } from '@/lib/db/repositories/product.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { warrantyStatus } from '@/lib/pdf/warranty-data';
+import { rateLimit } from '@/lib/security/rate-limit';
+import { getRequestMeta } from '@/lib/security/request';
 
 export function generateStaticParams() {
   return [];
@@ -20,11 +23,36 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/warranty
   };
 }
 
-const FORMAT_DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
+const FORMAT_DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
+/** Warranty numbers look like PPF-2026-00042. Anything else is rejected before the database. */
+const WARRANTY_NUMBER = /^PPF-\d{4}-\d{5,6}$/;
+/** Per IP. A person checks a handful of numbers; a script guessing numbers is stopped quickly. */
+const LOOKUP_RATE_RULE = { requests: 10, windowSeconds: 60 };
+
+/**
+ * Public warranty check: anyone with a warranty number can see whether it is valid, for which
+ * product and vehicle model, and until when. No personal data (name, phone, plate) and no PDF:
+ * warranty numbers are sequential, so they are easy to guess.
+ */
 export default async function WarrantyLookupPage({ params }: PageProps<'/[locale]/warranty/[number]'>) {
-  const { locale, number } = await params;
+  const { locale, number: rawNumber } = await params;
   setRequestLocale(locale);
+
+  const number = rawNumber.trim().toUpperCase();
+  if (!WARRANTY_NUMBER.test(number)) notFound();
+
+  const { ip } = await getRequestMeta();
+  const { success } = await rateLimit('warranty-lookup', ip, LOOKUP_RATE_RULE);
+  if (!success) {
+    return (
+      <div className="c-container py-10">
+        <p className="mx-auto max-w-md text-center" role="alert">
+          Too many lookups. Please wait a minute and try again.
+        </p>
+      </div>
+    );
+  }
 
   const installation = await installationRepository.findByWarrantyNumber(number);
   if (!installation) notFound();
@@ -36,9 +64,9 @@ export default async function WarrantyLookupPage({ params }: PageProps<'/[locale
   ]);
 
   const vehicle = customer?.vehicles.find((v) => v.id === installation.vehicleId) ?? null;
-  const now = new Date();
-  const isVoided = !!installation.voidedAt;
-  const isExpired = !isVoided && installation.warrantyExpiresAt < now;
+  const status = warrantyStatus(installation);
+  const isVoided = status === 'voided';
+  const isExpired = status === 'expired';
   const StatusIcon = isVoided ? ShieldOff : isExpired ? ShieldAlert : ShieldCheck;
   const statusLabel = isVoided ? 'Voided' : isExpired ? 'Expired' : 'Valid';
   const statusClass = isVoided ? 'text-danger' : isExpired ? 'text-warning' : 'text-success';
@@ -54,19 +82,10 @@ export default async function WarrantyLookupPage({ params }: PageProps<'/[locale
 
         <div className="c-card divide-y divide-border">
           <dl className="c-warranty-details">
-            {customer && (
-              <div className="c-warranty-row">
-                <dt>Customer</dt>
-                <dd>{customer.name}</dd>
-              </div>
-            )}
             {vehicle && (
               <div className="c-warranty-row">
                 <dt>Vehicle</dt>
-                <dd>
-                  {[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ')}
-                  {vehicle.plate && <span className="ml-2 text-muted-foreground">({vehicle.plate})</span>}
-                </dd>
+                <dd>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ')}</dd>
               </div>
             )}
             {product && (
@@ -97,37 +116,14 @@ export default async function WarrantyLookupPage({ params }: PageProps<'/[locale
               <dt>Warranty expires</dt>
               <dd>{FORMAT_DATE.format(installation.warrantyExpiresAt)}</dd>
             </div>
-            <div className="c-warranty-row">
-              <dt>Installer</dt>
-              <dd>{installation.installer}</dd>
-            </div>
             {vendor && (
               <div className="c-warranty-row">
                 <dt>Installation shop</dt>
                 <dd>{vendor.shopName}</dd>
               </div>
             )}
-            {isVoided && installation.voidReason && (
-              <div className="c-warranty-row">
-                <dt>Void reason</dt>
-                <dd className="text-danger">{installation.voidReason}</dd>
-              </div>
-            )}
           </dl>
         </div>
-
-        {!isVoided && (
-          <div className="mt-6 text-center">
-            <a
-              href={`/api/warranty/${encodeURIComponent(installation.warrantyNumber)}/pdf`}
-              className="c-button inline-flex items-center gap-2"
-              data-variant="primary"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download warranty card (PDF)
-            </a>
-          </div>
-        )}
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
           This warranty was issued by {siteConfig.business.name}.

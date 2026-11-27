@@ -86,7 +86,7 @@ export default async function VendorInstallationsPage() {
                     <td>
                       {!isVoided && (
                         <a
-                          href={`/api/warranty/${encodeURIComponent(inst.warrantyNumber)}/pdf`}
+                          href={`${VENDOR_ROUTES.installations}/${inst.id}/pdf`}
                           className="c-admin-more inline-flex items-center gap-1"
                           target="_blank"
                           rel="noopener noreferrer"

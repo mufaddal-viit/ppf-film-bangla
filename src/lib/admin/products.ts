@@ -6,6 +6,7 @@ import { productRepository } from '@/lib/db/repositories/product.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, MAX_WARRANTY_YEARS } from './constants';
+import { pdfText } from '@/lib/pdf/text';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const DUPLICATE = 'A product with that name already exists.';
@@ -16,8 +17,8 @@ const checkbox = z
   .transform((value) => value === 'on');
 
 export const productFormSchema = z.object({
-  name: z.string().trim().min(2, 'Enter the product name.').max(80),
-  finish: z.string().trim().min(2, 'Enter the finish, for example Gloss or Matte.').max(40),
+  name: pdfText(z.string().trim().min(2, 'Enter the product name.').max(80)),
+  finish: pdfText(z.string().trim().min(2, 'Enter the finish, for example Gloss or Matte.').max(40)),
   warrantyYears: z.coerce
     .number('Enter the warranty length in years.')
     .int('Enter whole years.')

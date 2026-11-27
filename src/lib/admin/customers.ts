@@ -11,6 +11,7 @@ import { normalizePhone } from '@/lib/validation/lead';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, CUSTOMER_SEGMENTS } from './constants';
 import { toCsv, type CsvColumn } from './csv';
+import { pdfText } from '@/lib/pdf/text';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const NOT_FOUND = 'That customer no longer exists.';
@@ -47,7 +48,7 @@ export function parseTags(input: string): string[] {
 }
 
 const detailsSchema = z.object({
-  name: z.string().trim().min(2, 'Enter the customer name.').max(100),
+  name: pdfText(z.string().trim().min(2, 'Enter the customer name.').max(100)),
   phone: phoneSchema,
   email: z.union([z.literal(''), z.email('Enter a valid email address.').max(254)]),
   tags: z.string().max(200).transform(parseTags),
@@ -56,10 +57,10 @@ const detailsSchema = z.object({
 
 const maxYear = new Date().getFullYear() + 1;
 const vehicleSchema = z.object({
-  make: z.string().trim().min(1, 'Enter the make, for example Toyota.').max(40),
-  model: z.string().trim().min(1, 'Enter the model.').max(40),
+  make: pdfText(z.string().trim().min(1, 'Enter the make, for example Toyota.').max(40)),
+  model: pdfText(z.string().trim().min(1, 'Enter the model.').max(40)),
   year: z.union([z.literal(''), z.coerce.number().int().min(1950).max(maxYear, 'Enter a valid year.')]),
-  plate: z.string().trim().max(20),
+  plate: pdfText(z.string().trim().max(20)),
 });
 
 function refresh(id?: string) {

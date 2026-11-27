@@ -11,6 +11,7 @@ import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
+import { pdfText } from '@/lib/pdf/text';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 
@@ -19,7 +20,7 @@ export const installationFormSchema = z.object({
   vehicleId: z.string().min(1, 'Pick a vehicle.'),
   rollId: idSchema,
   installer: z.string().trim().min(1, 'Pick an installer.').max(100),
-  area: z.string().trim().min(1, 'Describe the area covered.').max(200),
+  area: pdfText(z.string().trim().min(1, 'Describe the area covered.').max(200)),
   metresUsed: z.coerce
     .number('Enter the metres of film used.')
     .min(ROLL_LIMITS.lengthM.min, `At least ${ROLL_LIMITS.lengthM.min} m.`)

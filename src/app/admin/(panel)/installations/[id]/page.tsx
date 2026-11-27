@@ -48,7 +48,7 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
         {!isVoided && (
           <>
             <a
-              href={`/api/warranty/${encodeURIComponent(installation.warrantyNumber)}/pdf`}
+              href={`${ADMIN_ROUTES.installations}/${installation.id}/pdf`}
               className="c-button inline-flex items-center gap-1"
               target="_blank"
               rel="noopener noreferrer"
