@@ -18,8 +18,9 @@ export async function GET(_request: Request, ctx: RouteContext<'/vendor/installa
   if (!session) redirect(VENDOR_ROUTES.login);
   if (session.mustChangePassword) redirect(VENDOR_ROUTES.account);
 
-  const installation = await installationRepository.findById(id);
-  if (!installation || installation.vendorId !== session.vendorId) return notFoundResponse();
+  // The shop is part of the query: another shop's installation is simply not found.
+  const installation = await installationRepository.findByIdForVendor(id, session.vendorId);
+  if (!installation) return notFoundResponse();
 
   return warrantyPdfResponse(installation, { portal: 'vendor', userId: session.userId });
 }

@@ -103,6 +103,15 @@ export const installationRepository = {
     return doc ? toInstallation(doc) : null;
   },
 
+  /** The installation, only if it was recorded by this vendor. */
+  async findByIdForVendor(id: string, vendorId: string): Promise<Installation | null> {
+    if (!ObjectId.isValid(id) || !ObjectId.isValid(vendorId)) return null;
+    const doc = await (
+      await installationsCollection()
+    ).findOne({ _id: new ObjectId(id), vendorId: new ObjectId(vendorId) });
+    return doc ? toInstallation(doc) : null;
+  },
+
   async findByWarrantyNumber(warrantyNumber: string): Promise<Installation | null> {
     const doc = await (await installationsCollection()).findOne({ warrantyNumber });
     return doc ? toInstallation(doc) : null;
@@ -132,12 +141,13 @@ export const installationRepository = {
     return docs.map(toInstallation);
   },
 
-  async listForCustomer(customerId: string): Promise<Installation[]> {
-    if (!ObjectId.isValid(customerId)) return [];
+  /** Pass `vendorId` (from the session) in the vendor portal to see only that shop's installations. */
+  async listForCustomer(customerId: string, vendorId?: string): Promise<Installation[]> {
+    if (!ObjectId.isValid(customerId) || (vendorId !== undefined && !ObjectId.isValid(vendorId))) return [];
     const docs = await (
       await installationsCollection()
     )
-      .find({ customerId: new ObjectId(customerId) })
+      .find({ customerId: new ObjectId(customerId), ...(vendorId && { vendorId: new ObjectId(vendorId) }) })
       .sort({ createdAt: -1 })
       .toArray();
     return docs.map(toInstallation);

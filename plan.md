@@ -1,68 +1,78 @@
-# Plan: secure and harden the warranty card PDF
+# Plan: vendor tenant isolation
 
-Branch: `fix/warranty-pdf-security`. Scope agreed on 2026-11-27.
+Branch: `fix/vendor-tenant-isolation` (on top of `fix/warranty-pdf-security`). Started 2026-11-28.
+The previous plan (warranty PDF) is complete; see commit `ecc19af`.
 
-## Decisions
+## The rule being enforced
 
-- Engine stays `pdf-lib` with the built-in Helvetica font. PDFs are English only.
-- A PDF is generated fresh on every request. Nothing is stored.
-- Out of scope: visual design, public share link / QR (option B, later), customer accounts (later),
-  invoices (the invoice PDF route is untouched and still reachable by guessing numbers).
-- Priority: nobody can read someone else's warranty, and nobody can cheaply flood the server
-  (Vercel free tier). Every request is rejected as early and as cheaply as possible.
+A vendor can read and change only rows that carry their own `vendorId`. The shop id always comes
+from the session, never from the form, and it is part of the database query itself (the filter of
+the `find` / `update`), not a check done after loading the row. A row of another shop is answered
+exactly like a row that does not exist.
 
-## Who gets what after this change
+## Holes found (all reachable by any signed-in vendor)
 
-| Who                           | Check                                                          | Gets                                            |
-| ----------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
-| Admin owner                   | Admin session (cookie on `/admin`)                             | Any warranty card                               |
-| Vendor                        | Vendor session (cookie on `/vendor`), password already changed | Cards for their own shop only, otherwise 404    |
-| Anyone with a warranty number | Nothing                                                        | Status check page without personal data, no PDF |
-
-Order of checks in each PDF route: id format (no I/O) -> IP rate limit -> session -> ownership ->
-database -> render.
+1. `addVendorCustomerVehicle` checks only that the customer belongs to _some_ shop, so a vendor can
+   add vehicles to another shop's customers.
+2. `recordInstallation` checks the roll but not the customer, so a vendor can issue a warranty on
+   another shop's customer (or a retail customer of the owner) and then download that customer's
+   name, phone and plate on the warranty PDF.
+3. `recordInstallation` takes the metres off the roll before inserting the installation; if the
+   insert fails, the metres are lost.
+4. Vendor customer page lists every installation of the customer, not only the shop's own.
+5. Vehicles can be pushed onto a customer without limit (document growth, up to MongoDB's 16 MB).
 
 ## Tasks
 
-- [x] 1. `src/lib/pdf/text.ts`: the set of characters Helvetica can print, a check for form
-      validation, a sanitiser for the renderer (never throws), and a fit/wrap helper.
-- [x] 2. English-only validation on every field printed on the card: customer name, vehicle make,
-      model and plate (vendor and admin forms), installation area, shop name, installer names,
-      product name and finish.
-- [x] 3. `src/lib/pdf/warranty-data.ts`: one loader that turns an installation into card data, shared
-      by both routes. Missing product, shop or roll gives "—", not a crash.
-- [x] 4. Harden `src/lib/pdf/warranty-card.ts` without changing the design: sanitise every string,
-      keep long values inside their column, header and footer, and print the real verify URL.
-- [x] 5. `src/lib/pdf/response.ts`: one response helper (`no-store`, `noindex`, safe filename).
-- [x] 6. Admin route `GET /admin/installations/[id]/pdf` (owner only).
-- [x] 7. Vendor route `GET /vendor/installations/[id]/pdf` (own shop only).
-- [x] 8. Delete `GET /api/warranty/[number]/pdf` and point every link at the new routes.
-- [x] 9. Public `/[locale]/warranty/[number]`: reject bad formats before the database, rate limit per
-      IP, remove customer name, plate, installer and void reason, remove the PDF button.
-- [x] 10. Unit tests: text helpers, renderer (long text, Arabic, missing data, one page), access
-      rules of both routes, English-only validation.
-- [x] 11. Measure render time and size; make the logo cheaper to embed if it is the slow part.
-- [x] 12. Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm knip`, and the running app.
-- [x] 13. Update README (PDF section) and these notes.
-- [x] 14. Commit on the branch. Push or open a pull request only after the user says so.
+- [x] 1. `customerRepository`: `findByIdForVendor`, `findManyForVendor` and `addVehicleForVendor`,
+      each with `vendorId` in the query filter; vehicle cap enforced in the update filter.
+- [x] 2. Fix `addVendorCustomerVehicle` (hole 1).
+- [x] 3. Fix `recordInstallation`: customer looked up with the shop in the filter, roll deduction
+      filtered by shop too, metres put back if the installation insert fails (holes 2 and 3).
+- [x] 4. Vendor pages: customer detail (scoped customer, own installations only), installations and
+      invoices lists (one scoped batch query for customer names instead of one query per row).
+- [x] 5. Same vehicle cap on the admin "add vehicle" action (hole 5).
+- [x] 6. Integration tests against an in-memory MongoDB for every hole above.
+- [x] 7. Read-only check script: lists installations whose customer belongs to another shop, so
+      earlier misuse of hole 2 can be spotted. (Hole 1 left no exact trace: the audit log stored
+      only the customer's name. From now on it stores the customer id.)
+- [x] 8. Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test`, running app.
+- [x] 9. README notes, commit. Push only after the user says so.
 
 ## Results
 
-- Unit tests: 20 new (`tests/unit/warranty-pdf.test.ts`), full suite 98 passed.
-- Live checks against `pnpm dev` with real sessions: no cookie or fake cookie -> login page; vendor A
-  gets own card, shop B's card -> 404; admin cookie on the vendor route and vice versa -> login page;
-  old `/api/warranty/.../pdf` -> 404; 31st request in a minute -> 429; public page shows no personal
-  data, 11th lookup in a minute -> "Too many lookups".
-- Render cost: 48 ms -> 4 ms per card after the logo is decoded once.
+- 8 integration tests (`tests/unit/tenant-isolation.test.ts`) on a real in-memory MongoDB. With
+  the old code put back, the two cross-shop tests fail; with the fix, all pass. Full suite: 106.
+- Running app with a real vendor session: own customer 200, retail customer of the owner 404.
+- `pnpm db:check-tenants` found the 2 cross-shop installations planted in the local test data.
 
-## Follow-ups (not done, outside this scope)
+## Audit findings waiting for a decision (not changed yet)
 
-- Invoice PDF `/api/invoice/[number]/pdf` can still be downloaded by guessing numbers. Same fix as
-  warranties, about the same size of change.
-- Bug found on the way: `addVendorCustomerVehicle` (`src/lib/vendor/customers.ts`) only checks
-  that the customer belongs to _some_ vendor, so one vendor can add a vehicle to another shop's
-  customer. Should compare with `session.vendorId`.
-- Customers can no longer download their own card from the public page. Comes back with the share
-  link / QR (option B) or customer accounts.
-- Design: the logo overlaps "WARRANTY CERTIFICATE" (existing layout, left for the design pass).
-- `config/site.ts` business details are still placeholders (they print in the card footer).
+Security:
+
+- A. Phone numbers are unique across all tenants. Creating a customer tells a vendor whether a phone
+  number already belongs to the owner's retail customers or to another shop ("already exists"),
+  and the same car owner cannot be a client of two shops. Fix: unique per shop
+  (`{ vendorId, phone }`), with a one-time index migration.
+- B. Vendor phone numbers are stored as typed (`+971 50…` and `050…` are different), while the
+  admin side normalises to E.164. Fix: normalise in the vendor form too (needed for A).
+- C. Staff (not only the owner) can list, edit and CSV-export every vendor's clients, and remove a
+  vehicle that a warranty points to. Decide what staff may see; block removing a vehicle with
+  installations.
+- D. Lead conversion matches by phone across all customers, so a retail lead can be merged into a
+  vendor's client. Fix: match only the owner's own customers.
+- E. Installation date accepts any date, so a vendor can backdate or forward-date a warranty (e.g.
+  installed 2100 -> valid until 2110). Fix: not in the future, not older than N days.
+- F. Invoice PDF still downloadable by guessing numbers (known, invoices were out of scope).
+- G. Invoice status has no transition rules (paid -> draft -> edit amounts is possible) and vendors
+  see drafts.
+
+Design (multi-tenant / wholesale model):
+
+- H. Invoices are made out to the vendor's end client for an installation. In the wholesale model
+  the owner bills the vendor for stock (rolls); the vendor bills their own client. Allocation of
+  a roll has no price and no link to a sale.
+- I. Owner's retail customers and vendors' clients share one collection and one admin list, so
+  retail marketing tools (opt-in segments, stats, export) mix in other businesses' clients.
+- J. No way for a vendor to order stock; allocation is admin-only and free-form.
+- K. Vendor lists are capped silently (200 customers on the list, 500 on the installation form).

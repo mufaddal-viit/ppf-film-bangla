@@ -18,20 +18,21 @@ pnpm dev
 
 `pnpm dev` starts a local MongoDB on `mongodb://127.0.0.1:27018/` (data kept in `.data/mongo`), creates collections and indexes, then runs Next.js at http://localhost:3000. Lead notification emails are logged to the terminal instead of sent, and Turnstile uses Cloudflare's always-pass test keys.
 
-| Command                     | What it does                                          |
-| --------------------------- | ----------------------------------------------------- |
-| `pnpm dev`                  | Local MongoDB + Next.js dev server                    |
-| `pnpm build` / `pnpm start` | Production build / serve it                           |
-| `pnpm typecheck`            | Route type generation + `tsc`                         |
-| `pnpm lint` / `pnpm format` | ESLint / Prettier                                     |
-| `pnpm knip`                 | Fails on unused files, exports and dependencies       |
-| `pnpm test`                 | Unit tests (schemas, action pipeline, JSON-LD)        |
-| `pnpm test:e2e`             | Playwright smoke tests (starts `pnpm dev` itself)     |
-| `pnpm db:setup`             | Create or update collections, validators and indexes  |
-| `pnpm db:seed`              | Insert sample leads (run while `pnpm dev` is running) |
-| `pnpm admin:create`         | Create the first admin user, or reset a password      |
-| `pnpm blog:seed`            | Add three starter blog posts (English and Arabic)     |
-| `pnpm assets:placeholders`  | Regenerate placeholder images                         |
+| Command                     | What it does                                             |
+| --------------------------- | -------------------------------------------------------- |
+| `pnpm dev`                  | Local MongoDB + Next.js dev server                       |
+| `pnpm build` / `pnpm start` | Production build / serve it                              |
+| `pnpm typecheck`            | Route type generation + `tsc`                            |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier                                        |
+| `pnpm knip`                 | Fails on unused files, exports and dependencies          |
+| `pnpm test`                 | Unit tests (schemas, action pipeline, JSON-LD)           |
+| `pnpm test:e2e`             | Playwright smoke tests (starts `pnpm dev` itself)        |
+| `pnpm db:setup`             | Create or update collections, validators and indexes     |
+| `pnpm db:seed`              | Insert sample leads (run while `pnpm dev` is running)    |
+| `pnpm db:check-tenants`     | Read-only: find installations on another shop's customer |
+| `pnpm admin:create`         | Create the first admin user, or reset a password         |
+| `pnpm blog:seed`            | Add three starter blog posts (English and Arabic)        |
+| `pnpm assets:placeholders`  | Regenerate placeholder images                            |
 
 ## How the project is organised
 
@@ -187,6 +188,8 @@ Installer shops sign in at `/vendor` (English only, outside the locale routes, n
 - **Stock:** view every roll allocated to the shop — product, length, metres remaining, allocation date. One vendor can never see another's stock (`rollRepository.listForVendor` filters by session).
 - **Account:** change password. First sign-in with a temporary password forces a password change before the rest of the portal is accessible.
 - **Sessions:** separate cookie and session store scoped to `/vendor`, same security model as the admin panel (SHA-256 hashed tokens, scrypt passwords, idle and absolute expiry).
+- **Tenant isolation:** a vendor reads and changes only rows carrying their own `vendorId`. The id comes from the session, never from the form, and it is part of the database filter itself (`findByIdForVendor`, `findManyForVendor`, `addVehicleForVendor`, `listForCustomer(id, vendorId)`, `deductMetres(id, vendorId, m)`), never a check after loading the row. Another shop's row is answered exactly like a missing one. A customer holds at most 20 vehicles. Covered by `tests/unit/tenant-isolation.test.ts`, which runs the real actions against an in-memory MongoDB.
+- **Checking existing data:** `pnpm db:check-tenants` (read-only) lists installations recorded on a customer of another shop or on a retail customer of the owner. Run it once against production: before November 2026 a vendor could record a warranty on any customer.
 
 ## Warranty cards and PDFs
 

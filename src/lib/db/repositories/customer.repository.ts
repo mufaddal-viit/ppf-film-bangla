@@ -47,6 +47,11 @@ async function updateOne(id: string, update: UpdateFilter<CustomerDocument>): Pr
 
 const touch = () => ({ updatedAt: new Date() });
 
+/** A customer holds at most this many vehicles, so a document cannot be grown without limit. */
+export const MAX_VEHICLES = 20;
+/** Part of an update filter: matches only while the array has fewer than MAX_VEHICLES entries. */
+const hasRoomForVehicle = { [`vehicles.${MAX_VEHICLES - 1}`]: { $exists: false } };
+
 export const customerRepository = {
   async list(filter: CustomerFilter, { skip, limit }: { skip: number; limit: number }) {
     const collection = await customersCollection();
@@ -94,8 +99,17 @@ export const customerRepository = {
       ...(!email && { $unset: { email: '' } }),
     }),
 
-  addVehicle: (id: string, vehicle: Omit<CustomerVehicle, 'id'>) =>
-    updateOne(id, { $push: { vehicles: { id: randomUUID(), ...vehicle } }, $set: touch() }),
+  /** False when the customer does not exist or already has the maximum of vehicles. */
+  async addVehicle(id: string, vehicle: Omit<CustomerVehicle, 'id'>): Promise<boolean> {
+    if (!ObjectId.isValid(id)) return false;
+    const result = await (
+      await customersCollection()
+    ).updateOne(
+      { _id: new ObjectId(id), ...hasRoomForVehicle },
+      { $push: { vehicles: { id: randomUUID(), ...vehicle } }, $set: touch() },
+    );
+    return result.matchedCount === 1;
+  },
 
   removeVehicle: (id: string, vehicleId: string) =>
     updateOne(id, { $pull: { vehicles: { id: vehicleId } }, $set: touch() }),
@@ -118,6 +132,43 @@ export const customerRepository = {
   /** Every tag in use, for the list filter. */
   async tags(): Promise<string[]> {
     return ((await (await customersCollection()).distinct('tags')) as string[]).sort();
+  },
+
+  // ------------------------------------------------------------------ vendor portal
+  // Every vendor query carries the shop id from the session in its filter, so another shop's
+  // customer is simply not found. Never load by id and compare afterwards.
+
+  /** The customer, only if it belongs to this vendor. */
+  async findByIdForVendor(id: string, vendorId: string): Promise<Customer | null> {
+    if (!ObjectId.isValid(id) || !ObjectId.isValid(vendorId)) return null;
+    const doc = await (
+      await customersCollection()
+    ).findOne({ _id: new ObjectId(id), vendorId: new ObjectId(vendorId) });
+    return doc ? toCustomer(doc) : null;
+  },
+
+  /** Several customers in one query, keeping only those of this vendor. */
+  async findManyForVendor(ids: string[], vendorId: string): Promise<Customer[]> {
+    const valid = [...new Set(ids)].filter((id) => ObjectId.isValid(id));
+    if (valid.length === 0 || !ObjectId.isValid(vendorId)) return [];
+    const docs = await (
+      await customersCollection()
+    )
+      .find({ _id: { $in: valid.map((id) => new ObjectId(id)) }, vendorId: new ObjectId(vendorId) })
+      .toArray();
+    return docs.map(toCustomer);
+  },
+
+  /** False when the customer does not exist, belongs to another vendor or has the maximum of vehicles. */
+  async addVehicleForVendor(id: string, vendorId: string, vehicle: Omit<CustomerVehicle, 'id'>): Promise<boolean> {
+    if (!ObjectId.isValid(id) || !ObjectId.isValid(vendorId)) return false;
+    const result = await (
+      await customersCollection()
+    ).updateOne(
+      { _id: new ObjectId(id), vendorId: new ObjectId(vendorId), ...hasRoomForVehicle },
+      { $push: { vehicles: { id: randomUUID(), ...vehicle } }, $set: touch() },
+    );
+    return result.matchedCount === 1;
   },
 
   /** Customers that belong to a specific vendor. */

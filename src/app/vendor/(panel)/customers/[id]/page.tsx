@@ -17,13 +17,13 @@ export const metadata: Metadata = { title: 'Customer' };
 export default async function VendorCustomerPage({ params }: PageProps<'/vendor/customers/[id]'>) {
   const session = await requireVendorSession();
   const { id } = await params;
-  const customer = await customerRepository.findById(id);
-  // Only show customers that belong to this vendor.
-  if (!customer || String((customer as Record<string, unknown>).vendorId ?? '') !== session.vendorId) notFound();
+  // The shop is part of the query: another shop's customer is answered as "not found".
+  const customer = await customerRepository.findByIdForVendor(id, session.vendorId);
+  if (!customer) notFound();
   const format = adminDates(siteConfig.locale.timezone);
 
   const [installations, products] = await Promise.all([
-    installationRepository.listForCustomer(id),
+    installationRepository.listForCustomer(id, session.vendorId),
     productRepository.list(),
   ]);
   const productMap = new Map(products.map((p) => [p.id, p.name]));

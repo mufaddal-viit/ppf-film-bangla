@@ -4,7 +4,12 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { siteConfig } from '@/lib/config';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
-import { customerRepository, type Customer, type CustomerFilter } from '@/lib/db/repositories/customer.repository';
+import {
+  customerRepository,
+  MAX_VEHICLES,
+  type Customer,
+  type CustomerFilter,
+} from '@/lib/db/repositories/customer.repository';
 import { leadRepository } from '@/lib/db/repositories/lead.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { normalizePhone } from '@/lib/validation/lead';
@@ -108,7 +113,10 @@ export const addCustomerVehicle = adminAction({
   schema: vehicleSchema.extend({ id: idSchema }),
   async handler({ id, make, model, year, plate }, session) {
     const vehicle = { make, model, ...(year !== '' && { year }), ...(plate && { plate }) };
-    if (!(await customerRepository.addVehicle(id, vehicle))) throw new ActionError(NOT_FOUND);
+    if (!(await customerRepository.addVehicle(id, vehicle))) {
+      const exists = await customerRepository.findById(id);
+      throw new ActionError(exists ? `A customer can have at most ${MAX_VEHICLES} vehicles.` : NOT_FOUND);
+    }
     await auditRepository.record(session, 'customer.vehicle_added', id, `${make} ${model}`);
     refresh(id);
     return 'Vehicle added.';

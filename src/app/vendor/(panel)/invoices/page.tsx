@@ -26,12 +26,12 @@ export default async function VendorInvoicesPage() {
   const invoices = await invoiceRepository.listForVendor(vendorId);
   const format = adminDates(siteConfig.locale.timezone);
 
-  const customerIds = [...new Set(invoices.map((i) => i.customerId))];
-  const customerMap = new Map<string, string>();
-  for (const cid of customerIds) {
-    const c = await customerRepository.findById(cid);
-    if (c) customerMap.set(cid, c.name);
-  }
+  // One query for every customer name, limited to this shop's customers.
+  const customers = await customerRepository.findManyForVendor(
+    invoices.map((i) => i.customerId),
+    vendorId,
+  );
+  const customerMap = new Map(customers.map((c) => [c.id, c.name]));
 
   return (
     <>

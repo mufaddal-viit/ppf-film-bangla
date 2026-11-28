@@ -79,14 +79,18 @@ export const rollRepository = {
   /**
    * Atomically deduct metres from a roll. The update only succeeds when usedM + metres <= lengthM,
    * so two concurrent installations cannot overcommit the roll. Returns false when the roll does
-   * not exist or does not have enough film left.
+   * not exist, is not allocated to `vendorId`, or does not have enough film left.
    */
-  async deductMetres(id: string, metres: number): Promise<boolean> {
-    if (!ObjectId.isValid(id)) return false;
+  async deductMetres(id: string, vendorId: string, metres: number): Promise<boolean> {
+    if (!ObjectId.isValid(id) || !ObjectId.isValid(vendorId)) return false;
     const result = await (
       await rollsCollection()
     ).updateOne(
-      { _id: new ObjectId(id), $expr: { $lte: [{ $add: ['$usedM', metres] }, '$lengthM'] } },
+      {
+        _id: new ObjectId(id),
+        vendorId: new ObjectId(vendorId),
+        $expr: { $lte: [{ $add: ['$usedM', metres] }, '$lengthM'] },
+      },
       { $inc: { usedM: metres }, $set: { updatedAt: new Date() } },
     );
     return result.modifiedCount === 1;
@@ -99,6 +103,13 @@ export const rollRepository = {
       await rollsCollection()
     ).updateOne({ _id: new ObjectId(id) }, { $inc: { usedM: -metres }, $set: { updatedAt: new Date() } });
     return result.modifiedCount === 1;
+  },
+
+  /** The roll, only if it is allocated to this vendor. */
+  async findByIdForVendor(id: string, vendorId: string): Promise<Roll | null> {
+    if (!ObjectId.isValid(id) || !ObjectId.isValid(vendorId)) return null;
+    const doc = await (await rollsCollection()).findOne({ _id: new ObjectId(id), vendorId: new ObjectId(vendorId) });
+    return doc ? toRoll(doc) : null;
   },
 
   async findById(id: string): Promise<Roll | null> {

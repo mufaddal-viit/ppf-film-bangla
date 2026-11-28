@@ -20,13 +20,12 @@ export default async function VendorInstallationsPage() {
   ]);
   const format = adminDates(siteConfig.locale.timezone);
 
-  // Batch-load customer names for display.
-  const customerIds = [...new Set(installations.map((i) => i.customerId))];
-  const customerMap = new Map<string, string>();
-  for (const cid of customerIds) {
-    const c = await customerRepository.findById(cid);
-    if (c) customerMap.set(cid, c.name);
-  }
+  // One query for every customer name, limited to this shop's customers.
+  const customers = await customerRepository.findManyForVendor(
+    installations.map((i) => i.customerId),
+    vendorId,
+  );
+  const customerMap = new Map(customers.map((c) => [c.id, c.name]));
   const productMap = new Map(products.map((p) => [p.id, p.name]));
 
   const active = installations.filter((i) => !i.voidedAt).length;

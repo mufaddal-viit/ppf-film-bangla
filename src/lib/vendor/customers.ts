@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ActionError } from '@/lib/admin/action';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
-import { customerRepository } from '@/lib/db/repositories/customer.repository';
+import { customerRepository, MAX_VEHICLES } from '@/lib/db/repositories/customer.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
@@ -59,23 +59,18 @@ export const addVendorCustomerVehicle = vendorAction({
     plate: pdfText(z.string().trim().max(20)).optional(),
   }),
   async handler(input, session) {
-    // Verify the customer belongs to this vendor.
-    const customer = await customerRepository.findById(input.id);
-    if (!customer || !(customer as Record<string, unknown>).vendorId) {
-      throw new ActionError('Customer not found.');
-    }
-    await customerRepository.addVehicle(input.id, {
+    // The shop is part of the update filter: another shop's customer is answered as "not found".
+    const added = await customerRepository.addVehicleForVendor(input.id, session.vendorId, {
       make: input.make,
       model: input.model,
       year: input.year,
       plate: input.plate || undefined,
     });
-    await auditRepository.record(
-      session,
-      'vendor.customer.vehicle_added',
-      customer.name,
-      `${input.make} ${input.model}`,
-    );
+    if (!added) {
+      const customer = await customerRepository.findByIdForVendor(input.id, session.vendorId);
+      throw new ActionError(customer ? `A customer can have at most ${MAX_VEHICLES} vehicles.` : 'Customer not found.');
+    }
+    await auditRepository.record(session, 'vendor.customer.vehicle_added', input.id, `${input.make} ${input.model}`);
     revalidatePath(`${VENDOR_ROUTES.customers}/${input.id}`);
     return `${input.make} ${input.model} added.`;
   },

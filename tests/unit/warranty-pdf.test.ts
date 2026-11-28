@@ -20,7 +20,14 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.adminSession }));
 vi.mock('@/lib/vendor/session', () => ({ getVendorSession: mocks.vendorSession }));
 vi.mock('@/lib/db/repositories/installation.repository', () => ({
-  installationRepository: { findById: mocks.findInstallation },
+  installationRepository: {
+    findById: mocks.findInstallation,
+    // Same contract as the real query: the shop is part of the filter.
+    findByIdForVendor: async (id: string, vendorId: string) => {
+      const found = await mocks.findInstallation(id);
+      return found?.vendorId === vendorId ? found : null;
+    },
+  },
 }));
 vi.mock('@/lib/security/request', () => ({
   getRequestMeta: async () => ({ ip: mocks.ip.value, origin: null, host: null }),
