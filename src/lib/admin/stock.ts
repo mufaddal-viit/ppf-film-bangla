@@ -7,6 +7,7 @@ import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
+import { lotNumberSchema } from '@/lib/warranty/rules';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, ROLL_LIMITS } from './constants';
 import { rollSize } from './format';
@@ -31,17 +32,7 @@ function measurement(label: string, unit: string, { min, max }: { min: number; m
 export const rollFormSchema = z.object({
   vendorId: idSchema,
   productId: idSchema,
-  lotNumber: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/\s+/g, ' '))
-    .pipe(
-      z
-        .string()
-        .min(3, 'Enter the LOT number printed on the roll.')
-        .max(40, 'The LOT number is too long.')
-        .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_-]*$/, 'A LOT number can hold letters, numbers, spaces and . / _ - only.'),
-    ),
+  lotNumber: lotNumberSchema,
   widthCm: measurement('width', 'centimetres', ROLL_LIMITS.widthCm, 1),
   lengthM: measurement('length', 'metres', ROLL_LIMITS.lengthM, 2),
 });
@@ -55,6 +46,7 @@ function refresh(vendorId: string) {
 
 /** Gives one roll to a shop. Only stock allocated here can later be used on an installation. */
 export const allocateRoll = adminAction({
+  vendorPortal: true,
   name: 'stock.allocate',
   role: 'owner',
   schema: rollFormSchema,
@@ -86,6 +78,7 @@ export const allocateRoll = adminAction({
 
 /** Corrects a mistake: a roll can be taken back only while nothing has been cut from it. */
 export const removeRoll = adminAction({
+  vendorPortal: true,
   name: 'stock.remove',
   role: 'owner',
   schema: z.object({ id: idSchema }),

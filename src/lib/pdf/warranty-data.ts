@@ -15,8 +15,9 @@ export function warrantyStatus(installation: Installation, now = new Date()): Wa
 }
 
 /**
- * Looks up everything the warranty card prints. A customer, product, shop or roll that has since
- * been deleted prints as "—" instead of failing the download.
+ * Looks up everything the warranty card prints. An owner sale has no shop or roll: the business
+ * is the installation shop and the LOT number is the one typed in with the sale. A customer,
+ * product, shop or roll that has since been deleted prints as "—" instead of failing the download.
  */
 export async function loadWarrantyCard(installation: Installation): Promise<WarrantyCardData> {
   const [customer, product, vendor, roll, logoBytes] = await Promise.all([
@@ -50,7 +51,7 @@ export async function loadWarrantyCard(installation: Installation): Promise<Warr
     vehicle: customer?.vehicles.find((v) => v.id === installation.vehicleId) ?? null,
     product: product ? `${product.name} (${product.finish})` : '',
     warrantyYears: product?.warrantyYears ?? null,
-    vendorShopName: vendor?.shopName ?? '',
-    lotNumber: roll?.lotNumber ?? '',
+    vendorShopName: installation.vendorId ? (vendor?.shopName ?? '') : business.name,
+    lotNumber: (installation.rollId ? roll?.lotNumber : installation.lotNumber) ?? '',
   };
 }

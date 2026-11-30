@@ -2,7 +2,6 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { siteConfig } from '@/lib/config';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
 import {
   customerRepository,
@@ -10,9 +9,10 @@ import {
   type Customer,
   type CustomerFilter,
 } from '@/lib/db/repositories/customer.repository';
+import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { leadRepository } from '@/lib/db/repositories/lead.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
-import { normalizePhone } from '@/lib/validation/lead';
+import { customerPhoneSchema } from '@/lib/validation/phone';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, CUSTOMER_SEGMENTS } from './constants';
 import { toCsv, type CsvColumn } from './csv';
@@ -26,19 +26,6 @@ const checkbox = z
   .string()
   .optional()
   .transform((value) => value === 'on');
-
-const phoneSchema = z
-  .string()
-  .trim()
-  .max(30)
-  .transform((value, ctx) => {
-    const e164 = normalizePhone(value, siteConfig.locale.phoneRegion);
-    if (!e164) {
-      ctx.addIssue({ code: 'custom', message: 'Enter a valid phone number, with the country code if it is abroad.' });
-      return z.NEVER;
-    }
-    return e164;
-  });
 
 /** "PPF, Fleet " -> ["ppf", "fleet"]. */
 export function parseTags(input: string): string[] {
@@ -54,7 +41,7 @@ export function parseTags(input: string): string[] {
 
 const detailsSchema = z.object({
   name: pdfText(z.string().trim().min(2, 'Enter the customer name.').max(100)),
-  phone: phoneSchema,
+  phone: customerPhoneSchema,
   email: z.union([z.literal(''), z.email('Enter a valid email address.').max(254)]),
   tags: z.string().max(200).transform(parseTags),
   marketingOptIn: checkbox,
@@ -114,7 +101,7 @@ export const addCustomerVehicle = adminAction({
   async handler({ id, make, model, year, plate }, session) {
     const vehicle = { make, model, ...(year !== '' && { year }), ...(plate && { plate }) };
     if (!(await customerRepository.addVehicle(id, vehicle))) {
-      const exists = await customerRepository.findById(id);
+      const exists = await customerRepository.findOwnById(id);
       throw new ActionError(exists ? `A customer can have at most ${MAX_VEHICLES} vehicles.` : NOT_FOUND);
     }
     await auditRepository.record(session, 'customer.vehicle_added', id, `${make} ${model}`);
@@ -127,6 +114,11 @@ export const removeCustomerVehicle = adminAction({
   name: 'customer.remove_vehicle',
   schema: z.object({ id: idSchema, vehicleId: z.uuid() }),
   async handler({ id, vehicleId }, session) {
+    // A warranty names this vehicle; removing it would leave the card without a car.
+    const installations = await installationRepository.listForCustomer(id);
+    if (installations.some((installation) => installation.vehicleId === vehicleId)) {
+      throw new ActionError('This vehicle has a warranty, so it cannot be removed.');
+    }
     if (!(await customerRepository.removeVehicle(id, vehicleId))) throw new ActionError(NOT_FOUND);
     await auditRepository.record(session, 'customer.vehicle_removed', id);
     refresh(id);
@@ -164,7 +156,8 @@ export const convertLeadToCustomer = adminAction({
     const lead = await leadRepository.findById(leadId);
     if (!lead) throw new ActionError('That enquiry no longer exists.');
 
-    let id = (await customerRepository.findByPhone(lead.phone))?.id;
+    // Only the owner's own customers: a website enquiry is never merged into a shop's client.
+    let id = (await customerRepository.findOwnByPhone(lead.phone))?.id;
     if (!id) {
       const { make, model, year } = lead.vehicle ?? {};
       ({ id } = await customerRepository.create({

@@ -22,8 +22,13 @@ const rows = await db
   .aggregate<{ warrantyNumber: string; createdAt: Date; shop?: string; customer?: string; customerShop?: string }>([
     { $lookup: { from: COLLECTIONS.customers, localField: 'customerId', foreignField: '_id', as: 'customer' } },
     { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-    // Suspicious: the customer belongs to no shop (a retail customer) or to a different shop.
-    { $match: { $expr: { $ne: [{ $ifNull: ['$customer.vendorId', null] }, '$vendorId'] } } },
+    // Suspicious: the customer belongs to another shop than the installation. An owner sale (no
+    // shop) on an owner's customer (no shop) is fine: both sides are null.
+    {
+      $match: {
+        $expr: { $ne: [{ $ifNull: ['$customer.vendorId', null] }, { $ifNull: ['$vendorId', null] }] },
+      },
+    },
     { $lookup: { from: COLLECTIONS.vendors, localField: 'vendorId', foreignField: '_id', as: 'shop' } },
     {
       $lookup: { from: COLLECTIONS.vendors, localField: 'customer.vendorId', foreignField: '_id', as: 'customerShop' },
@@ -52,7 +57,7 @@ if (rows.length === 0) {
         ? 'customer deleted'
         : `${row.customer}, ${row.customerShop ? `customer of ${row.customerShop}` : 'retail customer of the owner'}`;
     console.log(
-      `  ${row.warrantyNumber}  ${row.createdAt.toISOString().slice(0, 10)}  recorded by ${row.shop ?? '?'}  ->  ${owner}`,
+      `  ${row.warrantyNumber}  ${row.createdAt.toISOString().slice(0, 10)}  recorded by ${row.shop ?? 'the owner'}  ->  ${owner}`,
     );
   }
   console.log('\nReview these with the shops involved; void any that were not real installations.');

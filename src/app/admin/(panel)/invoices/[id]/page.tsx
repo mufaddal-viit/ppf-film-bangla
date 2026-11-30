@@ -14,6 +14,7 @@ import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { invoiceRepository } from '@/lib/db/repositories/invoice.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
 
 export const metadata: Metadata = { title: 'Invoice' };
 
@@ -32,28 +33,35 @@ export default async function AdminInvoicePage({ params }: PageProps<'/admin/inv
   await requireSession('owner');
   const { id } = await params;
   const invoice = await invoiceRepository.findById(id);
-  if (!invoice) notFound();
+  if (!invoice || isHiddenVendorRow(invoice)) notFound();
 
-  const [customer, vendor] = await Promise.all([
+  const showShop = isVendorPortalEnabled() && Boolean(invoice.vendorId);
+  const [customer, vendor, installations] = await Promise.all([
     customerRepository.findById(invoice.customerId),
-    vendorRepository.findById(invoice.vendorId),
+    showShop ? vendorRepository.findById(invoice.vendorId) : null,
+    Promise.all(invoice.installationIds.map((iid) => installationRepository.findById(iid))),
   ]);
   const format = adminDates(siteConfig.locale.timezone);
-
-  // Load linked installations.
-  const installations = await Promise.all(invoice.installationIds.map((iid) => installationRepository.findById(iid)));
+  const title = invoice.invoiceNumber ?? 'Draft invoice';
 
   return (
     <>
       <Link href={ADMIN_ROUTES.invoices} className="c-admin-back">
         All invoices
       </Link>
-      <PageHead title={invoice.invoiceNumber} intro={`Created ${format.dateTime(invoice.createdAt)}`}>
+      <PageHead
+        title={title}
+        intro={
+          invoice.invoiceNumber
+            ? `Created ${format.dateTime(invoice.createdAt)}`
+            : `Created ${format.dateTime(invoice.createdAt)}. It gets its number when you issue it.`
+        }
+      >
         <Pill tone={STATUS_TONE[invoice.status]}>
           {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
         </Pill>
         <a
-          href={`/api/invoice/${encodeURIComponent(invoice.invoiceNumber)}/pdf`}
+          href={`${ADMIN_ROUTES.invoices}/${invoice.id}/pdf`}
           className="c-button inline-flex items-center gap-1"
           target="_blank"
           rel="noopener noreferrer"
@@ -79,18 +87,29 @@ export default async function AdminInvoicePage({ params }: PageProps<'/admin/inv
                   )}
                 </dd>
               </div>
-              <div>
-                <dt>Vendor</dt>
-                <dd>
-                  {vendor ? (
-                    <Link href={`${ADMIN_ROUTES.vendors}/${vendor.id}`} className="c-admin-more">
-                      {vendor.shopName}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
-                </dd>
-              </div>
+              {invoice.billedTo && (
+                <div>
+                  <dt>Billed to</dt>
+                  <dd>
+                    {invoice.billedTo.name}, <span dir="ltr">{invoice.billedTo.phone}</span>
+                    {invoice.billedTo.email && `, ${invoice.billedTo.email}`}
+                  </dd>
+                </div>
+              )}
+              {showShop && (
+                <div>
+                  <dt>Vendor</dt>
+                  <dd>
+                    {vendor ? (
+                      <Link href={`${ADMIN_ROUTES.vendors}/${vendor.id}`} className="c-admin-more">
+                        {vendor.shopName}
+                      </Link>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                </div>
+              )}
               {invoice.issuedAt && (
                 <div>
                   <dt>Issued</dt>
@@ -190,10 +209,13 @@ export default async function AdminInvoicePage({ params }: PageProps<'/admin/inv
               <AdminForm action={setInvoiceStatus} submitLabel="Issue invoice">
                 <input type="hidden" name="id" value={invoice.id} />
                 <input type="hidden" name="status" value="issued" />
-                <p className="c-admin-muted">Mark this invoice as issued and sent to the customer.</p>
+                <p className="c-admin-muted">
+                  Gives the invoice its number and fixes the customer details on it. After this the amounts cannot
+                  change.
+                </p>
               </AdminForm>
             )}
-            {(invoice.status === 'draft' || invoice.status === 'issued') && (
+            {invoice.status === 'issued' && (
               <AdminForm action={setInvoiceStatus} submitLabel="Mark as paid">
                 <input type="hidden" name="id" value={invoice.id} />
                 <input type="hidden" name="status" value="paid" />

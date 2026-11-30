@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return new Response('Sign in to export customers.', { status: 401 });
 
-  const filter = parseCustomerFilter(Object.fromEntries(new URL(request.url).searchParams));
+  // Only the owner's own customers: a shop's clients are not the owner's to export or market to.
+  const filter = { ...parseCustomerFilter(Object.fromEntries(new URL(request.url).searchParams)), own: true };
   const { items } = await customerRepository.list(filter, { skip: 0, limit: MAX_ROWS });
   await auditRepository.record(session, 'customer.exported', undefined, `${items.length} rows`);
 

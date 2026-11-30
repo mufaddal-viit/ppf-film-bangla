@@ -11,6 +11,7 @@ import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
+import { INSTALLED_AT_MAX_AGE_DAYS, installedAtBounds } from '@/lib/warranty/rules';
 
 export const metadata: Metadata = { title: 'Record installation' };
 
@@ -80,6 +81,7 @@ export default async function VendorNewInstallationPage() {
               rolls={rollOptions}
               installers={session.vendor.installers}
               vehiclesByCustomer={vehiclesByCustomer}
+              dates={installedAtBounds(INSTALLED_AT_MAX_AGE_DAYS.vendor)}
             />
           </AdminForm>
         </Panel>

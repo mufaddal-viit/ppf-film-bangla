@@ -2,11 +2,18 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { ObjectId, type Filter, type UpdateFilter, type WithId } from 'mongodb';
 import { RETARGET_AFTER_DAYS, type CustomerSegment } from '@/lib/admin/constants';
+import { ownerOnlyFilter } from '@/lib/features';
 import { customersCollection, type CustomerDocument, type CustomerVehicle } from '../collections';
 
 export type Customer = Omit<CustomerDocument, '_id'> & { id: string };
 
-export type CustomerFilter = { q?: string; segment?: CustomerSegment; tag?: string };
+export type CustomerFilter = {
+  q?: string;
+  segment?: CustomerSegment;
+  tag?: string;
+  /** Only the owner's own customers (no shop), e.g. when picking who a sale is for. */
+  own?: boolean;
+};
 
 type CustomerDetails = Pick<CustomerDocument, 'name' | 'phone' | 'tags' | 'marketingOptIn'> & { email?: string };
 
@@ -14,12 +21,19 @@ function toCustomer({ _id, ...doc }: WithId<CustomerDocument>): Customer {
   return { id: _id.toHexString(), ...doc };
 }
 
+/**
+ * The owner's own customers: no shop. Admin changes only ever reach these, because a shop's client
+ * is the shop's to edit and the admin may only view it. Always part of the query filter itself.
+ */
+const OWN = { vendorId: { $exists: false } } as const;
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const retargetCutoff = () => new Date(Date.now() - RETARGET_AFTER_DAYS * 86_400_000);
 
-function toQuery({ q, segment, tag }: CustomerFilter): Filter<CustomerDocument> {
-  const query: Filter<CustomerDocument> = {};
+/** Admin list, stats, tags and export. With the vendor portal off, only the owner's own customers. */
+function toQuery({ q, segment, tag, own }: CustomerFilter): Filter<CustomerDocument> {
+  const query: Filter<CustomerDocument> = own ? { ...OWN } : { ...ownerOnlyFilter() };
   if (segment === 'opted-in' || segment === 'due') query.marketingOptIn = true;
   if (segment === 'due') {
     query.$and = [{ $or: [{ lastContactedAt: { $exists: false } }, { lastContactedAt: { $lt: retargetCutoff() } }] }];
@@ -41,7 +55,7 @@ function toQuery({ q, segment, tag }: CustomerFilter): Filter<CustomerDocument> 
 
 async function updateOne(id: string, update: UpdateFilter<CustomerDocument>): Promise<boolean> {
   if (!ObjectId.isValid(id)) return false;
-  const result = await (await customersCollection()).updateOne({ _id: new ObjectId(id) }, update);
+  const result = await (await customersCollection()).updateOne({ _id: new ObjectId(id), ...OWN }, update);
   return result.matchedCount === 1;
 }
 
@@ -69,9 +83,33 @@ export const customerRepository = {
     return doc ? toCustomer(doc) : null;
   },
 
-  async findByPhone(phone: string): Promise<Customer | null> {
-    const doc = await (await customersCollection()).findOne({ phone });
+  // ------------------------------------------------------------------ owner's own customers
+  // Customers with no shop: the people the owner sells to directly. Owner sales and lead
+  // conversion only ever touch these, so a vendor's client can never be sold to or merged into.
+
+  /** The customer, only if it is one of the owner's own (no shop). */
+  async findOwnById(id: string): Promise<Customer | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const doc = await (await customersCollection()).findOne({ _id: new ObjectId(id), ...OWN });
     return doc ? toCustomer(doc) : null;
+  },
+
+  /** The owner's own customer with this phone number (E.164), if any. */
+  async findOwnByPhone(phone: string): Promise<Customer | null> {
+    const doc = await (await customersCollection()).findOne({ phone, ...OWN });
+    return doc ? toCustomer(doc) : null;
+  },
+
+  /** Several customers in one query, for names in admin lists. Hidden shops' customers are left out. */
+  async findMany(ids: string[]): Promise<Customer[]> {
+    const valid = [...new Set(ids)].filter((id) => ObjectId.isValid(id));
+    if (valid.length === 0) return [];
+    const docs = await (
+      await customersCollection()
+    )
+      .find({ _id: { $in: valid.map((id) => new ObjectId(id)) }, ...ownerOnlyFilter() })
+      .toArray();
+    return docs.map(toCustomer);
   },
 
   /** Throws MongoDB's duplicate key error when the phone number is already a customer. */
@@ -99,13 +137,13 @@ export const customerRepository = {
       ...(!email && { $unset: { email: '' } }),
     }),
 
-  /** False when the customer does not exist or already has the maximum of vehicles. */
+  /** False when the customer is not one of the owner's own, or already has the maximum of vehicles. */
   async addVehicle(id: string, vehicle: Omit<CustomerVehicle, 'id'>): Promise<boolean> {
     if (!ObjectId.isValid(id)) return false;
     const result = await (
       await customersCollection()
     ).updateOne(
-      { _id: new ObjectId(id), ...hasRoomForVehicle },
+      { _id: new ObjectId(id), ...OWN, ...hasRoomForVehicle },
       { $push: { vehicles: { id: randomUUID(), ...vehicle } }, $set: touch() },
     );
     return result.matchedCount === 1;
@@ -122,7 +160,7 @@ export const customerRepository = {
   async stats(): Promise<{ total: number; optedIn: number; due: number }> {
     const collection = await customersCollection();
     const [total, optedIn, due] = await Promise.all([
-      collection.countDocuments({}),
+      collection.countDocuments(toQuery({})),
       collection.countDocuments(toQuery({ segment: 'opted-in' })),
       collection.countDocuments(toQuery({ segment: 'due' })),
     ]);
@@ -131,7 +169,7 @@ export const customerRepository = {
 
   /** Every tag in use, for the list filter. */
   async tags(): Promise<string[]> {
-    return ((await (await customersCollection()).distinct('tags')) as string[]).sort();
+    return ((await (await customersCollection()).distinct('tags', ownerOnlyFilter())) as string[]).sort();
   },
 
   // ------------------------------------------------------------------ vendor portal

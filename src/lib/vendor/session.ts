@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { sessionStore } from '@/lib/auth/session';
 import { portalUserRepository } from '@/lib/db/repositories/portal-user.repository';
 import { vendorRepository, type Vendor } from '@/lib/db/repositories/vendor.repository';
+import { isVendorPortalEnabled, requireVendorPortal } from '@/lib/features';
 import { VENDOR_ROUTES, VENDOR_SESSION_COOKIE } from './constants';
 
 export type VendorSession = {
@@ -28,6 +29,8 @@ export const vendorSessions = sessionStore({
  * be active, so switching off a vendor locks every one of its people out on their next request.
  */
 export const getVendorSession = cache(async (): Promise<VendorSession | null> => {
+  // Nobody is signed in to a portal that is switched off (config/features.ts).
+  if (!isVendorPortalEnabled()) return null;
   const userId = await vendorSessions.currentUserId();
   if (!userId) return null;
   const user = await portalUserRepository.findById(userId);
@@ -49,6 +52,8 @@ export const getVendorSession = cache(async (): Promise<VendorSession | null> =>
  * temporary password is sent to the account page until they replace it, unless `allowTemporaryPassword`.
  */
 export async function requireVendorSession(options?: { allowTemporaryPassword?: boolean }): Promise<VendorSession> {
+  // While the portal is switched off every vendor page and action stops here with a 404.
+  requireVendorPortal();
   const session = await getVendorSession();
   if (!session) redirect(VENDOR_ROUTES.login);
   if (session.mustChangePassword && !options?.allowTemporaryPassword) redirect(VENDOR_ROUTES.account);

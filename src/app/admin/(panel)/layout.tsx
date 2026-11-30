@@ -10,6 +10,7 @@ import { ADMIN_ROUTES, ROLE_LABELS } from '@/lib/admin/constants';
 import { requireSession } from '@/lib/auth/session';
 import { siteConfig } from '@/lib/config';
 import { leadRepository } from '@/lib/db/repositories/lead.repository';
+import { isVendorPortalEnabled } from '@/lib/features';
 
 /**
  * Admin shell: sidebar and signed-in user. The session check here only decides what the shell shows;
@@ -30,20 +31,26 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
       ],
     },
     { label: 'Website', links: [{ href: ADMIN_ROUTES.blog, label: 'Blog', icon: 'blog' }] },
-    ...(session.role === 'owner'
-      ? [
-          {
-            label: 'Warranty',
-            links: [
-              { href: ADMIN_ROUTES.installations, label: 'Installations', icon: 'installations' as const },
+    {
+      label: 'Warranty',
+      links: [
+        // Staff record sales and download warranty cards; the rest is the owner's.
+        { href: ADMIN_ROUTES.installations, label: 'Installations', icon: 'installations' },
+        ...(session.role === 'owner'
+          ? [
               { href: ADMIN_ROUTES.invoices, label: 'Invoices', icon: 'invoices' as const },
               { href: ADMIN_ROUTES.products, label: 'Products', icon: 'products' as const },
-              { href: ADMIN_ROUTES.vendors, label: 'Vendors', icon: 'vendors' as const },
-              { href: ADMIN_ROUTES.stock, label: 'Stock', icon: 'stock' as const },
-            ],
-          },
-        ]
-      : []),
+              // Pro version only: shops and the stock given to them.
+              ...(isVendorPortalEnabled()
+                ? [
+                    { href: ADMIN_ROUTES.vendors, label: 'Vendors', icon: 'vendors' as const },
+                    { href: ADMIN_ROUTES.stock, label: 'Stock', icon: 'stock' as const },
+                  ]
+                : []),
+            ]
+          : []),
+      ],
+    },
     ...(session.role === 'owner'
       ? [
           {

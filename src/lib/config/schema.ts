@@ -307,6 +307,12 @@ export const featuresConfigSchema = z.object({
   blog: z.boolean(),
   /** Emit Review + AggregateRating JSON-LD. Only enable when testimonials and rating are real. */
   reviewStructuredData: z.boolean(),
+  /**
+   * Wholesale vendor portal (pro version): shops sign in at /vendor, the owner manages them and
+   * their stock. When false every vendor entry point answers 404 and the admin shows only the
+   * owner's own customers and sales. Vendor data is kept either way.
+   */
+  vendorPortal: z.boolean(),
 });
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;

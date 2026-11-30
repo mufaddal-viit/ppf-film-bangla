@@ -9,6 +9,7 @@ import { securityConfig } from '@/lib/config';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
 import { portalUserRepository } from '@/lib/db/repositories/portal-user.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { requireVendorPortal } from '@/lib/features';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { getRequestMeta, isAllowedOrigin } from '@/lib/security/request';
@@ -30,6 +31,8 @@ let decoyHash: Promise<string> | undefined;
 const getDecoyHash = () => (decoyHash ??= hashPassword('decoy-password-never-matches'));
 
 export async function vendorLogin(_previous: FormState, formData: FormData): Promise<FormState> {
+  // A switched-off portal has no sign-in. Checked before anything else, the password included.
+  requireVendorPortal();
   try {
     const meta = await getRequestMeta();
     if (!isAllowedOrigin(meta)) return { ok: false, message: 'This request was blocked. Reload the page.' };

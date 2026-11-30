@@ -6,12 +6,14 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { LoginShell } from '@/components/admin/login-shell';
 import { Field } from '@/components/admin/ui';
 import { siteConfig } from '@/lib/config';
+import { requireVendorPortal } from '@/lib/features';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { getVendorSession } from '@/lib/vendor/session';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function VendorLoginPage() {
+  requireVendorPortal();
   if (await getVendorSession()) redirect(VENDOR_ROUTES.dashboard);
 
   return (

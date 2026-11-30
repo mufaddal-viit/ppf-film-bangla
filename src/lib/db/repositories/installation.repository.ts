@@ -1,27 +1,31 @@
 import 'server-only';
 import { ObjectId, type Filter, type WithId } from 'mongodb';
+import { ownerOnlyFilter } from '@/lib/features';
 import { countersCollection, installationsCollection, type InstallationDocument } from '../collections';
 
 export type Installation = Omit<InstallationDocument, '_id' | 'customerId' | 'vendorId' | 'rollId' | 'productId'> & {
   id: string;
   customerId: string;
-  vendorId: string;
-  rollId: string;
+  /** Absent on the owner's own sales. */
+  vendorId?: string;
+  /** Absent on the owner's own sales. */
+  rollId?: string;
   productId: string;
 };
 
+/** A vendor installation names its shop and roll; an owner sale names neither. */
 export type InstallationInput = {
   customerId: string;
   vehicleId: string;
-  vendorId: string;
-  rollId: string;
   productId: string;
   installer: string;
   area: string;
   metresUsed: number;
   installedAt: Date;
   warrantyExpiresAt: Date;
-};
+} & (
+  { vendorId: string; rollId: string; lotNumber?: never } | { vendorId?: never; rollId?: never; lotNumber?: string }
+);
 
 export type InstallationFilter = {
   vendorId?: string;
@@ -35,8 +39,9 @@ function toInstallation(doc: WithId<InstallationDocument>): Installation {
     warrantyNumber: doc.warrantyNumber,
     customerId: doc.customerId.toHexString(),
     vehicleId: doc.vehicleId,
-    vendorId: doc.vendorId.toHexString(),
-    rollId: doc.rollId.toHexString(),
+    ...(doc.vendorId && { vendorId: doc.vendorId.toHexString() }),
+    ...(doc.rollId && { rollId: doc.rollId.toHexString() }),
+    ...(doc.lotNumber && { lotNumber: doc.lotNumber }),
     productId: doc.productId.toHexString(),
     installer: doc.installer,
     area: doc.area,
@@ -63,6 +68,7 @@ async function nextWarrantyNumber(): Promise<string> {
   return `PPF-${year}-${String(seq).padStart(5, '0')}`;
 }
 
+/** Admin list. With the vendor portal off, only the owner's own sales. */
 function toQuery({ vendorId, customerId, q }: InstallationFilter): Filter<InstallationDocument> {
   const query: Filter<InstallationDocument> = {};
   if (vendorId && ObjectId.isValid(vendorId)) query.vendorId = new ObjectId(vendorId);
@@ -71,6 +77,8 @@ function toQuery({ vendorId, customerId, q }: InstallationFilter): Filter<Instal
     const pattern = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
     query.$or = [{ warrantyNumber: pattern }, { installer: pattern }, { area: pattern }];
   }
+  // Last, so a vendor filter from the URL cannot widen it.
+  Object.assign(query, ownerOnlyFilter());
   return query;
 }
 
@@ -84,8 +92,8 @@ export const installationRepository = {
       warrantyNumber,
       customerId: new ObjectId(input.customerId),
       vehicleId: input.vehicleId,
-      vendorId: new ObjectId(input.vendorId),
-      rollId: new ObjectId(input.rollId),
+      ...(input.vendorId && { vendorId: new ObjectId(input.vendorId), rollId: new ObjectId(input.rollId) }),
+      ...(input.lotNumber && { lotNumber: input.lotNumber }),
       productId: new ObjectId(input.productId),
       installer: input.installer,
       area: input.area,

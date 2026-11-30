@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { EmptyState, PageHead, Pill } from '@/components/admin/ui';
 import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { requireSession } from '@/lib/auth/session';
+import { requireVendorPortal } from '@/lib/features';
 import { portalUserRepository } from '@/lib/db/repositories/portal-user.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 
 export const metadata: Metadata = { title: 'Vendors' };
 
 export default async function AdminVendorsPage() {
+  requireVendorPortal();
   await requireSession('owner');
   const [vendors, logins] = await Promise.all([vendorRepository.list(), portalUserRepository.countByVendor()]);
 

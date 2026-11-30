@@ -1,0 +1,515 @@
+/**
+ * The normal version, against a real (in-memory) MongoDB: the owner records a sale straight to a
+ * car owner and issues the warranty, with the vendor portal switched off. Also covers the security
+ * fixes that came with it (A to G in plan.md).
+ */
+import type { MongoMemoryServer } from 'mongodb-memory-server';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  admin: null as null | Record<string, unknown>,
+  vendor: null as null | Record<string, unknown>,
+}));
+
+vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('notFound');
+  },
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+  unstable_rethrow: (error: unknown) => {
+    if (error instanceof Error && /^(notFound|redirect)/.test(error.message)) throw error;
+  },
+}));
+vi.mock('@/lib/auth/session', () => ({
+  requireSession: async () => mocks.admin,
+  getSession: async () => mocks.admin,
+}));
+vi.mock('@/lib/vendor/session', () => ({
+  requireVendorSession: async () => mocks.vendor,
+  getVendorSession: async () => mocks.vendor,
+}));
+vi.mock('@/lib/security/request', () => ({
+  getRequestMeta: async () => ({ ip: `203.0.113.${Math.floor(Math.random() * 250)}`, origin: null, host: null }),
+  isAllowedOrigin: () => true,
+}));
+
+let mongod: MongoMemoryServer;
+let m: Awaited<ReturnType<typeof loadModules>>;
+
+async function loadModules() {
+  const [client, collections, customers, installations, invoices, products, vendors, config, rules] = await Promise.all(
+    [
+      import('@/lib/db/client'),
+      import('@/lib/db/collections'),
+      import('@/lib/db/repositories/customer.repository'),
+      import('@/lib/db/repositories/installation.repository'),
+      import('@/lib/db/repositories/invoice.repository'),
+      import('@/lib/db/repositories/product.repository'),
+      import('@/lib/db/repositories/vendor.repository'),
+      import('@/lib/config'),
+      import('@/lib/warranty/rules'),
+    ],
+  );
+  const [adminSales, adminCustomers, adminInvoices, vendorCustomers, warrantyData, invoicePdf] = await Promise.all([
+    import('@/lib/admin/installations'),
+    import('@/lib/admin/customers'),
+    import('@/lib/admin/invoices'),
+    import('@/lib/vendor/customers'),
+    import('@/lib/pdf/warranty-data'),
+    import('@/app/admin/(panel)/invoices/[id]/pdf/route'),
+  ]);
+  return {
+    ...client,
+    ...collections,
+    customers: customers.customerRepository,
+    installations: installations.installationRepository,
+    invoices: invoices.invoiceRepository,
+    products: products.productRepository,
+    vendors: vendors.vendorRepository,
+    featuresConfig: config.featuresConfig,
+    rules,
+    ...adminSales,
+    ...adminCustomers,
+    ...adminInvoices,
+    ...vendorCustomers,
+    ...warrantyData,
+    invoicePdfGet: invoicePdf.GET,
+  };
+}
+
+beforeAll(async () => {
+  const { MongoMemoryServer } = await import('mongodb-memory-server');
+  mongod = await MongoMemoryServer.create();
+  process.env.MONGODB_URI = mongod.getUri();
+  process.env.MONGODB_DB = 'owner-sales-test';
+  m = await loadModules();
+}, 120_000);
+
+afterAll(async () => {
+  await m?.closeDb();
+  await mongod?.stop();
+});
+
+// ---------------------------------------------------------------- fixtures
+const OWNER = { userId: 'owner-1', email: 'owner@example.com', name: 'Owner', role: 'owner' };
+const STAFF = { userId: 'staff-1', email: 'staff@example.com', name: 'Staff', role: 'staff' };
+
+let productId: string;
+let retiredProductId: string;
+let own: { id: string; vehicleId: string };
+let shopClient: { id: string; vehicleId: string; vendorId: string };
+
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}
+
+async function customerWithCar(name: string, phone: string, vendorId?: string) {
+  const { id } = await m.customers.create({
+    name,
+    phone,
+    tags: [],
+    marketingOptIn: false,
+    vehicles: [{ make: 'Toyota', model: 'Land Cruiser', plate: 'D 12345' }],
+    ...(vendorId && { vendorId }),
+  });
+  return { id, vehicleId: (await m.customers.findById(id))!.vehicles[0]!.id };
+}
+
+const saleForm = (customer: { id: string; vehicleId: string }, extra: Record<string, string> = {}) =>
+  form({
+    customerId: customer.id,
+    vehicleId: customer.vehicleId,
+    productId,
+    installer: 'Omar',
+    area: 'Full front',
+    metresUsed: '6.5',
+    lotNumber: 'LOT 2026-77',
+    installedAt: m.rules.businessToday(),
+    ...extra,
+  });
+
+/** Runs an action that ends in redirect() and returns the id at the end of the URL. */
+async function redirectedId(promise: Promise<unknown>): Promise<string> {
+  const error = await promise.then(
+    (result) => {
+      throw new Error(`expected a redirect, got ${JSON.stringify(result)}`);
+    },
+    (e: Error) => e,
+  );
+  const match = /^redirect:.*\/([0-9a-f]{24})$/.exec(error.message);
+  if (!match) throw error;
+  return match[1]!;
+}
+
+async function recordOwnSale(extra: Record<string, string> = {}) {
+  mocks.admin = OWNER;
+  return redirectedId(m.recordSale(null, saleForm(own, extra)));
+}
+
+beforeEach(async () => {
+  const db = await m.getDb();
+  await db.dropDatabase();
+  await m.ensureSchema(db);
+  m.featuresConfig.vendorPortal = false;
+  mocks.admin = OWNER;
+  mocks.vendor = null;
+  ({ id: productId } = await m.products.create({
+    name: 'Fossil',
+    finish: 'Gloss',
+    warrantyYears: 10,
+    description: '',
+    active: true,
+  }));
+  ({ id: retiredProductId } = await m.products.create({
+    name: 'Old film',
+    finish: 'Matte',
+    warrantyYears: 5,
+    description: '',
+    active: false,
+  }));
+  const { id: vendorId } = await m.vendors.create({
+    shopName: 'Shop A',
+    contactName: 'Ali',
+    email: 'shop@example.com',
+    phone: '+971500000000',
+    address: 'Al Quoz, Dubai',
+    installers: ['Ali'],
+  });
+  own = await customerWithCar('Sara Khan', '+971501234567');
+  shopClient = { ...(await customerWithCar('Shop client', '+971509999999', vendorId)), vendorId };
+});
+
+// ---------------------------------------------------------------- owner sales
+describe('recording a sale (owner to car owner)', () => {
+  it('issues a warranty with no shop and no roll, expiring after the product’s warranty years', async () => {
+    const id = await recordOwnSale();
+    const sale = (await m.installations.findById(id))!;
+    expect(sale.warrantyNumber).toMatch(/^PPF-\d{4}-\d{5}$/);
+    expect(sale.vendorId).toBeUndefined();
+    expect(sale.rollId).toBeUndefined();
+    expect(sale.lotNumber).toBe('LOT 2026-77');
+    expect(sale.warrantyExpiresAt.getUTCFullYear()).toBe(sale.installedAt.getUTCFullYear() + 10);
+    expect(await m.installations.list({}, { skip: 0, limit: 10 })).toMatchObject({ total: 1 });
+  });
+
+  it('prints the business as the installation shop and the typed LOT number on the card', async () => {
+    const sale = (await m.installations.findById(await recordOwnSale()))!;
+    const card = await m.loadWarrantyCard(sale);
+    expect(card.vendorShopName).toBe((await import('@/lib/config')).siteConfig.business.name);
+    expect(card.lotNumber).toBe('LOT 2026-77');
+    expect(card.customerName).toBe('Sara Khan');
+  });
+
+  it('is open to staff as well as the owner', async () => {
+    mocks.admin = STAFF;
+    await expect(redirectedId(m.recordSale(null, saleForm(own)))).resolves.toMatch(/^[0-9a-f]{24}$/);
+  });
+
+  it('never sells to a shop’s client, even with the vendor portal on', async () => {
+    m.featuresConfig.vendorPortal = true;
+    const result = await m.recordSale(null, saleForm(shopClient));
+    expect(result).toEqual({ ok: false, message: 'That customer no longer exists.' });
+    expect((await m.installations.list({}, { skip: 0, limit: 10 })).total).toBe(0);
+  });
+
+  it('refuses a retired product, a vehicle of someone else, and Arabic text for the card', async () => {
+    expect(await m.recordSale(null, saleForm(own, { productId: retiredProductId }))).toMatchObject({ ok: false });
+    expect(await m.recordSale(null, saleForm(own, { vehicleId: shopClient.vehicleId }))).toEqual({
+      ok: false,
+      message: 'That vehicle is no longer on this customer.',
+    });
+    expect(await m.recordSale(null, saleForm(own, { installer: 'عمر' }))).toMatchObject({
+      fieldErrors: { installer: expect.any(String) },
+    });
+  });
+
+  it('only takes installation dates from today back to 365 days', async () => {
+    const day = (offset: number) => {
+      const date = new Date(`${m.rules.businessToday()}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return date.toISOString().slice(0, 10);
+    };
+    for (const installedAt of [day(1), day(-366), '2026-02-30', '01/03/2026', '']) {
+      expect(await m.recordSale(null, saleForm(own, { installedAt })), installedAt).toMatchObject({
+        fieldErrors: { installedAt: expect.any(String) },
+      });
+    }
+    await expect(recordOwnSale({ installedAt: day(-365) })).resolves.toBeTruthy();
+  });
+
+  it('voids a sale without touching any roll', async () => {
+    const id = await recordOwnSale();
+    const result = await m.voidInstallation(null, form({ id, reason: 'Entered twice' }));
+    expect(result).toEqual({ ok: true, message: expect.stringMatching(/voided\.$/) });
+    expect((await m.installations.findById(id))!.voidedAt).toBeInstanceOf(Date);
+  });
+});
+
+// ---------------------------------------------------------------- E: date rules
+describe('installation date rules', () => {
+  const at = (iso: string) => () => new Date(iso);
+
+  it('uses the business’s calendar day, not the server’s', () => {
+    // 03:00 UTC on 1 March is still 28 February in America/Chicago (config/site.ts).
+    expect(m.rules.businessToday(new Date('2027-03-01T03:00:00Z'), 'America/Chicago')).toBe('2027-02-28');
+    expect(m.rules.businessToday(new Date('2027-03-01T03:00:00Z'), 'Asia/Dubai')).toBe('2027-03-01');
+  });
+
+  it('accepts the allowed range and nothing outside it', () => {
+    const today = m.rules.businessToday(new Date('2027-06-15T12:00:00Z'));
+    const schema = m.rules.installedAtSchema(30, at('2027-06-15T12:00:00Z'));
+    expect(schema.parse(today)).toEqual(new Date(`${today}T00:00:00Z`));
+    expect(schema.safeParse('2027-05-16').success).toBe(true);
+    expect(schema.safeParse('2027-05-15').success).toBe(false);
+    expect(schema.safeParse('2027-06-16').success).toBe(false);
+    expect(schema.safeParse('2100-01-01').success).toBe(false);
+  });
+
+  it('ends a warranty started on 29 February on 28 February', () => {
+    expect(m.rules.warrantyExpiry(new Date('2028-02-29T00:00:00Z'), 1)).toEqual(new Date('2029-02-28T00:00:00Z'));
+    expect(m.rules.warrantyExpiry(new Date('2028-02-29T00:00:00Z'), 4)).toEqual(new Date('2032-02-29T00:00:00Z'));
+    expect(m.rules.warrantyExpiry(new Date('2026-11-30T00:00:00Z'), 10)).toEqual(new Date('2036-11-30T00:00:00Z'));
+  });
+});
+
+// ---------------------------------------------------------------- hidden vendor data
+describe('with the vendor portal switched off', () => {
+  it('lists, counts and exports only the owner’s own customers', async () => {
+    expect((await m.customers.list({}, { skip: 0, limit: 10 })).items.map((c) => c.id)).toEqual([own.id]);
+    expect((await m.customers.stats()).total).toBe(1);
+    expect(await m.customers.findMany([own.id, shopClient.id])).toEqual([expect.objectContaining({ id: own.id })]);
+    m.featuresConfig.vendorPortal = true;
+    expect((await m.customers.stats()).total).toBe(2);
+  });
+
+  it('cannot be widened with a vendor filter from the URL', async () => {
+    const installations = await m.installationsCollection();
+    await installations.insertOne({
+      warrantyNumber: 'PPF-2026-90001',
+      customerId: new (await import('mongodb')).ObjectId(shopClient.id),
+      vehicleId: shopClient.vehicleId,
+      vendorId: new (await import('mongodb')).ObjectId(shopClient.vendorId),
+      rollId: new (await import('mongodb')).ObjectId(),
+      productId: new (await import('mongodb')).ObjectId(productId),
+      installer: 'Ali',
+      area: 'Hood',
+      metresUsed: 2,
+      installedAt: new Date(),
+      warrantyExpiresAt: new Date(),
+      createdAt: new Date(),
+    });
+    expect((await m.installations.list({ vendorId: shopClient.vendorId }, { skip: 0, limit: 10 })).total).toBe(0);
+    m.featuresConfig.vendorPortal = true;
+    expect((await m.installations.list({ vendorId: shopClient.vendorId }, { skip: 0, limit: 10 })).total).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------- A, B: phone numbers
+describe('customer phone numbers', () => {
+  it('are unique per shop: the same car owner can be a client of the owner and of a shop', async () => {
+    await expect(customerWithCar('Same person', '+971509999999')).resolves.toBeTruthy(); // owner’s own
+    await expect(customerWithCar('Twice', '+971509999999', shopClient.vendorId)).rejects.toThrow(/duplicate/i);
+    await expect(customerWithCar('Twice', '+971501234567')).rejects.toThrow(/duplicate/i);
+  });
+
+  it('replaces the old global phone index without a moment of no uniqueness', async () => {
+    const db = await m.getDb();
+    await db.dropDatabase();
+    // The schema before this change: phones unique everywhere, invoice numbers unique without a filter.
+    await db.collection('customers').createIndex({ phone: 1 }, { unique: true });
+    await db.collection('invoices').createIndex({ invoiceNumber: 1 }, { unique: true });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await m.ensureSchema(db);
+    await m.ensureSchema(db); // idempotent
+    const names = (await db.collection('customers').indexes()).map((index) => index.name);
+    expect(names).not.toContain('phone_1');
+    expect(names).toContain('phone_1_vendorId_1');
+    const invoiceIndex = (await db.collection('invoices').indexes()).find((i) => i.name === 'invoiceNumber_1');
+    expect(invoiceIndex?.partialFilterExpression).toEqual({ invoiceNumber: { $type: 'string' } });
+  });
+
+  it('are stored as E.164 from the vendor portal too, so spacing cannot create a duplicate', async () => {
+    m.featuresConfig.vendorPortal = true;
+    mocks.vendor = {
+      userId: 'v1',
+      email: 'shop@example.com',
+      name: 'Shop',
+      vendorId: shopClient.vendorId,
+      vendor: { id: shopClient.vendorId, shopName: 'Shop A', installers: ['Ali'], active: true },
+      mustChangePassword: false,
+    };
+    const fields = { name: 'New client', email: '', make: 'Nissan', model: 'Patrol', plate: '' };
+    expect(await m.createVendorCustomer(null, form({ ...fields, phone: '+971 50-111 2222' }))).toMatchObject({
+      ok: true,
+    });
+    expect((await m.customers.findByPhoneForVendor('+971501112222', shopClient.vendorId))?.name).toBe('New client');
+    expect(await m.createVendorCustomer(null, form({ ...fields, phone: '+971501112222' }))).toEqual({
+      ok: false,
+      message: 'One of your customers already has that phone number.',
+    });
+    // The owner already has a customer with the shop client's number: the shop is not told.
+    expect(await m.createVendorCustomer(null, form({ ...fields, phone: '+971 50 123 4567' }))).toMatchObject({
+      ok: true,
+    });
+  });
+});
+
+// ---------------------------------------------------------------- C, D: customers in the admin
+describe('admin changes to customers', () => {
+  it('never reach a shop’s client: the admin may only view it', async () => {
+    m.featuresConfig.vendorPortal = true;
+    const details = { id: shopClient.id, name: 'Renamed', phone: '+971509999999', email: '', tags: '' };
+    expect(await m.updateCustomer(null, form(details))).toMatchObject({ ok: false });
+    expect(await m.addCustomerNote(null, form({ id: shopClient.id, text: 'hello' }))).toMatchObject({ ok: false });
+    expect(
+      await m.removeCustomerVehicle(null, form({ id: shopClient.id, vehicleId: shopClient.vehicleId })),
+    ).toMatchObject({ ok: false });
+    const after = (await m.customers.findById(shopClient.id))!;
+    expect(after.name).toBe('Shop client');
+    expect(after.notes).toEqual([]);
+    expect(after.vehicles).toHaveLength(1);
+  });
+
+  it('cannot remove a vehicle that a warranty points to', async () => {
+    await recordOwnSale();
+    expect(await m.removeCustomerVehicle(null, form({ id: own.id, vehicleId: own.vehicleId }))).toEqual({
+      ok: false,
+      message: 'This vehicle has a warranty, so it cannot be removed.',
+    });
+    expect((await m.customers.findById(own.id))!.vehicles).toHaveLength(1);
+  });
+
+  it('turns a website enquiry into the owner’s own customer, never a shop’s client with that phone', async () => {
+    const leads = await m.leadsCollection();
+    const { insertedId } = await leads.insertOne({
+      type: 'quote',
+      status: 'new',
+      name: 'Web visitor',
+      phone: '+971509999999', // same as the shop's client
+      locale: 'en',
+      sourcePage: '/en/contact',
+      consent: { given: true, at: new Date(), policyVersion: '1' },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const id = await redirectedId(m.convertLeadToCustomer(null, form({ leadId: insertedId.toHexString() })));
+    expect(id).not.toBe(shopClient.id);
+    expect((await m.customers.findById(id))?.vendorId).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------- F, G: invoices
+describe('invoices', () => {
+  async function draftFor(installationId: string, unitPrice = '100') {
+    return redirectedId(m.createInvoice(null, form({ installationId, unitPrice, vatRate: '0.05', notes: '' })));
+  }
+
+  it('bill an owner sale to the car owner, priced on the server, with no number until issued', async () => {
+    const id = await draftFor(await recordOwnSale());
+    const draft = (await m.invoices.findById(id))!;
+    expect(draft).toMatchObject({ status: 'draft', subtotal: 650, vatAmount: 32.5, total: 682.5 });
+    expect(draft.invoiceNumber).toBeUndefined();
+    expect(draft.vendorId).toBeUndefined();
+  });
+
+  it('allow one open invoice per sale', async () => {
+    const saleId = await recordOwnSale();
+    await draftFor(saleId);
+    expect(await m.createInvoice(null, form({ installationId: saleId, unitPrice: '1', vatRate: '0' }))).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('already has'),
+    });
+  });
+
+  it('compute line amounts from quantity and price, ignoring any amount sent by the browser', async () => {
+    const id = await draftFor(await recordOwnSale());
+    const lineItems = JSON.stringify([{ description: 'Film', quantity: 2, unitPrice: 50, amount: 1 }]);
+    expect(await m.updateInvoice(null, form({ id, lineItems, vatRate: '0' }))).toMatchObject({ ok: true });
+    expect((await m.invoices.findById(id))!).toMatchObject({ lineItems: [{ amount: 100 }], total: 100 });
+  });
+
+  it('only move draft -> issued -> paid, or cancel before payment', async () => {
+    const id = await draftFor(await recordOwnSale());
+    const status = (s: string) => m.setInvoiceStatus(null, form({ id, status: s }));
+
+    expect(await status('paid')).toEqual({ ok: false, message: 'Only an issued invoice can be marked as paid.' });
+    expect(await status('draft')).toMatchObject({ ok: false, fieldErrors: { status: expect.any(String) } });
+
+    expect(await status('issued')).toMatchObject({ ok: true });
+    const issued = (await m.invoices.findById(id))!;
+    expect(issued.invoiceNumber).toMatch(/^INV-\d{4}-00001$/);
+    expect(issued.billedTo).toEqual({ name: 'Sara Khan', phone: '+971501234567' });
+
+    // Issuing again neither works nor uses up a number.
+    expect(await status('issued')).toEqual({ ok: false, message: 'Only a draft can be issued.' });
+    const lineItems = JSON.stringify([{ description: 'Film', quantity: 1, unitPrice: 1 }]);
+    expect(await m.updateInvoice(null, form({ id, lineItems, vatRate: '0' }))).toEqual({
+      ok: false,
+      message: 'Only draft invoices can be edited.',
+    });
+
+    expect(await status('paid')).toMatchObject({ ok: true });
+    expect(await status('cancelled')).toEqual({ ok: false, message: 'A paid invoice cannot be cancelled.' });
+
+    const second = await draftFor(await recordOwnSale());
+    await m.setInvoiceStatus(null, form({ id: second, status: 'issued' }));
+    expect((await m.invoices.findById(second))!.invoiceNumber).toMatch(/-00002$/);
+  });
+
+  it('keep the billed-to details of an issued invoice when the customer is renamed', async () => {
+    const id = await draftFor(await recordOwnSale());
+    await m.setInvoiceStatus(null, form({ id, status: 'issued' }));
+    await m.updateCustomer(null, form({ id: own.id, name: 'New Name', phone: '+971501234567', email: '', tags: '' }));
+    expect((await m.invoices.findById(id))!.billedTo?.name).toBe('Sara Khan');
+  });
+
+  it('are downloaded as PDF by the owner only, behind the admin session', async () => {
+    const id = await draftFor(await recordOwnSale());
+    const ctx = { params: Promise.resolve({ id }) };
+    const req = new Request('http://localhost/x');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    const res = await m.invoicePdfGet(req, ctx);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/pdf');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+
+    mocks.admin = STAFF;
+    expect((await m.invoicePdfGet(req, ctx)).status).toBe(404);
+    mocks.admin = null;
+    await expect(m.invoicePdfGet(req, ctx)).rejects.toThrow('redirect:/admin/login');
+  });
+
+  it('are no longer reachable by guessing a number on a public URL', async () => {
+    const { existsSync } = await import('node:fs');
+    expect(existsSync('src/app/api/invoice')).toBe(false);
+  });
+
+  it('never show drafts to a vendor', async () => {
+    const { ObjectId } = await import('mongodb');
+    const invoices = await m.invoicesCollection();
+    const base = {
+      customerId: new ObjectId(shopClient.id),
+      vendorId: new ObjectId(shopClient.vendorId),
+      installationIds: [],
+      lineItems: [],
+      subtotal: 0,
+      vatRate: 0,
+      vatAmount: 0,
+      total: 0,
+      currency: 'USD',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const { insertedId: draft } = await invoices.insertOne({ ...base, status: 'draft' });
+    const { insertedId: issued } = await invoices.insertOne({ ...base, status: 'issued', invoiceNumber: 'INV-1' });
+    expect((await m.invoices.listForVendor(shopClient.vendorId)).map((i) => i.id)).toEqual([issued.toHexString()]);
+    expect(await m.invoices.findByIdForVendor(draft.toHexString(), shopClient.vendorId)).toBeNull();
+    expect(await m.invoices.findByIdForVendor(issued.toHexString(), new ObjectId().toHexString())).toBeNull();
+  });
+});

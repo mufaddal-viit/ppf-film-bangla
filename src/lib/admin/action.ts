@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import type { z } from 'zod';
 import { requireSession, type Session } from '@/lib/auth/session';
+import { isVendorPortalEnabled } from '@/lib/features';
 import { logger } from '@/lib/logger';
 import { getRequestMeta, isAllowedOrigin } from '@/lib/security/request';
 import type { UserRole } from './constants';
@@ -15,6 +16,8 @@ type AdminActionDefinition<S extends z.ZodType> = {
   name: string;
   /** Restrict to one role. Omit to allow every signed-in user. */
   role?: UserRole;
+  /** Set on actions that manage vendors or their stock: refused while the vendor portal is switched off. */
+  vendorPortal?: true;
   schema: S;
   /** Returns the success message shown under the form. */
   handler: (data: z.output<S>, session: Session) => Promise<string>;
@@ -22,6 +25,8 @@ type AdminActionDefinition<S extends z.ZodType> = {
 
 type ActionDefinition<S extends z.ZodType, Sess> = {
   name: string;
+  /** Return false while the feature this action belongs to is switched off. Checked first. */
+  enabled?: () => boolean;
   /** Return false to refuse a signed-in user, e.g. the wrong role. */
   allow?: (session: Sess) => boolean;
   schema: S;
@@ -39,13 +44,17 @@ export function toFormErrors(error: z.ZodError): Record<string, string> {
 
 /**
  * Every mutation in every portal runs these steps in order:
- *   session check -> origin check -> permission check -> Zod validation -> handler -> message for the form
+ *   feature switch -> session check -> origin check -> permission check -> Zod validation -> handler
  * The session is verified here, not only in the page, because actions are reachable without it.
  * `portal` names the sign-in in the logs; `requireSignedIn` redirects to that portal's login page.
  */
 export function portalAction<Sess extends { userId: string }>(portal: string, requireSignedIn: () => Promise<Sess>) {
   return <S extends z.ZodType>(def: ActionDefinition<S, Sess>) =>
     async (_previous: FormState, formData: FormData): Promise<FormState> => {
+      if (def.enabled && !def.enabled()) {
+        logger.warn(`${portal}.feature_off`, { action: def.name });
+        return { ok: false, message: 'This feature is switched off.' };
+      }
       const session = await requireSignedIn();
       try {
         if (!isAllowedOrigin(await getRequestMeta())) {
@@ -73,6 +82,10 @@ export function portalAction<Sess extends { userId: string }>(portal: string, re
 
 const runAdminAction = portalAction('admin', () => requireSession());
 
-export function adminAction<S extends z.ZodType>({ role, ...def }: AdminActionDefinition<S>) {
-  return runAdminAction({ ...def, ...(role && { allow: (session: Session) => session.role === role }) });
+export function adminAction<S extends z.ZodType>({ role, vendorPortal, ...def }: AdminActionDefinition<S>) {
+  return runAdminAction({
+    ...def,
+    ...(vendorPortal && { enabled: isVendorPortalEnabled }),
+    ...(role && { allow: (session: Session) => session.role === role }),
+  });
 }

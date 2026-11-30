@@ -116,12 +116,11 @@ export default async function WarrantyLookupPage({ params }: PageProps<'/[locale
               <dt>Warranty expires</dt>
               <dd>{FORMAT_DATE.format(installation.warrantyExpiresAt)}</dd>
             </div>
-            {vendor && (
-              <div className="c-warranty-row">
-                <dt>Installation shop</dt>
-                <dd>{vendor.shopName}</dd>
-              </div>
-            )}
+            <div className="c-warranty-row">
+              <dt>Installation shop</dt>
+              {/* An owner sale has no shop: the business fitted it. */}
+              <dd>{installation.vendorId ? (vendor?.shopName ?? '—') : siteConfig.business.name}</dd>
+            </div>
           </dl>
         </div>
 

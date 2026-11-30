@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { isVendorPortalEnabled } from '@/lib/features';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { notFoundResponse, rejectEarly, warrantyPdfResponse } from '@/lib/pdf/response';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
@@ -10,6 +11,7 @@ import { getVendorSession } from '@/lib/vendor/session';
  * is answered exactly like an id that does not exist.
  */
 export async function GET(_request: Request, ctx: RouteContext<'/vendor/installations/[id]/pdf'>) {
+  if (!isVendorPortalEnabled()) return notFoundResponse();
   const { id } = await ctx.params;
   const rejected = await rejectEarly(id);
   if (rejected) return rejected;

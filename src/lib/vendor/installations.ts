@@ -12,6 +12,7 @@ import { auditRepository } from '@/lib/db/repositories/audit.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
 import { pdfText } from '@/lib/pdf/text';
+import { INSTALLED_AT_MAX_AGE_DAYS, installedAtSchema, warrantyExpiry } from '@/lib/warranty/rules';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 
@@ -25,7 +26,7 @@ export const installationFormSchema = z.object({
     .number('Enter the metres of film used.')
     .min(ROLL_LIMITS.lengthM.min, `At least ${ROLL_LIMITS.lengthM.min} m.`)
     .max(ROLL_LIMITS.lengthM.max, `At most ${ROLL_LIMITS.lengthM.max} m.`),
-  installedAt: z.coerce.date('Enter the installation date.'),
+  installedAt: installedAtSchema(INSTALLED_AT_MAX_AGE_DAYS.vendor),
 });
 
 function refreshPaths(vendorId: string, customerId: string) {
@@ -67,8 +68,7 @@ export const recordInstallation = vendorAction({
     const product = await productRepository.findById(roll.productId);
     if (!product) throw new ActionError('The product for this roll no longer exists.');
 
-    const warrantyExpiresAt = new Date(input.installedAt);
-    warrantyExpiresAt.setFullYear(warrantyExpiresAt.getFullYear() + product.warrantyYears);
+    const warrantyExpiresAt = warrantyExpiry(input.installedAt, product.warrantyYears);
 
     // Atomically deduct metres from the roll.
     const deducted = await rollRepository.deductMetres(roll.id, session.vendorId, input.metresUsed);

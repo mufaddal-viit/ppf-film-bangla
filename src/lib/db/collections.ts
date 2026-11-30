@@ -1,6 +1,13 @@
 import 'server-only';
 import { isDeepStrictEqual } from 'node:util';
-import { MongoServerError, type Db, type Document, type IndexDescription, type ObjectId } from 'mongodb';
+import {
+  MongoServerError,
+  type Collection,
+  type Db,
+  type Document,
+  type IndexDescription,
+  type ObjectId,
+} from 'mongodb';
 import { LEAD_STATUSES, type LeadStatus, type PostStatus, type UserRole } from '@/lib/admin/constants';
 import type { LeadType } from '@/lib/config/schema';
 import { getDb } from './client';
@@ -95,7 +102,7 @@ export type PostDocument = {
 
 export type CustomerVehicle = { id: string; make: string; model: string; year?: number; plate?: string };
 
-/** A person who has bought from the business. Phones are E.164 and unique. */
+/** A person who has bought from the business. Phones are E.164 and unique per shop (or among the owner's own). */
 export type CustomerDocument = {
   _id?: ObjectId;
   name: string;
@@ -176,7 +183,10 @@ export type RollDocument = {
   updatedAt: Date;
 };
 
-/** A completed installation: film fitted to a vehicle, consuming metres from a roll. */
+/**
+ * A completed installation: film fitted to a vehicle, with its warranty. Either a sale of the owner
+ * (no vendorId, no rollId) or, in the pro version, one recorded by a vendor from one of its rolls.
+ */
 export type InstallationDocument = {
   _id?: ObjectId;
   /** Human-readable warranty number, e.g. "PPF-2026-00001". Unique. */
@@ -184,14 +194,18 @@ export type InstallationDocument = {
   customerId: ObjectId;
   /** The vehicle id from the customer's vehicles array. */
   vehicleId: string;
-  vendorId: ObjectId;
-  rollId: ObjectId;
+  /** The shop that recorded it. Absent on the owner's own sales. */
+  vendorId?: ObjectId;
+  /** The vendor roll the film came from. Absent on the owner's own sales. */
+  rollId?: ObjectId;
+  /** LOT number of the film, typed in on an owner sale. On a vendor installation it comes from the roll. */
+  lotNumber?: string;
   productId: ObjectId;
-  /** Name of the installer (one of vendor.installers[]). */
+  /** Name of the installer (on a vendor installation, one of vendor.installers[]). */
   installer: string;
   /** Free-text description of the area covered, e.g. "Full front + hood". */
   area: string;
-  /** Metres of film used. Deducted from the roll's usedM. */
+  /** Metres of film used. On a vendor installation, deducted from the roll's usedM. */
   metresUsed: number;
   /** Warranty coverage start. */
   installedAt: Date;
@@ -213,13 +227,30 @@ export type InvoiceLineItem = {
 export const INVOICE_STATUSES = ['draft', 'issued', 'paid', 'cancelled'] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
+/**
+ * Allowed status changes. A draft can be edited; issuing gives it its number and freezes who it is
+ * billed to; a paid invoice is final. Enforced in the update filter, so two clicks cannot race past it.
+ */
+export const INVOICE_TRANSITIONS = {
+  issued: ['draft'],
+  paid: ['issued'],
+  cancelled: ['draft', 'issued'],
+} as const satisfies Partial<Record<InvoiceStatus, readonly InvoiceStatus[]>>;
+
+/** Who the invoice is made out to, copied from the customer when it is issued. */
+export type InvoiceBilledTo = { name: string; phone: string; email?: string };
+
 /** An invoice for one or more installations. */
 export type InvoiceDocument = {
   _id?: ObjectId;
-  /** Human-readable number, e.g. "INV-2026-00001". Unique. */
-  invoiceNumber: string;
+  /**
+   * Human-readable number, e.g. "INV-2026-00001", given when the invoice is issued, so issued
+   * invoices are numbered without gaps from discarded drafts. Unique; absent on drafts.
+   */
+  invoiceNumber?: string;
   customerId: ObjectId;
-  vendorId: ObjectId;
+  /** The shop of the installation. Absent when the owner bills their own sale. */
+  vendorId?: ObjectId;
   /** The installations covered by this invoice. */
   installationIds: ObjectId[];
   lineItems: InvoiceLineItem[];
@@ -230,6 +261,8 @@ export type InvoiceDocument = {
   currency: string;
   status: InvoiceStatus;
   notes?: string;
+  /** Set when issued; the PDF prints this, so renaming the customer later does not rewrite it. */
+  billedTo?: InvoiceBilledTo;
   issuedAt?: Date;
   paidAt?: Date;
   cancelledAt?: Date;
@@ -351,7 +384,8 @@ const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.auditLog]: [{ key: { at: -1 } }],
   [COLLECTIONS.posts]: [{ key: { slug: 1 }, unique: true }, { key: { status: 1, publishedAt: -1 } }],
   [COLLECTIONS.customers]: [
-    { key: { phone: 1 }, unique: true },
+    // One phone number per shop; the owner's own customers (no shop) count as one shop.
+    { key: { phone: 1, vendorId: 1 }, unique: true },
     { key: { createdAt: -1 } },
     { key: { vendorId: 1, createdAt: -1 }, sparse: true },
   ],
@@ -368,7 +402,9 @@ const INDEXES: Record<string, IndexDescription[]> = {
     { key: { createdAt: -1 } },
   ],
   [COLLECTIONS.invoices]: [
-    { key: { invoiceNumber: 1 }, unique: true },
+    // Drafts have no number yet, so only invoices that have one are kept unique.
+    { key: { invoiceNumber: 1 }, unique: true, partialFilterExpression: { invoiceNumber: { $type: 'string' } } },
+    { key: { installationIds: 1 } },
     { key: { customerId: 1, createdAt: -1 } },
     { key: { vendorId: 1, createdAt: -1 } },
     { key: { status: 1, createdAt: -1 } },
@@ -403,6 +439,58 @@ export async function ensureSchema(db: Db): Promise<void> {
   }
 
   for (const [name, indexes] of Object.entries(INDEXES)) {
-    await db.collection(name).createIndexes(indexes);
+    const collection = db.collection(name);
+    await dropChangedIndexes(collection, indexes);
+    await collection.createIndexes(indexes);
+  }
+  // Only after the replacements exist, so a rule like "one phone per shop" is never off in between.
+  for (const [name, indexNames] of Object.entries(OBSOLETE_INDEXES)) {
+    const existing = await listIndexNames(db, name);
+    for (const indexName of indexNames) {
+      if (existing.has(indexName)) {
+        await db.collection(name).dropIndex(indexName);
+        console.log(`Dropped obsolete index ${name}.${indexName}.`);
+      }
+    }
+  }
+}
+
+/** Indexes replaced by another one with different keys. Dropped once their replacement is built. */
+const OBSOLETE_INDEXES: Record<string, string[]> = {
+  // Phones were unique across every shop, which told one shop about another's clients.
+  [COLLECTIONS.customers]: ['phone_1'],
+};
+
+async function listIndexNames(db: Db, collection: string): Promise<Set<string>> {
+  const [exists] = await db.listCollections({ name: collection }, { nameOnly: true }).toArray();
+  if (!exists) return new Set();
+  return new Set((await db.collection(collection).indexes()).map((index) => String(index.name)));
+}
+
+/**
+ * MongoDB refuses to create an index under an existing name with other options. When an index
+ * definition here changed its unique or partial options (same keys), the old one is dropped first.
+ */
+async function dropChangedIndexes(collection: Collection, wanted: IndexDescription[]): Promise<void> {
+  const [exists] = await collection.db
+    .listCollections({ name: collection.collectionName }, { nameOnly: true })
+    .toArray();
+  if (!exists) return;
+  const existing = await collection.indexes();
+  for (const index of wanted) {
+    const name =
+      index.name ??
+      Object.entries(index.key)
+        .map(([field, order]) => `${field}_${order}`)
+        .join('_');
+    const current = existing.find((candidate) => candidate.name === name);
+    if (!current) continue;
+    const same =
+      Boolean(current.unique) === Boolean(index.unique) &&
+      isDeepStrictEqual(current.partialFilterExpression ?? null, index.partialFilterExpression ?? null);
+    if (!same) {
+      await collection.dropIndex(name);
+      console.log(`Rebuilding index ${collection.collectionName}.${name} with new options.`);
+    }
   }
 }

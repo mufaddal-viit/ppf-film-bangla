@@ -97,8 +97,9 @@ export const rollRepository = {
   },
 
   /** Restore metres after voiding an installation. No guard — the caller has already validated. */
-  async restoreMetres(id: string, metres: number): Promise<boolean> {
-    if (!ObjectId.isValid(id)) return false;
+  /** False for a missing id too (an owner sale used no roll). */
+  async restoreMetres(id: string | undefined, metres: number): Promise<boolean> {
+    if (!id || !ObjectId.isValid(id)) return false;
     const result = await (
       await rollsCollection()
     ).updateOne({ _id: new ObjectId(id) }, { $inc: { usedM: -metres }, $set: { updatedAt: new Date() } });
@@ -112,8 +113,9 @@ export const rollRepository = {
     return doc ? toRoll(doc) : null;
   },
 
-  async findById(id: string): Promise<Roll | null> {
-    if (!ObjectId.isValid(id)) return null;
+  /** Null for a missing id too, e.g. the roll of an owner sale, which has none. */
+  async findById(id: string | undefined): Promise<Roll | null> {
+    if (!id || !ObjectId.isValid(id)) return null;
     const doc = await (await rollsCollection()).findOne({ _id: new ObjectId(id) });
     return doc ? toRoll(doc) : null;
   },

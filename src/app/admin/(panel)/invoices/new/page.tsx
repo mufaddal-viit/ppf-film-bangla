@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createInvoice } from '@/app/actions/admin';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, PageHead, Panel } from '@/components/admin/ui';
@@ -10,7 +10,9 @@ import { requireSession } from '@/lib/auth/session';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { productRepository } from '@/lib/db/repositories/product.repository';
+import { invoiceRepository } from '@/lib/db/repositories/invoice.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
 
 export const metadata: Metadata = { title: 'Create invoice' };
 
@@ -21,13 +23,17 @@ export default async function AdminNewInvoicePage({ searchParams }: PageProps<'/
   if (!installationId) notFound();
 
   const installation = await installationRepository.findById(installationId);
-  if (!installation || installation.voidedAt) notFound();
+  if (!installation || installation.voidedAt || isHiddenVendorRow(installation)) notFound();
 
-  const [customer, product, vendor] = await Promise.all([
+  const showShop = isVendorPortalEnabled() && Boolean(installation.vendorId);
+  const [customer, product, vendor, open] = await Promise.all([
     customerRepository.findById(installation.customerId),
     productRepository.findById(installation.productId),
-    vendorRepository.findById(installation.vendorId),
+    showShop ? vendorRepository.findById(installation.vendorId) : null,
+    invoiceRepository.findOpenForInstallation(installation.id),
   ]);
+  // One invoice per sale: send the owner to the one that already counts.
+  if (open) redirect(`${ADMIN_ROUTES.invoices}/${open.id}`);
 
   const description = product
     ? `${product.name} (${product.finish}) — ${installation.area}, ${metres(installation.metresUsed)}`
@@ -57,10 +63,12 @@ export default async function AdminNewInvoicePage({ searchParams }: PageProps<'/
             <dt>Customer</dt>
             <dd>{customer?.name ?? '—'}</dd>
           </div>
-          <div>
-            <dt>Vendor</dt>
-            <dd>{vendor?.shopName ?? '—'}</dd>
-          </div>
+          {showShop && (
+            <div>
+              <dt>Vendor</dt>
+              <dd>{vendor?.shopName ?? '—'}</dd>
+            </div>
+          )}
           <div>
             <dt>Line item</dt>
             <dd>{description}</dd>

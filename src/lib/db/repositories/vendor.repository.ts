@@ -17,8 +17,9 @@ export const vendorRepository = {
     return docs.map(toVendor);
   },
 
-  async findById(id: string): Promise<Vendor | null> {
-    if (!ObjectId.isValid(id)) return null;
+  /** Null for a missing id too, e.g. the shop of an owner sale, which has none. */
+  async findById(id: string | undefined): Promise<Vendor | null> {
+    if (!id || !ObjectId.isValid(id)) return null;
     const doc = await (await vendorsCollection()).findOne({ _id: new ObjectId(id) });
     return doc ? toVendor(doc) : null;
   },

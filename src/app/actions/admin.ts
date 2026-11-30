@@ -140,3 +140,7 @@ export async function updateInvoice(previous: FormState, formData: FormData): Pr
 export async function setInvoiceStatus(previous: FormState, formData: FormData): Promise<FormState> {
   return invoiceActions.setInvoiceStatus(previous, formData);
 }
+
+export async function recordSale(previous: FormState, formData: FormData): Promise<FormState> {
+  return installationActions.recordSale(previous, formData);
+}

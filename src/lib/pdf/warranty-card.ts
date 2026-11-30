@@ -176,7 +176,7 @@ export async function generateWarrantyCardPdf(data: WarrantyCardData): Promise<U
   rightY = drawField('Warranty expires', FORMAT_DATE.format(data.warrantyExpiresAt), col2x, rightY);
   rightY = drawField('Installer', data.installer, col2x, rightY);
   rightY = drawField('Installation shop', data.vendorShopName, col2x, rightY);
-  drawField('Roll LOT number', data.lotNumber, col2x, rightY);
+  drawField('LOT number', data.lotNumber, col2x, rightY);
 
   // --- Footer ---
   const footerY = 50;

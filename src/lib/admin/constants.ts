@@ -17,6 +17,7 @@ export const ADMIN_ROUTES = {
   vendorsNew: '/admin/vendors/new',
   stock: '/admin/stock',
   installations: '/admin/installations',
+  installationsNew: '/admin/installations/new',
   invoices: '/admin/invoices',
   invoicesNew: '/admin/invoices/new',
   users: '/admin/users',

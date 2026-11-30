@@ -14,14 +14,17 @@ import { installationRepository } from '@/lib/db/repositories/installation.repos
 import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
 
 export const metadata: Metadata = { title: 'Installation' };
 
 export default async function AdminInstallationPage({ params }: PageProps<'/admin/installations/[id]'>) {
-  await requireSession('owner');
+  const session = await requireSession();
+  const isOwner = session.role === 'owner';
   const { id } = await params;
   const installation = await installationRepository.findById(id);
-  if (!installation) notFound();
+  if (!installation || isHiddenVendorRow(installation)) notFound();
+  const showShop = isVendorPortalEnabled();
 
   const [customer, product, vendor, roll] = await Promise.all([
     customerRepository.findById(installation.customerId),
@@ -56,13 +59,15 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
               <Download className="h-4 w-4" aria-hidden="true" focusable="false" />
               PDF
             </a>
-            <Link
-              href={`${ADMIN_ROUTES.invoicesNew}?installation=${installation.id}`}
-              className="c-button"
-              data-variant="primary"
-            >
-              Create invoice
-            </Link>
+            {isOwner && (
+              <Link
+                href={`${ADMIN_ROUTES.invoicesNew}?installation=${installation.id}`}
+                className="c-button"
+                data-variant="primary"
+              >
+                Create invoice
+              </Link>
+            )}
           </>
         )}
       </PageHead>
@@ -106,25 +111,29 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
                 <dd>{metres(installation.metresUsed)}</dd>
               </div>
               <div>
-                <dt>Roll</dt>
-                <dd>{roll ? `LOT ${roll.lotNumber}` : '—'}</dd>
+                <dt>LOT number</dt>
+                <dd>{roll?.lotNumber ?? installation.lotNumber ?? '—'}</dd>
               </div>
               <div>
                 <dt>Installer</dt>
                 <dd>{installation.installer}</dd>
               </div>
-              <div>
-                <dt>Vendor</dt>
-                <dd>
-                  {vendor ? (
-                    <Link href={`${ADMIN_ROUTES.vendors}/${vendor.id}`} className="c-admin-more">
-                      {vendor.shopName}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
-                </dd>
-              </div>
+              {showShop && (
+                <div>
+                  <dt>Sold by</dt>
+                  <dd>
+                    {!installation.vendorId ? (
+                      'Your business'
+                    ) : vendor ? (
+                      <Link href={`${ADMIN_ROUTES.vendors}/${vendor.id}`} className="c-admin-more">
+                        {vendor.shopName}
+                      </Link>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Installed</dt>
                 <dd>{format.date(installation.installedAt)}</dd>
@@ -161,11 +170,13 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
         </div>
 
         <div className="c-admin-stack">
-          {!isVoided && (
+          {!isVoided && isOwner && (
             <Panel title="Void this installation">
               <p className="c-admin-muted">
-                Voiding restores {metres(installation.metresUsed)} to the roll and invalidates the warranty. This cannot
-                be undone.
+                {installation.rollId
+                  ? `Voiding restores ${metres(installation.metresUsed)} to the roll and invalidates the warranty.`
+                  : 'Voiding invalidates the warranty: the public check shows it as void.'}{' '}
+                This cannot be undone.
               </p>
               <AdminForm action={voidInstallation} submitLabel="Void installation">
                 <input type="hidden" name="id" value={installation.id} />

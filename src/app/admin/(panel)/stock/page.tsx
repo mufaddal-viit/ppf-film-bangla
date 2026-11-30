@@ -8,6 +8,7 @@ import { ROLL_LIMITS } from '@/lib/admin/constants';
 import { adminDates, metres } from '@/lib/admin/format';
 import { stockTotals, toRollRows } from '@/lib/admin/roll-rows';
 import { requireSession } from '@/lib/auth/session';
+import { requireVendorPortal } from '@/lib/features';
 import { siteConfig } from '@/lib/config';
 import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
@@ -16,6 +17,7 @@ import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 export const metadata: Metadata = { title: 'Stock' };
 
 export default async function AdminStockPage({ searchParams }: PageProps<'/admin/stock'>) {
+  requireVendorPortal();
   await requireSession('owner');
   const [rolls, products, vendors, query] = await Promise.all([
     rollRepository.list(),

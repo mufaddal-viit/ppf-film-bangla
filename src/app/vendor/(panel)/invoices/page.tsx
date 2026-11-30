@@ -6,6 +6,7 @@ import { siteConfig } from '@/lib/config';
 import type { InvoiceStatus } from '@/lib/db/collections';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { invoiceRepository } from '@/lib/db/repositories/invoice.repository';
+import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
 
 export const metadata: Metadata = { title: 'Invoices' };
@@ -60,7 +61,7 @@ export default async function VendorInvoicesPage() {
                   <td data-cell="title">
                     <strong>{inv.invoiceNumber}</strong>
                   </td>
-                  <td data-label="Customer">{customerMap.get(inv.customerId) ?? '—'}</td>
+                  <td data-label="Customer">{inv.billedTo?.name ?? customerMap.get(inv.customerId) ?? '—'}</td>
                   <td data-label="Total">{money(inv.total, inv.currency)}</td>
                   <td data-label="Date">{format.date(inv.createdAt)}</td>
                   <td data-cell="status">
@@ -70,7 +71,7 @@ export default async function VendorInvoicesPage() {
                   </td>
                   <td>
                     <a
-                      href={`/api/invoice/${encodeURIComponent(inv.invoiceNumber)}/pdf`}
+                      href={`${VENDOR_ROUTES.invoices}/${inv.id}/pdf`}
                       className="c-admin-more inline-flex items-center gap-1"
                       target="_blank"
                       rel="noopener noreferrer"

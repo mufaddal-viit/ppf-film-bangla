@@ -8,19 +8,13 @@ import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
 import { pdfText } from '@/lib/pdf/text';
-
-const phoneSchema = z
-  .string()
-  .trim()
-  .min(7, 'Enter a phone number.')
-  .max(20)
-  .regex(/^\+?[0-9\s-]+$/, 'Enter a valid phone number.');
+import { customerPhoneSchema } from '@/lib/validation/phone';
 
 export const createVendorCustomer = vendorAction({
   name: 'vendor.customer.create',
   schema: z.object({
     name: pdfText(z.string().trim().min(1, 'Enter the customer name.').max(100)),
-    phone: phoneSchema,
+    phone: customerPhoneSchema,
     email: z.string().trim().email().max(254).optional().or(z.literal('')),
     make: pdfText(z.string().trim().min(1, 'Enter the vehicle make.').max(40)),
     model: pdfText(z.string().trim().min(1, 'Enter the vehicle model.').max(40)),
@@ -29,8 +23,9 @@ export const createVendorCustomer = vendorAction({
   }),
   async handler(input, session) {
     const vehicle = { make: input.make, model: input.model, year: input.year, plate: input.plate || undefined };
+    let id: string;
     try {
-      await customerRepository.create({
+      ({ id } = await customerRepository.create({
         name: input.name,
         phone: input.phone,
         email: input.email || undefined,
@@ -38,12 +33,13 @@ export const createVendorCustomer = vendorAction({
         marketingOptIn: false,
         vehicles: [vehicle],
         vendorId: session.vendorId,
-      });
+      }));
     } catch (error) {
-      if (isDuplicateKeyError(error)) throw new ActionError('A customer with that phone number already exists.');
+      // Unique per shop, so this only ever says something about the shop's own customers.
+      if (isDuplicateKeyError(error)) throw new ActionError('One of your customers already has that phone number.');
       throw error;
     }
-    await auditRepository.record(session, 'vendor.customer.created', input.name, input.phone);
+    await auditRepository.record(session, 'vendor.customer.created', id);
     revalidatePath(VENDOR_ROUTES.customers);
     return `Customer ${input.name} added.`;
   },

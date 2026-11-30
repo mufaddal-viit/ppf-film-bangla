@@ -1,8 +1,14 @@
 import 'server-only';
+import { siteConfig } from '@/lib/config';
+import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import type { Installation } from '@/lib/db/repositories/installation.repository';
+import type { Invoice } from '@/lib/db/repositories/invoice.repository';
+import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { getRequestMeta } from '@/lib/security/request';
+import { generateInvoicePdf } from './invoice';
+import { getLogoBytes } from './logo';
 import { generateWarrantyCardPdf, hasUnprintableText } from './warranty-card';
 import { loadWarrantyCard } from './warranty-data';
 
@@ -34,25 +40,68 @@ export async function rejectEarly(id: string): Promise<Response | null> {
   return null;
 }
 
+type RequestedBy = { portal: 'admin' | 'vendor'; userId: string };
+
+function pdfFile(bytes: Uint8Array, name: string): Response {
+  const filename = name.replace(/[^A-Za-z0-9-]/g, '') || 'document';
+  return new Response(new Uint8Array(bytes) as BodyInit, {
+    headers: {
+      ...PRIVATE_HEADERS,
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="${filename}.pdf"`,
+    },
+  });
+}
+
+/**
+ * Builds the PDF of an invoice the caller is already allowed to see. An issued invoice prints the
+ * billing details frozen when it was issued; a draft prints the customer as they are now.
+ */
+export async function invoicePdfResponse(invoice: Invoice, requestedBy: RequestedBy): Promise<Response> {
+  const context = { invoiceId: invoice.id, ...requestedBy };
+  try {
+    const [customer, vendor, logoBytes] = await Promise.all([
+      invoice.billedTo ? null : customerRepository.findById(invoice.customerId),
+      vendorRepository.findById(invoice.vendorId),
+      getLogoBytes(),
+    ]);
+    const billedTo =
+      invoice.billedTo ?? (customer && { name: customer.name, phone: customer.phone, email: customer.email });
+    const { contact, business } = siteConfig;
+    const bytes = await generateInvoicePdf({
+      invoice,
+      businessName: business.name,
+      businessPhone: contact.phone,
+      businessAddress: [contact.address.street, contact.address.area, contact.address.city, contact.address.emirate]
+        .filter(Boolean)
+        .join(', '),
+      businessEmail: contact.email,
+      logoBytes,
+      customerName: billedTo?.name ?? '',
+      customerPhone: billedTo?.phone ?? '',
+      customerEmail: billedTo?.email,
+      vendorShopName: vendor?.shopName,
+    });
+    logger.info('invoice_pdf.generated', context);
+    return pdfFile(bytes, invoice.invoiceNumber ?? 'draft-invoice');
+  } catch (error) {
+    logger.error('invoice_pdf.failed', context, error);
+    return new Response('The invoice could not be generated. Please try again.', {
+      status: 500,
+      headers: PRIVATE_HEADERS,
+    });
+  }
+}
+
 /** Builds the warranty card for an installation the caller is already allowed to see. */
-export async function warrantyPdfResponse(
-  installation: Installation,
-  requestedBy: { portal: 'admin' | 'vendor'; userId: string },
-): Promise<Response> {
+export async function warrantyPdfResponse(installation: Installation, requestedBy: RequestedBy): Promise<Response> {
   const context = { warrantyNumber: installation.warrantyNumber, ...requestedBy };
   try {
     const data = await loadWarrantyCard(installation);
     if (hasUnprintableText(data)) logger.warn('warranty_pdf.unprintable_text', context);
     const bytes = await generateWarrantyCardPdf(data);
     logger.info('warranty_pdf.generated', context);
-    const filename = installation.warrantyNumber.replace(/[^A-Za-z0-9-]/g, '') || 'warranty';
-    return new Response(new Uint8Array(bytes) as BodyInit, {
-      headers: {
-        ...PRIVATE_HEADERS,
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${filename}.pdf"`,
-      },
-    });
+    return pdfFile(bytes, installation.warrantyNumber);
   } catch (error) {
     logger.error('warranty_pdf.failed', context, error);
     return new Response('The warranty card could not be generated. Please try again.', {

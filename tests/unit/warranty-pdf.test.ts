@@ -42,6 +42,8 @@ const { GET: vendorGet } = await import('@/app/vendor/(panel)/installations/[id]
 const { generateWarrantyCardPdf, hasUnprintableText } = await import('@/lib/pdf/warranty-card');
 const { fitText, isPdfText, pdfText, toPdfText } = await import('@/lib/pdf/text');
 const { PDF_RATE_RULE } = await import('@/lib/pdf/response');
+const { featuresConfig } = await import('@/lib/config');
+const { businessToday } = await import('@/lib/warranty/rules');
 
 // ---------------------------------------------------------------- fixtures
 const ID = 'a'.repeat(24);
@@ -87,6 +89,8 @@ beforeEach(() => {
   mocks.findInstallation.mockResolvedValue(installation);
   mocks.adminSession.mockResolvedValue({ userId: 'u1', role: 'owner' });
   mocks.vendorSession.mockResolvedValue({ userId: 'v1', vendorId: SHOP_A, mustChangePassword: false });
+  // These tests cover the pro version, where vendor installations exist. Switched off: owner-sales.test.ts.
+  featuresConfig.vendorPortal = true;
 });
 
 // ---------------------------------------------------------------- text helpers
@@ -172,7 +176,7 @@ describe('forms that feed the warranty card', () => {
       installer: 'Ali',
       area: 'Full front',
       metresUsed: '6',
-      installedAt: '2026-03-01',
+      installedAt: businessToday(),
     };
     expect(installationFormSchema.safeParse(install).success).toBe(true);
     expect(installationFormSchema.safeParse({ ...install, area: 'كامل' }).success).toBe(false);
@@ -255,13 +259,19 @@ describe('admin warranty PDF route', () => {
     expect(mocks.findInstallation).not.toHaveBeenCalled();
   });
 
-  it('answers staff and unknown ids with 404', async () => {
+  it('gives staff the card too, and answers unknown ids with 404', async () => {
     mocks.adminSession.mockResolvedValue({ userId: 'u2', role: 'staff' });
-    expect((await adminGet(req(), ctx(ID))).status).toBe(404);
+    expect((await adminGet(req(), ctx(ID))).status).toBe(200);
 
-    mocks.adminSession.mockResolvedValue({ userId: 'u1', role: 'owner' });
     mocks.findInstallation.mockResolvedValue(null);
     expect((await adminGet(req(), ctx(ID))).status).toBe(404);
+  });
+
+  it('hides a vendor installation while the vendor portal is switched off', async () => {
+    featuresConfig.vendorPortal = false;
+    expect((await adminGet(req(), ctx(ID))).status).toBe(404);
+    mocks.findInstallation.mockResolvedValue({ ...installation, vendorId: undefined });
+    expect((await adminGet(req(), ctx(ID))).status).toBe(200);
   });
 
   it('rate limits per IP before checking the session', async () => {
@@ -301,6 +311,12 @@ describe('vendor warranty PDF route', () => {
 
   it('rejects a malformed id before any session or database work', async () => {
     expect((await vendorGet(req(), ctx('PPF-2026-00042'))).status).toBe(404);
+    expect(mocks.vendorSession).not.toHaveBeenCalled();
+  });
+
+  it('does not exist while the vendor portal is switched off', async () => {
+    featuresConfig.vendorPortal = false;
+    expect((await vendorGet(req(), ctx(ID))).status).toBe(404);
     expect(mocks.vendorSession).not.toHaveBeenCalled();
   });
 });

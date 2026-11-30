@@ -11,10 +11,18 @@ type InstallationFieldsProps = {
   installers: string[];
   /** Vehicles for all customers, keyed by customerId. */
   vehiclesByCustomer: Record<string, Option[]>;
+  /** Allowed installation dates (YYYY-MM-DD), the same range the server accepts. */
+  dates: { min: string; max: string };
 };
 
 /** Fields for recording a new installation. */
-export function InstallationFields({ customers, rolls, installers, vehiclesByCustomer }: InstallationFieldsProps) {
+export function InstallationFields({
+  customers,
+  rolls,
+  installers,
+  vehiclesByCustomer,
+  dates,
+}: InstallationFieldsProps) {
   return (
     <>
       <VehicleSelectSync vehiclesByCustomer={vehiclesByCustomer} />
@@ -84,12 +92,16 @@ export function InstallationFields({ customers, rolls, installers, vehiclesByCus
       </Field>
 
       <Field label="Installation date" half>
-        <input className="c-input" type="date" name="installedAt" defaultValue={today()} required />
+        <input
+          className="c-input"
+          type="date"
+          name="installedAt"
+          defaultValue={dates.max}
+          min={dates.min}
+          max={dates.max}
+          required
+        />
       </Field>
     </>
   );
-}
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
 }

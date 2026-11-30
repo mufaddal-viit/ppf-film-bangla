@@ -18,6 +18,7 @@ vi.mock('@/lib/security/request', () => ({
 }));
 
 let mongod: MongoMemoryServer;
+let today: string;
 // Loaded after the database is up, because the env module reads MONGODB_URI when imported.
 let repos: Awaited<ReturnType<typeof loadModules>>;
 
@@ -51,6 +52,9 @@ beforeAll(async () => {
   process.env.MONGODB_URI = mongod.getUri();
   process.env.MONGODB_DB = 'tenant-isolation-test';
   repos = await loadModules();
+  // The vendor portal is the pro version; these tests cover it switched on.
+  (await import('@/lib/config')).featuresConfig.vendorPortal = true;
+  today = (await import('@/lib/warranty/rules')).businessToday();
 }, 120_000);
 
 afterAll(async () => {
@@ -111,7 +115,7 @@ const installationForm = (customer: Shop, roll: Shop) =>
     installer: 'Ali',
     area: 'Full front',
     metresUsed: '2',
-    installedAt: '2026-03-01',
+    installedAt: today,
   });
 
 const usedM = async (rollId: string) => (await repos.rolls.findById(rollId))!.usedM;
@@ -158,7 +162,21 @@ describe('adding a vehicle in the vendor portal', () => {
     const result = await repos.addVehicle({ ok: true, message: '' }, form({ id: shopA.customerId, ...vehicle }));
     expect(result).toEqual({ ok: false, message: `A customer can have at most ${repos.MAX_VEHICLES} vehicles.` });
     expect(await vehicleCount(shopA.customerId)).toBe(repos.MAX_VEHICLES);
-    expect(await repos.customers.addVehicle(shopA.customerId, vehicle)).toBe(false); // admin path too
+  });
+
+  it('applies the same cap in the admin panel, which never changes a shop’s client', async () => {
+    const { id } = await repos.customers.create({
+      name: 'Own customer',
+      phone: '+971503333333',
+      tags: [],
+      marketingOptIn: false,
+    });
+    for (let i = 0; i < repos.MAX_VEHICLES; i++) {
+      expect(await repos.customers.addVehicle(id, vehicle)).toBe(true);
+    }
+    expect(await repos.customers.addVehicle(id, vehicle)).toBe(false);
+    expect(await repos.customers.addVehicle(shopA.customerId, vehicle)).toBe(false);
+    expect(await vehicleCount(shopA.customerId)).toBe(1);
   });
 });
 

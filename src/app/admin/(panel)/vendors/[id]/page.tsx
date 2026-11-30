@@ -16,6 +16,7 @@ import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { adminDates, metres } from '@/lib/admin/format';
 import { stockTotals, toRollRows } from '@/lib/admin/roll-rows';
 import { requireSession } from '@/lib/auth/session';
+import { requireVendorPortal } from '@/lib/features';
 import { siteConfig } from '@/lib/config';
 import { portalUserRepository } from '@/lib/db/repositories/portal-user.repository';
 import { productRepository } from '@/lib/db/repositories/product.repository';
@@ -26,6 +27,7 @@ import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 export const metadata: Metadata = { title: 'Vendor' };
 
 export default async function AdminVendorPage({ params, searchParams }: PageProps<'/admin/vendors/[id]'>) {
+  requireVendorPortal();
   await requireSession('owner');
   const { id } = await params;
   const [vendor, logins, rolls, products, query] = await Promise.all([

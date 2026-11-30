@@ -18,21 +18,22 @@ pnpm dev
 
 `pnpm dev` starts a local MongoDB on `mongodb://127.0.0.1:27018/` (data kept in `.data/mongo`), creates collections and indexes, then runs Next.js at http://localhost:3000. Lead notification emails are logged to the terminal instead of sent, and Turnstile uses Cloudflare's always-pass test keys.
 
-| Command                     | What it does                                             |
-| --------------------------- | -------------------------------------------------------- |
-| `pnpm dev`                  | Local MongoDB + Next.js dev server                       |
-| `pnpm build` / `pnpm start` | Production build / serve it                              |
-| `pnpm typecheck`            | Route type generation + `tsc`                            |
-| `pnpm lint` / `pnpm format` | ESLint / Prettier                                        |
-| `pnpm knip`                 | Fails on unused files, exports and dependencies          |
-| `pnpm test`                 | Unit tests (schemas, action pipeline, JSON-LD)           |
-| `pnpm test:e2e`             | Playwright smoke tests (starts `pnpm dev` itself)        |
-| `pnpm db:setup`             | Create or update collections, validators and indexes     |
-| `pnpm db:seed`              | Insert sample leads (run while `pnpm dev` is running)    |
-| `pnpm db:check-tenants`     | Read-only: find installations on another shop's customer |
-| `pnpm admin:create`         | Create the first admin user, or reset a password         |
-| `pnpm blog:seed`            | Add three starter blog posts (English and Arabic)        |
-| `pnpm assets:placeholders`  | Regenerate placeholder images                            |
+| Command                     | What it does                                                 |
+| --------------------------- | ------------------------------------------------------------ |
+| `pnpm dev`                  | Local MongoDB + Next.js dev server                           |
+| `pnpm build` / `pnpm start` | Production build / serve it                                  |
+| `pnpm typecheck`            | Route type generation + `tsc`                                |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier                                            |
+| `pnpm knip`                 | Fails on unused files, exports and dependencies              |
+| `pnpm test`                 | Unit tests (schemas, action pipeline, JSON-LD)               |
+| `pnpm test:e2e`             | Playwright smoke tests (starts `pnpm dev` itself)            |
+| `pnpm db:setup`             | Create or update collections, validators and indexes         |
+| `pnpm db:seed`              | Insert sample leads (run while `pnpm dev` is running)        |
+| `pnpm db:check-tenants`     | Read-only: find installations on another shop's customer     |
+| `pnpm db:normalize-phones`  | Rewrite stored customer phones to E.164 (dry run; `--apply`) |
+| `pnpm admin:create`         | Create the first admin user, or reset a password             |
+| `pnpm blog:seed`            | Add three starter blog posts (English and Arabic)            |
+| `pnpm assets:placeholders`  | Regenerate placeholder images                                |
 
 ## How the project is organised
 
@@ -154,20 +155,29 @@ MONGODB_URI="mongodb+srv://..." MONGODB_DB="ppf" npx tsx --conditions=react-serv
 
 `scripts/seed-vendor-customers.mts` adds vendor-scoped customers for the demo vendor.
 
+## Normal version and pro version
+
+The business runs in one of two modes, set by `vendorPortal` in `config/features.ts`:
+
+- **Normal version (`vendorPortal: false`, the default):** the owner shows the products on the website, sells offline and records each sale in the admin panel ("Record a sale"), which issues the warranty card. The owner sells straight to the car owner; there are no shops.
+- **Pro version (`vendorPortal: true`):** adds wholesale vendors. Shops sign in at `/vendor`, the owner gives them rolls of stock, and they record their own installations and warranties.
+
+While the switch is off, the vendor portal is closed on the server, not only hidden: every `/vendor` URL (login and PDF routes included) answers 404 from `src/proxy.ts`, vendor sessions are never read, vendor sign-in and vendor actions are refused, the admin Vendors and Stock pages answer 404 and their actions are refused, and `robots.txt` does not name `/vendor`. Admin lists, counts, tags and exports show only the owner's own customers, sales and invoices; a vendor row opened by URL answers 404. Vendor data is never deleted, so switching the portal on brings everything back. Covered by `tests/unit/vendor-portal-switch.test.ts` and `tests/unit/owner-sales.test.ts`. When adding to the pro version: a new vendor page or route calls `requireVendorPortal()` (`src/lib/features.ts`), and an admin action that manages vendors sets `vendorPortal: true` in `adminAction`.
+
 ## Admin panel
 
 Staff sign in at `/admin` (English only, outside the locale routes, never indexed).
 
 - **First owner:** `pnpm admin:create --email owner@example.com --name "Owner Name"`. The password is typed at the prompt or read from `ADMIN_PASSWORD`. Run it against production by setting `MONGODB_URI` and `MONGODB_DB` for that one command. Running it again for an existing email resets the password.
-- **Roles:** `owner` manages users and sees the activity log; `staff` works with leads. Owners add users and set passwords on the Users page; there is no emailed reset link yet.
+- **Roles:** `owner` manages users, invoices and products, voids warranties and sees the activity log; `staff` works with leads and customers, records sales and downloads warranty cards. Owners add users and set passwords on the Users page; there is no emailed reset link yet.
 - **Dashboard:** lead counts, follow-ups due today.
 - **Leads:** search and filter the inbox, change status, add notes, set a follow-up date, export the filtered list to CSV.
-- **Customers:** contact details, vehicles, tags, notes and marketing consent. "Convert to customer" on a lead creates the customer (or opens the existing one with the same phone number) and marks the lead as Won. The "not contacted in 90 days" retargeting group lists customers who agreed to offers and are due a message. Any group can be exported as CSV. The customer detail page also shows all installations and warranty cards linked to that customer.
-- **Installations:** paginated list of all installations across all vendors, filterable by vendor or search. Each installation detail page shows full warranty details, linked customer and vehicle, a "Download PDF" button for the warranty card, a "Create invoice" button, and the ability to void an installation (which restores metres to the roll).
-- **Invoices:** create invoices from installations (auto-populates line items from the installation), manage status (draft → issued → paid / cancelled), download invoice PDFs. Filterable by status, vendor or invoice number.
+- **Customers:** contact details, vehicles, tags, notes and marketing consent. "Convert to customer" on a lead creates the customer (or opens the owner's existing customer with the same phone number, never a shop's client) and marks the lead as Won. The "not contacted in 90 days" retargeting group lists customers who agreed to offers and are due a message. Any group can be exported as CSV. The customer detail page also shows all installations and warranty cards linked to that customer, and a "Record a sale" button. Phone numbers are stored in E.164 and are unique per shop: the owner's own customers count as one shop, so the same car owner can also be a shop's client (pro version). A vehicle that a warranty points to cannot be removed. In the pro version a shop's client is view-only in the admin panel (no edits, notes or vehicle changes, enforced in the database update filter) and is left out of the CSV export.
+- **Installations:** every sale and its warranty. "Record a sale" first finds the customer (search, or straight from the customer page, so the form never loads every customer), then takes the vehicle, product (sets the warranty period), area, installer name, metres used, an optional LOT number and the installation date (today or up to 365 days back, in the business timezone). Saving issues the warranty number and opens the sale, with "Download PDF" and, for the owner, "Create invoice" and "Void". In the pro version the list also shows vendor installations and can be filtered by vendor.
+- **Invoices:** see [Invoices](#invoices). Owner only.
 - **Products:** CRUD for the PPF films the business sells — name, finish type, warranty years, active/retired status. Products are referenced by rolls and warranty cards.
-- **Vendors:** CRUD for installer shops — shop name, contact person, email, phone, address, installer names, active/deactivated status. Each vendor can have multiple sign-in accounts (portal users) with temporary passwords and must-change-password flow.
-- **Stock:** allocate rolls of film to vendors (product, vendor, length in metres, cost), track metres remaining per roll. Vendors can only install and warrant film from allocated rolls. Rolls can be removed by owners.
+- **Vendors** (pro version): CRUD for installer shops — shop name, contact person, email, phone, address, installer names, active/deactivated status. Each vendor can have multiple sign-in accounts (portal users) with temporary passwords and must-change-password flow.
+- **Stock** (pro version): allocate rolls of film to vendors (product, vendor, length in metres, cost), track metres remaining per roll. Vendors can only install and warrant film from allocated rolls. Rolls can be removed by owners.
 - **Blog:** write and publish bilingual posts (English required, Arabic optional) stored in the `posts` collection. Markdown subset parsed into React elements (no HTML injection). Drafts, scheduled publishing, one-hour public cache with on-save revalidation, `BlogPosting` structured data. Cover images chosen from existing site photos until uploads are built.
 - **Activity log:** the last 200 admin mutations (who, when, what, detail), owner-only.
 - **Account:** change own password.
@@ -177,42 +187,44 @@ Staff sign in at `/admin` (English only, outside the locale routes, never indexe
 
 `src/proxy.ts` redirects visitors without a session cookie to the sign-in page. That is only a shortcut: the real check is `requireSession()` in every page and action.
 
-## Vendor portal
+## Vendor portal (pro version)
 
-Installer shops sign in at `/vendor` (English only, outside the locale routes, never indexed). Owners create vendors and their sign-in accounts in the admin panel.
+Only with `vendorPortal: true` in `config/features.ts`. Installer shops sign in at `/vendor` (English only, outside the locale routes, never indexed). Owners create vendors and their sign-in accounts in the admin panel.
 
 - **Dashboard:** shop details, listed installers, stock summary grouped by product, recent installations.
 - **Customers:** each vendor manages their own customers (vendor-scoped via `vendorId` on the customer document). Add customers with name, phone, email and first vehicle. Customer detail page shows vehicles, contact actions (call, WhatsApp, email) and installation history. Vendors can add more vehicles from the detail page. A vendor can never see another vendor's customers.
-- **Installations:** record a completed installation by picking a customer, vehicle, roll, installer, area covered and metres used. The system atomically deducts metres from the roll (with a `$expr` guard to prevent overcommit) and generates a unique warranty number (`PPF-YYYY-NNNNN`). The installations list shows all past work with warranty numbers, status badges (Active / Expired / Voided) and PDF download links. An "Add customer" button on the installation form lets vendors quickly add a customer without leaving the page.
-- **Invoices:** read-only list of invoices issued for this vendor's installations, with PDF download links.
+- **Installations:** record a completed installation by picking a customer, vehicle, roll, installer, area covered, metres used and the date (today or up to 30 days back). The system atomically deducts metres from the roll (with a `$expr` guard to prevent overcommit) and generates a unique warranty number (`PPF-YYYY-NNNNN`). The installations list shows all past work with warranty numbers, status badges (Active / Expired / Voided) and PDF download links. An "Add customer" button on the installation form lets vendors quickly add a customer without leaving the page.
+- **Invoices:** read-only list of the invoices issued for this vendor's installations (never drafts), with PDF download links (`/vendor/invoices/{id}/pdf`, own shop only).
 - **Stock:** view every roll allocated to the shop — product, length, metres remaining, allocation date. One vendor can never see another's stock (`rollRepository.listForVendor` filters by session).
 - **Account:** change password. First sign-in with a temporary password forces a password change before the rest of the portal is accessible.
 - **Sessions:** separate cookie and session store scoped to `/vendor`, same security model as the admin panel (SHA-256 hashed tokens, scrypt passwords, idle and absolute expiry).
 - **Tenant isolation:** a vendor reads and changes only rows carrying their own `vendorId`. The id comes from the session, never from the form, and it is part of the database filter itself (`findByIdForVendor`, `findManyForVendor`, `addVehicleForVendor`, `listForCustomer(id, vendorId)`, `deductMetres(id, vendorId, m)`), never a check after loading the row. Another shop's row is answered exactly like a missing one. A customer holds at most 20 vehicles. Covered by `tests/unit/tenant-isolation.test.ts`, which runs the real actions against an in-memory MongoDB.
+- **Phone numbers:** stored in E.164 like the admin side. `pnpm db:normalize-phones` rewrites numbers saved before this (dry run by default, `--apply` to write); it never merges customers and lists any number that would duplicate another customer of the same shop.
 - **Checking existing data:** `pnpm db:check-tenants` (read-only) lists installations recorded on a customer of another shop or on a retail customer of the owner. Run it once against production: before November 2026 a vendor could record a warranty on any customer.
 
 ## Warranty cards and PDFs
 
 Every installation generates a warranty card identified by its warranty number (`PPF-YYYY-NNNNN`).
 
-- **PDF generation:** `pdf-lib` with the built-in Helvetica font draws an A4 landscape certificate (one page): logo, warranty number and status, customer, vehicle, product, installer, shop, installation and expiry dates, roll LOT number, area covered and a link to the public check page. Generated fresh on every request, never stored. Code: `src/lib/pdf/` (`warranty-data.ts` loads, `warranty-card.ts` draws, `response.ts` serves).
+- **PDF generation:** `pdf-lib` with the built-in Helvetica font draws an A4 landscape certificate (one page): logo, warranty number and status, customer, vehicle, product, installer, shop (the business itself on an owner sale), installation and expiry dates, LOT number, area covered and a link to the public check page. Generated fresh on every request, never stored. Code: `src/lib/pdf/` (`warranty-data.ts` loads, `warranty-card.ts` draws, `response.ts` serves).
 - **English only:** the built-in font prints English and accented Latin letters only. Every field printed on the card (customer name, vehicle make, model and plate, area, shop name, installer names, product name and finish) rejects other scripts when entered. Anything unprintable already in the database prints as `?` instead of failing, and is logged as `warranty_pdf.unprintable_text`. Long values shrink, wrap to two lines, then end with `…`.
 - **Who can download:**
-  - Admin owners: `GET /admin/installations/{id}/pdf`.
-  - Vendors: `GET /vendor/installations/{id}/pdf`, only for their own shop. Any other id answers 404, the same as an id that does not exist.
+  - Admin owner and staff: `GET /admin/installations/{id}/pdf`.
+  - Vendors (pro version): `GET /vendor/installations/{id}/pdf`, only for their own shop. Any other id answers 404, the same as an id that does not exist.
   - The routes sit under `/admin` and `/vendor` because the session cookies are scoped to those paths. There is no public PDF route.
 - **Abuse protection:** each request is checked in order of cost: id format (no I/O), then 30 requests/min per IP (shared by both routes), then session, then shop ownership, then the database. Requests without a session cookie are redirected by `src/proxy.ts` before reaching the route. Responses are `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`. The logo is decoded once per server instance and reused, so a card takes about 4 ms to draw.
 - **Public check:** `/{locale}/warranty` has a search form; `/{locale}/warranty/{number}` shows status, product, vehicle make and model, area, coverage dates and shop. No customer name, phone, plate or PDF, because warranty numbers are sequential and easy to guess. Malformed numbers are rejected before the database and lookups are limited to 10/min per IP. Not indexed by search engines.
 
 ## Invoices
 
-Invoices are created from installations and track payment for the work done.
+Invoices bill a sale to the car owner. Owner only.
 
-- **Creation:** from an installation detail page in the admin panel, click "Create invoice". The first line item is auto-populated from the installation (product, area, metres as quantity). Admin enters the unit price per metre and VAT rate; the system computes subtotal, VAT amount and total.
-- **Statuses:** Draft → Issued → Paid (or Cancelled at any non-paid stage). Each transition is recorded in the audit log.
-- **PDF:** `GET /api/invoice/{number}/pdf` generates an A4 portrait invoice with the business logo, bill-to details, line items table, subtotal/VAT/total, status badge, and notes. Rate-limited, no auth needed.
-- **Invoice numbers:** sequential per year (`INV-YYYY-NNNNN`) via an atomic MongoDB counter.
-- **Vendor view:** vendors see a read-only list of their invoices with PDF download.
+- **Creation:** "Create invoice" on a sale makes a draft with one line (product, area, metres as quantity). The owner enters the price per metre and the VAT rate. Line amounts, subtotal, VAT and total are always computed on the server from quantity and unit price; an amount sent by the browser is ignored. A sale has at most one invoice that is not cancelled.
+- **Statuses:** draft → issued → paid, and cancel from draft or issued. Paid is final. The rule is part of the database update filter (`INVOICE_TRANSITIONS` in `src/lib/db/collections.ts`), so two clicks at once cannot skip a step. Only drafts can be edited. Every change is in the activity log.
+- **Invoice numbers:** given when an invoice is issued, sequential per year (`INV-YYYY-NNNNN`, atomic MongoDB counter), so discarded drafts leave no gaps. A refused issue does not use up a number.
+- **Billed to:** the customer's name, phone and email are copied onto the invoice when it is issued, so renaming the customer later does not change an issued invoice.
+- **PDF:** `GET /admin/invoices/{id}/pdf` (owner): A4 portrait with logo, bill-to details, line items, totals, status and notes; a draft prints "DRAFT" for the number. Same checks as warranty PDFs (id format, rate limit, session, then the database) and the same private, no-store headers. There is no public invoice URL: the owner downloads the PDF and sends it to the customer.
+- **Vendor view** (pro version): issued, paid and cancelled invoices of the shop's own installations, never drafts.
 
 ## UX
 
@@ -227,4 +239,5 @@ Invoices are created from installations and track payment for the work done.
 - **Emailed password reset** for admin and vendor users (passwords are currently set by owners only).
 - **Image uploads** for blog cover images and portfolio (currently using existing site photos and generated placeholders).
 - **Multi-installation invoices:** the data model supports multiple installations per invoice, but the UI currently creates one invoice per installation.
-- **Installation-to-invoice tracking:** no visual indicator on the installation list showing which installations already have invoices.
+- **Installation-to-invoice tracking:** no visual indicator on the installation list showing which installations already have invoices ("Create invoice" on one that has an invoice opens that invoice).
+- **Stock tracking in the normal version:** an owner sale records the product and an optional LOT number, not metres taken off a roll.

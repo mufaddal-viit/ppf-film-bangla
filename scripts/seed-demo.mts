@@ -157,7 +157,7 @@ for (const c of customersData) {
     customerIds.push(id);
     console.log(`✓ Customer: ${c.name} (${id})`);
   } catch {
-    const existing = await customerRepository.findByPhone(c.phone);
+    const existing = await customerRepository.findOwnByPhone(c.phone);
     if (existing) customerIds.push(existing.id);
     console.log(`  Customer already exists: ${c.name}`);
   }

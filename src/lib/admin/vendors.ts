@@ -71,6 +71,7 @@ async function signOutVendor(vendorId: string) {
 }
 
 export const createVendor = adminAction({
+  vendorPortal: true,
   name: 'vendor.create',
   role: 'owner',
   schema: vendorFormSchema,
@@ -83,6 +84,7 @@ export const createVendor = adminAction({
 });
 
 export const updateVendor = adminAction({
+  vendorPortal: true,
   name: 'vendor.update',
   role: 'owner',
   schema: vendorFormSchema.extend({ id: idSchema, active: checkbox }),
@@ -100,6 +102,7 @@ export const updateVendor = adminAction({
  * form message and never stored or logged; the person must replace it at first sign-in.
  */
 export const createVendorLogin = adminAction({
+  vendorPortal: true,
   name: 'vendor.login_create',
   role: 'owner',
   schema: z.object({
@@ -124,6 +127,7 @@ export const createVendorLogin = adminAction({
 });
 
 export const resetVendorLoginPassword = adminAction({
+  vendorPortal: true,
   name: 'vendor.login_reset',
   role: 'owner',
   schema: z.object({ id: idSchema }),
@@ -140,6 +144,7 @@ export const resetVendorLoginPassword = adminAction({
 });
 
 export const setVendorLoginActive = adminAction({
+  vendorPortal: true,
   name: 'vendor.login_set_active',
   role: 'owner',
   schema: z.object({ id: idSchema, active: z.enum(['true', 'false']).transform((value) => value === 'true') }),

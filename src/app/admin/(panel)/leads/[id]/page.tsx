@@ -18,7 +18,7 @@ export default async function AdminLeadPage({ params }: PageProps<'/admin/leads/
   const { id } = await params;
   const lead = await leadRepository.findById(id);
   if (!lead) notFound();
-  const customer = await customerRepository.findByPhone(lead.phone);
+  const customer = await customerRepository.findOwnByPhone(lead.phone);
 
   const format = adminDates(siteConfig.locale.timezone);
   const vehicle = [lead.vehicle?.make, lead.vehicle?.model, lead.vehicle?.year].filter(Boolean).join(' ');
