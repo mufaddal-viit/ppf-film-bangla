@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { siteConfig } from '@/lib/config';
+import { pdfText } from '@/lib/pdf/text';
 
 /**
  * Rules for recording an installation, shared by the admin panel (owner sales) and the vendor
@@ -81,3 +82,16 @@ export const lotNumberSchema = z
       .max(40, 'The LOT number is too long.')
       .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_-]*$/, 'A LOT number can hold letters, numbers, spaces and . / _ - only.'),
   );
+
+/** Number of the hidden tag placed on the vehicle. Optional. */
+export const hiddenTagSchema = z
+  .string()
+  .trim()
+  .max(40, 'The hidden tag is too long.')
+  .regex(/^[A-Za-z0-9 ./_-]*$/, 'A hidden tag can hold letters, numbers, spaces and . / _ - only.');
+
+/** Notes printed on the warranty card: three short lines at most. Optional. */
+export const NOTES_MAX_LENGTH = 300;
+export const cardNotesSchema = pdfText(
+  z.string().trim().max(NOTES_MAX_LENGTH, `Keep the notes under ${NOTES_MAX_LENGTH} characters.`),
+);

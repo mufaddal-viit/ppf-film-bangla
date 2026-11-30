@@ -23,6 +23,9 @@ export type InstallationInput = {
   metresUsed: number;
   installedAt: Date;
   warrantyExpiresAt: Date;
+  hiddenTag?: string;
+  notes?: string;
+  vehiclePhotoKey?: string;
 } & (
   { vendorId: string; rollId: string; lotNumber?: never } | { vendorId?: never; rollId?: never; lotNumber?: string }
 );
@@ -48,6 +51,10 @@ function toInstallation(doc: WithId<InstallationDocument>): Installation {
     metresUsed: doc.metresUsed,
     installedAt: doc.installedAt,
     warrantyExpiresAt: doc.warrantyExpiresAt,
+    ...(doc.hiddenTag && { hiddenTag: doc.hiddenTag }),
+    ...(doc.notes && { notes: doc.notes }),
+    ...(doc.vehiclePhotoKey && { vehiclePhotoKey: doc.vehiclePhotoKey }),
+    ...(doc.cardPdfKey && { cardPdfKey: doc.cardPdfKey }),
     voidedAt: doc.voidedAt,
     voidReason: doc.voidReason,
     createdAt: doc.createdAt,
@@ -100,6 +107,9 @@ export const installationRepository = {
       metresUsed: input.metresUsed,
       installedAt: input.installedAt,
       warrantyExpiresAt: input.warrantyExpiresAt,
+      ...(input.hiddenTag && { hiddenTag: input.hiddenTag }),
+      ...(input.notes && { notes: input.notes }),
+      ...(input.vehiclePhotoKey && { vehiclePhotoKey: input.vehiclePhotoKey }),
       createdAt: now,
     });
     return { id: result.insertedId.toHexString(), warrantyNumber };
@@ -172,6 +182,28 @@ export const installationRepository = {
       { returnDocument: 'after' },
     );
     return doc ? toInstallation(doc) : null;
+  },
+
+  /**
+   * Sets (or, with no key, removes) the vehicle photo of an installation that is not voided.
+   * Returns the key it replaced (or '' when there was none), or null when nothing matched.
+   */
+  async setVehiclePhoto(id: string, key?: string): Promise<string | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const before = await (
+      await installationsCollection()
+    ).findOneAndUpdate(
+      { _id: new ObjectId(id), voidedAt: { $exists: false } },
+      key ? { $set: { vehiclePhotoKey: key } } : { $unset: { vehiclePhotoKey: '' } },
+      { returnDocument: 'before', projection: { vehiclePhotoKey: 1 } },
+    );
+    return before ? (before.vehiclePhotoKey ?? '') : null;
+  },
+
+  /** Records the stored warranty card file of an installation. */
+  async setCardPdfKey(id: string, key: string): Promise<void> {
+    if (!ObjectId.isValid(id)) return;
+    await (await installationsCollection()).updateOne({ _id: new ObjectId(id) }, { $set: { cardPdfKey: key } });
   },
 
   async countForVendor(vendorId: string): Promise<number> {

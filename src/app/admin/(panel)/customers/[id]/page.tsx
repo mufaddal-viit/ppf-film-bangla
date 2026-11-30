@@ -11,6 +11,8 @@ import {
 import { AdminForm } from '@/components/admin/admin-form';
 import { CustomerFields } from '@/components/admin/customer-fields';
 import { EmptyState, Field, PageHead, Panel, Pill } from '@/components/admin/ui';
+import { VehicleExtraFields } from '@/components/admin/vehicle-extra-fields';
+import { VehicleThumb } from '@/components/admin/vehicle-thumb';
 import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { adminDates, metres } from '@/lib/admin/format';
 import { requireSession } from '@/lib/auth/session';
@@ -20,6 +22,7 @@ import { installationRepository } from '@/lib/db/repositories/installation.repos
 import { productRepository } from '@/lib/db/repositories/product.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
+import { isStorageConfigured } from '@/lib/storage/r2';
 
 export const metadata: Metadata = { title: 'Customer' };
 
@@ -41,6 +44,12 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
   const shopName = customer.vendorId ? (vendorMap.get(customer.vendorId.toHexString()) ?? 'a vendor') : null;
   const editable = shopName === null;
   const warrantedVehicles = new Set(installations.map((inst) => inst.vehicleId));
+  // Photos live on sales. Installations come newest first, so the first one found is the latest photo.
+  const showPhotos = isStorageConfigured();
+  const latestPhotoSale = new Map<string, string>();
+  for (const inst of installations) {
+    if (inst.vehiclePhotoKey && !latestPhotoSale.has(inst.vehicleId)) latestPhotoSale.set(inst.vehicleId, inst.id);
+  }
 
   return (
     <>
@@ -113,11 +122,22 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
               <ul className="c-admin-vehicles">
                 {customer.vehicles.map((vehicle) => (
                   <li key={vehicle.id}>
+                    {showPhotos && latestPhotoSale.has(vehicle.id) && (
+                      <VehicleThumb
+                        installationId={latestPhotoSale.get(vehicle.id)!}
+                        label={`Latest photo of the ${vehicle.make} ${vehicle.model}`}
+                        size="md"
+                      />
+                    )}
                     <div>
                       <strong>
                         {vehicle.make} {vehicle.model}
                       </strong>
-                      <span>{[vehicle.year, vehicle.plate].filter(Boolean).join(' · ') || 'No year or plate'}</span>
+                      <span>
+                        {[vehicle.trim, vehicle.year, vehicle.plate, vehicle.vin && `VIN ${vehicle.vin}`]
+                          .filter(Boolean)
+                          .join(' · ') || 'No year or plate'}
+                      </span>
                     </div>
                     {!editable ? null : warrantedVehicles.has(vehicle.id) ? (
                       <small className="c-admin-muted">Has a warranty</small>
@@ -176,6 +196,7 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
                     maxLength={20}
                   />
                 </Field>
+                <VehicleExtraFields />
               </AdminForm>
             )}
           </Panel>
@@ -189,6 +210,7 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
                   <thead>
                     <tr>
                       <th>Warranty #</th>
+                      {showPhotos && <th>Photo</th>}
                       <th>Product</th>
                       <th>Area</th>
                       {showShops && <th>Sold by</th>}
@@ -209,6 +231,18 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
                             <Link href={`${ADMIN_ROUTES.installations}/${inst.id}`}>{inst.warrantyNumber}</Link>
                             <small>{metres(inst.metresUsed)} used</small>
                           </td>
+                          {showPhotos && (
+                            <td data-label="Photo">
+                              {inst.vehiclePhotoKey ? (
+                                <VehicleThumb
+                                  installationId={inst.id}
+                                  label={`Vehicle photo for ${inst.warrantyNumber}`}
+                                />
+                              ) : (
+                                <span className="c-admin-muted">—</span>
+                              )}
+                            </td>
+                          )}
                           <td data-label="Product">{productMap.get(inst.productId) ?? '—'}</td>
                           <td data-label="Area">{inst.area}</td>
                           {showShops && (

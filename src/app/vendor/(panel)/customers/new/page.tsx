@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { createVendorCustomer } from '@/app/actions/vendor';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, PageHead, Panel } from '@/components/admin/ui';
+import { VehicleExtraFields } from '@/components/admin/vehicle-extra-fields';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
 
@@ -67,6 +68,7 @@ export default async function VendorNewCustomerPage() {
               maxLength={20}
             />
           </Field>
+          <VehicleExtraFields />
         </AdminForm>
       </Panel>
     </>

@@ -10,6 +10,12 @@ const env = parseEnv(process.env);
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      // Vehicle photos (max 2.5 MB, shrunk in the browser first) plus the multipart overhead.
+      bodySizeLimit: '3mb',
+    },
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
   },

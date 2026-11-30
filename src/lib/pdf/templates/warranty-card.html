@@ -1,0 +1,280 @@
+<!doctype html>
+<!--
+  Warranty card — A4, one page.
+
+  Placeholders are plain {{name}} tokens: no loops or conditionals, so the file can be filled
+  by any template engine or a simple find-and-replace, and still opens cleanly as-is.
+
+  - The generator must HTML-escape every text value before inserting it.
+  - Any text value left empty prints "—".
+  - Image values (logos, QR, photo) must be data: URLs or URLs the renderer can reach.
+    An image that is left unreplaced or fails to load shows its labelled placeholder box.
+  - Print with Chromium (Playwright/Puppeteer): printBackground: true, preferCSSPageSize: true.
+
+  Header   : brandLogoUrl, productLineLogoUrl, qrCodeUrl
+  Warranty : warrantyId
+  Owner    : ownerName, ownerEmail, ownerPhone
+  Vehicle  : vehicleYear, vehicleMake, vehicleModel, vehicleTrim, vehicleVin, vehiclePlate
+  Shop     : shopName, installerName, shopEmail, shopPhone, shopAddress
+  Product  : installationDate, productName, lotNumber, hiddenTag, coveragePeriod, filmSize, coverage
+  Notes    : notes             (line breaks are kept)
+  Photo    : vehiclePhotoUrl   (any aspect ratio; cropped to fill the frame)
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Warranty Card {{warrantyId}}</title>
+  <style>
+    :root {
+      --accent: #b3262d;          /* section titles, notes box, product bar */
+      --ink: #1f2937;             /* labels */
+      --ink-soft: #4b5563;        /* values */
+      --muted: #9ca3af;           /* placeholders, empty values */
+      --rule: #d3d8de;            /* dotted separators */
+      --header-bg: #f6f7f9;
+      --header-rule: #4b5563;
+      --page-x: 11mm;             /* left/right page padding */
+    }
+
+    @page { size: A4; margin: 0; }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Full-height column: header and ID keep their size, and the sections share the
+       remaining height equally so the content spans the page from top to bottom. */
+    .page {
+      display: flex;
+      flex-direction: column;
+      width: 210mm;
+      min-height: 297mm;
+      background: #fff;
+    }
+    .header, .warranty-id { flex: none; }
+
+    /* On screen, show the page as a sheet of paper. */
+    @media screen {
+      body { background: #e5e7eb; padding: 24px 0; }
+      .page { margin: 0 auto; box-shadow: 0 4px 24px rgba(0, 0, 0, .12); }
+    }
+
+    /* ---------- Image slots ----------
+       A labelled placeholder box sits underneath; the image covers it once it loads.
+       An image that fails to load (or was never replaced) is hidden, leaving the label. */
+    .slot {
+      position: relative;
+      overflow: hidden;
+    }
+    .slot::before {
+      content: attr(data-label);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1mm;
+      border: 1px dashed #c3cad3;
+      border-radius: 1.5mm;
+      color: var(--muted);
+      font-size: 7.5pt;
+      text-align: center;
+    }
+    .slot img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: inherit;        /* opaque, so a loaded image hides the label */
+    }
+    /* No image given: the token was never replaced, or it was replaced with an empty string. */
+    .slot img[src^="{{"],
+    .slot img[src=""] { display: none; }
+
+    /* ---------- Header ---------- */
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      height: 28mm;
+      padding: 0 var(--page-x);
+      background: var(--header-bg);
+      border-bottom: 1.5px solid var(--header-rule);
+    }
+    .brand-logo        { justify-self: start;  width: 50mm; height: 10mm; background: var(--header-bg); }
+    .product-line-logo { justify-self: center; width: 64mm; height: 13mm; background: var(--header-bg); }
+    .brand-logo img        { object-position: left center; }
+    .qr {
+      justify-self: end;
+      width: 23mm;
+      height: 23mm;
+      background: #fff;
+    }
+    .qr img { padding: 1.2mm; image-rendering: pixelated; }
+
+    /* ---------- Warranty ID ---------- */
+    .warranty-id {
+      margin: 0;
+      padding: 3mm var(--page-x) 0.5mm;
+      font-size: 12pt;
+      font-weight: 700;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* ---------- Sections ---------- */
+    .section {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;    /* spare height splits evenly above and below the content */
+      padding: 3.2mm var(--page-x);
+      border-bottom: 1.5px dotted var(--rule);
+      break-inside: avoid;
+    }
+    .section:last-child { border-bottom: 0; }
+
+    .section-title {
+      margin: 0 0 2mm;
+      font-size: 10.5pt;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: 8mm;
+      row-gap: 2.6mm;
+      margin: 0;
+    }
+    .field { min-width: 0; }
+    .field.span-2 { grid-column: span 2; }
+
+    .field dt {
+      font-size: 10pt;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field dd {
+      margin: 0.8mm 0 0;
+      font-size: 10pt;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;    /* long emails / VINs never overflow a column */
+    }
+    /* Keep each <dd> on one line in the markup so an empty value really is :empty. */
+    .field dd:empty::before { content: "—"; color: var(--muted); }
+
+    .product .fields {
+      padding-left: 4mm;
+      border-left: 1mm solid var(--accent);
+    }
+
+    /* ---------- Notes ---------- */
+    .notes {
+      min-height: 16mm;
+      padding: 2.5mm 5mm 3mm;
+      border: 1px dashed var(--accent);
+      border-radius: 2mm;
+    }
+    .notes .section-title { margin-bottom: 1.2mm; }
+    .notes-body {
+      margin: 0;
+      font-size: 9.5pt;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Vehicle photo ---------- */
+    .photo-frame {
+      width: 64mm;
+      height: 40mm;
+      border-radius: 3mm;
+      background: #f1f3f6;
+    }
+    .photo-frame::before { font-size: 9pt; border-radius: 3mm; border-width: 1.5px; }
+    .photo-frame img { object-fit: cover; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="slot brand-logo" data-label="Brand logo"><img src="{{brandLogoUrl}}" alt="" /></div>
+      <div class="slot product-line-logo" data-label="Product line logo"><img src="{{productLineLogoUrl}}" alt="" /></div>
+      <div class="slot qr" data-label="QR code"><img src="{{qrCodeUrl}}" alt="" /></div>
+    </header>
+
+    <h1 class="warranty-id">Warranty ID: {{warrantyId}}</h1>
+
+    <section class="section">
+      <h2 class="section-title">Car Owner</h2>
+      <dl class="fields">
+        <div class="field"><dt>Full Name</dt><dd>{{ownerName}}</dd></div>
+        <div class="field"><dt>Email</dt><dd>{{ownerEmail}}</dd></div>
+        <div class="field"><dt>Phone Number</dt><dd>{{ownerPhone}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Vehicle Details</h2>
+      <dl class="fields">
+        <div class="field"><dt>Year</dt><dd>{{vehicleYear}}</dd></div>
+        <div class="field"><dt>Brand</dt><dd>{{vehicleMake}}</dd></div>
+        <div class="field"><dt>Model</dt><dd>{{vehicleModel}}</dd></div>
+        <div class="field"><dt>Trim</dt><dd>{{vehicleTrim}}</dd></div>
+        <div class="field"><dt>VIN Number</dt><dd>{{vehicleVin}}</dd></div>
+        <div class="field"><dt>License Plate</dt><dd>{{vehiclePlate}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Installation Shop Details</h2>
+      <dl class="fields">
+        <div class="field"><dt>Shop Name</dt><dd>{{shopName}}</dd></div>
+        <div class="field"><dt>Installer Name</dt><dd>{{installerName}}</dd></div>
+        <div class="field"><dt>Email</dt><dd>{{shopEmail}}</dd></div>
+        <div class="field"><dt>Phone</dt><dd>{{shopPhone}}</dd></div>
+        <div class="field span-2"><dt>Address</dt><dd>{{shopAddress}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="section product">
+      <h2 class="section-title">Product Details</h2>
+      <dl class="fields">
+        <div class="field"><dt>Installation Date</dt><dd>{{installationDate}}</dd></div>
+        <div class="field"><dt>Product Installed</dt><dd>{{productName}}</dd></div>
+        <div class="field"><dt>LOT Number</dt><dd>{{lotNumber}}</dd></div>
+        <div class="field"><dt>Hidden Tag</dt><dd>{{hiddenTag}}</dd></div>
+        <div class="field"><dt>Coverage Period</dt><dd>{{coveragePeriod}}</dd></div>
+        <div class="field"><dt>Size</dt><dd>{{filmSize}}</dd></div>
+        <div class="field"><dt>Coverage</dt><dd>{{coverage}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="section">
+      <div class="notes">
+        <h2 class="section-title">Additional Notes</h2>
+        <p class="notes-body">{{notes}}</p>
+      </div>
+    </section>
+
+    <section class="section photo">
+      <h2 class="section-title">Vehicle Photo</h2>
+      <div class="slot photo-frame" data-label="Vehicle photo"><img src="{{vehiclePhotoUrl}}" alt="" /></div>
+    </section>
+  </main>
+</body>
+</html>

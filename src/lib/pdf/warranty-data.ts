@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import type { Installation } from '@/lib/db/repositories/installation.repository';
@@ -7,7 +8,7 @@ import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { publicEnv } from '@/lib/env.public';
 import { getLogoBytes } from './logo';
-import type { WarrantyCardData } from './warranty-card';
+import { CARD_LAYOUT_VERSION, type WarrantyCardData } from './warranty-card';
 
 export function warrantyStatus(installation: Installation, now = new Date()): WarrantyCardData['status'] {
   if (installation.voidedAt) return 'voided';
@@ -29,29 +30,60 @@ export async function loadWarrantyCard(installation: Installation): Promise<Warr
   ]);
 
   const { contact, business, locale } = siteConfig;
-  const address = [contact.address.street, contact.address.area, contact.address.city, contact.address.emirate]
+  const businessAddress = [contact.address.street, contact.address.area, contact.address.city, contact.address.emirate]
     .filter(Boolean)
     .join(', ');
+  const vehicle = customer?.vehicles.find((v) => v.id === installation.vehicleId);
+  const shop = installation.vendorId
+    ? {
+        name: vendor?.shopName ?? '',
+        email: vendor?.email ?? '',
+        phone: vendor?.phone ?? '',
+        address: vendor?.address ?? '',
+      }
+    : { name: business.name, email: contact.email, phone: contact.phone, address: businessAddress };
 
   return {
     warrantyNumber: installation.warrantyNumber,
     status: warrantyStatus(installation),
     installedAt: installation.installedAt,
     warrantyExpiresAt: installation.warrantyExpiresAt,
-    area: installation.area,
-    metresUsed: installation.metresUsed,
-    installer: installation.installer,
-    businessName: business.name,
-    businessPhone: contact.phone,
-    businessAddress: address,
     verifyUrl: `${publicEnv.NEXT_PUBLIC_SITE_URL}/${locale.defaultLocale}/warranty/${installation.warrantyNumber}`,
+    businessName: business.name,
     logoBytes,
-    customerName: customer?.name ?? '',
-    customerPhone: customer?.phone ?? '',
-    vehicle: customer?.vehicles.find((v) => v.id === installation.vehicleId) ?? null,
-    product: product ? `${product.name} (${product.finish})` : '',
-    warrantyYears: product?.warrantyYears ?? null,
-    vendorShopName: installation.vendorId ? (vendor?.shopName ?? '') : business.name,
+    customer: { name: customer?.name ?? '', email: customer?.email ?? '', phone: customer?.phone ?? '' },
+    vehicle: vehicle
+      ? {
+          make: vehicle.make,
+          model: vehicle.model,
+          year: vehicle.year,
+          trim: vehicle.trim,
+          vin: vehicle.vin,
+          plate: vehicle.plate,
+        }
+      : null,
+    shop: { ...shop, installer: installation.installer },
+    product: product ? { name: product.name, finish: product.finish } : null,
     lotNumber: (installation.rollId ? roll?.lotNumber : installation.lotNumber) ?? '',
+    hiddenTag: installation.hiddenTag ?? '',
+    coverage: installation.area,
+    film: { metresUsed: installation.metresUsed, widthCm: installation.rollId ? roll?.widthCm : undefined },
+    notes: installation.notes ?? '',
+    vehiclePhotoKey: installation.vehiclePhotoKey,
   };
+}
+
+/**
+ * A fingerprint of everything the card prints: the same fingerprint means the same PDF. Any change
+ * (a corrected email, a new photo, voided, expired, a new logo or layout) gives a new one, so a
+ * stored card is never served out of date. The photo counts by its key: a new photo gets a new key.
+ */
+export function cardFingerprint(data: WarrantyCardData): string {
+  const { logoBytes, ...printed } = data;
+  return createHash('sha256')
+    .update(CARD_LAYOUT_VERSION)
+    .update(JSON.stringify(printed))
+    .update(logoBytes ?? new Uint8Array())
+    .digest('hex')
+    .slice(0, 32);
 }

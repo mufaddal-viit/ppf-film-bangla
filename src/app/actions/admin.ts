@@ -144,3 +144,11 @@ export async function setInvoiceStatus(previous: FormState, formData: FormData):
 export async function recordSale(previous: FormState, formData: FormData): Promise<FormState> {
   return installationActions.recordSale(previous, formData);
 }
+
+export async function setInstallationPhoto(previous: FormState, formData: FormData): Promise<FormState> {
+  return installationActions.setInstallationPhoto(previous, formData);
+}
+
+export async function removeInstallationPhoto(previous: FormState, formData: FormData): Promise<FormState> {
+  return installationActions.removeInstallationPhoto(previous, formData);
+}

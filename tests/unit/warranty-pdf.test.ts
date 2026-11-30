@@ -35,6 +35,7 @@ vi.mock('@/lib/security/request', () => ({
 vi.mock('@/lib/pdf/warranty-data', () => ({
   loadWarrantyCard: async () => cardData(),
   warrantyStatus: () => 'valid',
+  cardFingerprint: () => 'f'.repeat(32),
 }));
 
 const { GET: adminGet } = await import('@/app/admin/(panel)/installations/[id]/pdf/route');
@@ -58,20 +59,30 @@ function cardData(overrides: Partial<WarrantyCardData> = {}): WarrantyCardData {
     status: 'valid',
     installedAt: new Date('2026-03-01'),
     warrantyExpiresAt: new Date('2036-03-01'),
-    area: 'Full front',
-    metresUsed: 6.5,
-    installer: 'Ali',
-    businessName: 'Phantom PPF',
-    businessPhone: '+971500000000',
-    businessAddress: 'Al Quoz, Dubai',
     verifyUrl: 'https://www.example.ae/en/warranty/PPF-2026-00042',
-    customerName: 'Sara Khan',
-    customerPhone: '+971501234567',
-    vehicle: { make: 'Toyota', model: 'Land Cruiser', year: 2025, plate: 'D 12345' },
-    product: 'Fossil PPF (Gloss)',
-    warrantyYears: 10,
-    vendorShopName: 'Shop A',
+    businessName: 'Phantom PPF',
+    customer: { name: 'Sara Khan', email: 'sara@example.com', phone: '+971501234567' },
+    vehicle: {
+      make: 'Toyota',
+      model: 'Land Cruiser',
+      year: 2025,
+      trim: 'GXR',
+      vin: 'JTMHV05J804012345',
+      plate: 'D 12345',
+    },
+    shop: {
+      name: 'Shop A',
+      installer: 'Ali',
+      email: 'shop@example.com',
+      phone: '+971500000000',
+      address: 'Al Quoz, Dubai',
+    },
+    product: { name: 'Fossil PPF', finish: 'Gloss' },
     lotNumber: 'LOT-1',
+    hiddenTag: 'HT-77',
+    coverage: 'Full front',
+    film: { metresUsed: 6.5 },
+    notes: 'Rear bumper excluded.',
     ...overrides,
   };
 }
@@ -185,6 +196,19 @@ describe('forms that feed the warranty card', () => {
 
 // ---------------------------------------------------------------- renderer
 describe('warranty card renderer', () => {
+  const samplePhoto = async () => {
+    const sharp = (await import('sharp')).default;
+    const { cardPhoto } = await import('@/lib/storage/vehicle-photo');
+    const create = {
+      width: 800,
+      height: 600,
+      channels: 3 as const,
+      background: '#808080',
+      noise: { type: 'gaussian' as const, mean: 128, sigma: 40 },
+    };
+    const jpeg = await sharp({ create }).jpeg().toBuffer();
+    return cardPhoto(new Uint8Array(jpeg));
+  };
   const logoBytes = new Uint8Array(readFileSync('public/brand/logo-phantom.png'));
   const pages = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount();
 
@@ -199,36 +223,55 @@ describe('warranty card renderer', () => {
       cardData({
         logoBytes,
         businessName: long,
-        businessAddress: long,
-        customerName: long,
-        area: long,
-        installer: long,
-        product: long,
-        vendorShopName: long,
+        customer: { name: long, email: long, phone: long },
+        vehicle: { make: long, model: long, year: 2025, trim: long, vin: long, plate: long },
+        shop: { name: long, installer: long, email: long, phone: long, address: long },
+        product: { name: long, finish: long },
         lotNumber: long,
-        vehicle: { make: long, model: long, year: 2025, plate: long },
+        hiddenTag: long,
+        coverage: long,
+        notes: long,
+        verifyUrl: `https://www.example.ae/${'x'.repeat(5000)}`, // too long for a QR code
       }),
+      await samplePhoto(),
     );
     expect(await pages(bytes)).toBe(1);
   });
 
+  it('prints the vehicle photo when given one, and survives a broken one', async () => {
+    const without = await generateWarrantyCardPdf(cardData());
+    const withPhoto = await generateWarrantyCardPdf(cardData(), await samplePhoto());
+    expect(withPhoto.length).toBeGreaterThan(without.length + 5_000);
+    expect(await pages(await generateWarrantyCardPdf(cardData(), new Uint8Array([1, 2, 3])))).toBe(1);
+  });
+
   it('does not crash on Arabic, emoji or missing data, and reports the unprintable text', async () => {
-    const data = cardData({ customerName: 'محمد 🚗', vehicle: null, product: '', warrantyYears: null, lotNumber: '' });
+    const data = cardData({
+      customer: { name: 'محمد 🚗', email: '', phone: '' },
+      vehicle: null,
+      product: null,
+      lotNumber: '',
+      notes: '',
+    });
     expect(hasUnprintableText(data)).toBe(true);
     expect(hasUnprintableText(cardData())).toBe(false);
+    expect(hasUnprintableText(cardData({ notes: 'ملاحظة' }))).toBe(true);
     expect(await pages(await generateWarrantyCardPdf(data))).toBe(1);
   });
 
   it('reuses the logo across cards and survives a broken logo file', async () => {
     const first = await generateWarrantyCardPdf(cardData({ logoBytes }));
-    const second = await generateWarrantyCardPdf(cardData({ logoBytes, customerName: 'Omar' }));
+    const second = await generateWarrantyCardPdf(
+      cardData({ logoBytes, customer: { name: 'Omar', email: '', phone: '' } }),
+    );
     expect(second.length).toBeGreaterThan(50_000); // the logo is in every card
     expect(Math.abs(first.length - second.length)).toBeLessThan(1_000);
     const broken = await generateWarrantyCardPdf(cardData({ logoBytes: new Uint8Array([1, 2, 3]) }));
     expect(await pages(broken)).toBe(1);
   });
 
-  it('renders voided and expired cards', async () => {
+  it('renders voided and expired cards, and owner sales without a roll width', async () => {
+    expect(await pages(await generateWarrantyCardPdf(cardData({ film: { metresUsed: 15, widthCm: 152.4 } })))).toBe(1);
     for (const status of ['voided', 'expired'] as const) {
       expect(await pages(await generateWarrantyCardPdf(cardData({ status })))).toBe(1);
     }

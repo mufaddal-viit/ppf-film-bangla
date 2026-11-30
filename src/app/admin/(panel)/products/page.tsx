@@ -19,7 +19,7 @@ export default async function AdminProductsPage() {
     <>
       <PageHead
         title="Products"
-        intro={`${active} on sale${products.length > active ? `, ${products.length - active} retired` : ''}. These are the films vendors install and warranties are issued for.`}
+        intro={`${active} on sale${products.length > active ? `, ${products.length - active} retired` : ''}. Add a new product on the right.`}
       />
 
       <div className="c-admin-columns" data-layout="detail">

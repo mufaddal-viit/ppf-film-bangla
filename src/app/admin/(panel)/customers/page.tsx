@@ -118,6 +118,9 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<'/a
                 <th>Tags</th>
                 <th>Offers</th>
                 <th>Last contacted</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -141,6 +144,17 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<'/a
                   </td>
                   <td data-label="Last contacted">
                     {customer.lastContactedAt ? format.date(customer.lastContactedAt) : 'Never'}
+                  </td>
+                  <td data-cell="action">
+                    {/* A shop's client (pro version) is sold to by the shop, never by the owner. */}
+                    {!customer.vendorId && (
+                      <Link
+                        className="c-button whitespace-nowrap"
+                        href={`${ADMIN_ROUTES.installationsNew}?customer=${customer.id}`}
+                      >
+                        Record sale
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}

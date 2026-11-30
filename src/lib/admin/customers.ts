@@ -17,6 +17,7 @@ import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, CUSTOMER_SEGMENTS } from './constants';
 import { toCsv, type CsvColumn } from './csv';
 import { pdfText } from '@/lib/pdf/text';
+import { trimSchema, vinSchema } from '@/lib/validation/vehicle';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const NOT_FOUND = 'That customer no longer exists.';
@@ -52,6 +53,8 @@ const vehicleSchema = z.object({
   make: pdfText(z.string().trim().min(1, 'Enter the make, for example Toyota.').max(40)),
   model: pdfText(z.string().trim().min(1, 'Enter the model.').max(40)),
   year: z.union([z.literal(''), z.coerce.number().int().min(1950).max(maxYear, 'Enter a valid year.')]),
+  trim: trimSchema,
+  vin: vinSchema,
   plate: pdfText(z.string().trim().max(20)),
 });
 
@@ -98,8 +101,15 @@ export const updateCustomer = adminAction({
 export const addCustomerVehicle = adminAction({
   name: 'customer.add_vehicle',
   schema: vehicleSchema.extend({ id: idSchema }),
-  async handler({ id, make, model, year, plate }, session) {
-    const vehicle = { make, model, ...(year !== '' && { year }), ...(plate && { plate }) };
+  async handler({ id, make, model, year, trim, vin, plate }, session) {
+    const vehicle = {
+      make,
+      model,
+      ...(year !== '' && { year }),
+      ...(trim && { trim }),
+      ...(vin && { vin }),
+      ...(plate && { plate }),
+    };
     if (!(await customerRepository.addVehicle(id, vehicle))) {
       const exists = await customerRepository.findOwnById(id);
       throw new ActionError(exists ? `A customer can have at most ${MAX_VEHICLES} vehicles.` : NOT_FOUND);

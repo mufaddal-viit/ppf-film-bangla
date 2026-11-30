@@ -33,6 +33,7 @@ export const navigation = {
         { labelKey: 'allServices', href: { route: '/services' } },
         { labelKey: 'blog', href: { route: '/blog' } },
         { labelKey: 'contact', href: { route: '/contact' } },
+        { labelKey: 'warranty', href: { route: '/warranty' } },
       ],
     },
   ],

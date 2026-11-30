@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { addVendorCustomerVehicle } from '@/app/actions/vendor';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, PageHead, Panel } from '@/components/admin/ui';
+import { VehicleExtraFields } from '@/components/admin/vehicle-extra-fields';
 import { adminDates } from '@/lib/admin/format';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
@@ -98,6 +99,7 @@ export default async function VendorCustomerPage({ params }: PageProps<'/vendor/
                   maxLength={20}
                 />
               </Field>
+              <VehicleExtraFields />
             </AdminForm>
           </Panel>
 

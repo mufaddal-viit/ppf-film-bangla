@@ -2,8 +2,10 @@ import { Download } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { voidInstallation } from '@/app/actions/admin';
+import { removeInstallationPhoto, setInstallationPhoto, voidInstallation } from '@/app/actions/admin';
 import { AdminForm } from '@/components/admin/admin-form';
+import { PhotoInput } from '@/components/admin/photo-input';
+import { PhotoUnavailable } from '@/components/admin/photo-unavailable';
 import { Field, PageHead, Panel, Pill } from '@/components/admin/ui';
 import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { adminDates, metres } from '@/lib/admin/format';
@@ -15,6 +17,8 @@ import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
+import { isStorageConfigured } from '@/lib/storage/r2';
+import { PHOTO_ACCEPT } from '@/lib/storage/vehicle-photo';
 
 export const metadata: Metadata = { title: 'Installation' };
 
@@ -25,6 +29,7 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
   const installation = await installationRepository.findById(id);
   if (!installation || isHiddenVendorRow(installation)) notFound();
   const showShop = isVendorPortalEnabled();
+  const storageReady = isStorageConfigured();
 
   const [customer, product, vendor, roll] = await Promise.all([
     customerRepository.findById(installation.customerId),
@@ -115,6 +120,10 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
                 <dd>{roll?.lotNumber ?? installation.lotNumber ?? '—'}</dd>
               </div>
               <div>
+                <dt>Hidden tag</dt>
+                <dd>{installation.hiddenTag ?? '—'}</dd>
+              </div>
+              <div>
                 <dt>Installer</dt>
                 <dd>{installation.installer}</dd>
               </div>
@@ -153,6 +162,12 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
             </dl>
           </Panel>
 
+          {installation.notes && (
+            <Panel title="Notes on the card">
+              <p className="whitespace-pre-line">{installation.notes}</p>
+            </Panel>
+          )}
+
           {isVoided && (
             <Panel title="Voided">
               <dl className="c-admin-details">
@@ -170,6 +185,52 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
         </div>
 
         <div className="c-admin-stack">
+          <Panel title="Vehicle photo">
+            {installation.vehiclePhotoKey && storageReady ? (
+              // Served by a signed-in route from private storage; next/image cannot fetch it.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`${ADMIN_ROUTES.installations}/${installation.id}/photo`}
+                alt={`Vehicle photo for ${installation.warrantyNumber}`}
+                className="aspect-[16/10] w-full rounded-md object-cover"
+              />
+            ) : (
+              <p className="c-admin-muted">
+                {installation.vehiclePhotoKey
+                  ? 'This sale has a photo, but photo storage is not set up, so it cannot be shown.'
+                  : isVoided
+                    ? 'No photo. Photos cannot be added to a voided sale.'
+                    : 'No photo yet. It is printed on the warranty card.'}
+              </p>
+            )}
+            {!isVoided &&
+              (storageReady ? (
+                <>
+                  <AdminForm
+                    action={setInstallationPhoto}
+                    submitLabel={installation.vehiclePhotoKey ? 'Save new photo' : 'Save photo'}
+                    resetOnSuccess
+                    quiet
+                  >
+                    <input type="hidden" name="id" value={installation.id} />
+                    <Field label={installation.vehiclePhotoKey ? 'Replace the photo' : 'Add a photo'}>
+                      <PhotoInput accept={PHOTO_ACCEPT} />
+                    </Field>
+                  </AdminForm>
+                  {installation.vehiclePhotoKey && (
+                    <AdminForm action={removeInstallationPhoto} submitLabel="Remove photo" quiet>
+                      <input type="hidden" name="id" value={installation.id} />
+                    </AdminForm>
+                  )}
+                </>
+              ) : (
+                <PhotoUnavailable />
+              ))}
+            {isVoided && installation.vehiclePhotoKey && (
+              <p className="c-admin-muted text-sm">Kept as evidence: a voided sale keeps its photo.</p>
+            )}
+          </Panel>
+
           {!isVoided && isOwner && (
             <Panel title="Void this installation">
               <p className="c-admin-muted">

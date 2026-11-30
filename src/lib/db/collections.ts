@@ -100,7 +100,17 @@ export type PostDocument = {
   updatedAt: Date;
 };
 
-export type CustomerVehicle = { id: string; make: string; model: string; year?: number; plate?: string };
+export type CustomerVehicle = {
+  id: string;
+  make: string;
+  model: string;
+  year?: number;
+  /** e.g. "GXR". */
+  trim?: string;
+  /** 17-character vehicle identification number, uppercase. */
+  vin?: string;
+  plate?: string;
+};
 
 /** A person who has bought from the business. Phones are E.164 and unique per shop (or among the owner's own). */
 export type CustomerDocument = {
@@ -211,6 +221,14 @@ export type InstallationDocument = {
   installedAt: Date;
   /** Warranty expiry, computed as installedAt + product.warrantyYears. */
   warrantyExpiresAt: Date;
+  /** Number of the hidden tag placed on the vehicle, printed on the warranty card. */
+  hiddenTag?: string;
+  /** Free-text notes printed on the warranty card. */
+  notes?: string;
+  /** R2 key of the vehicle photo (vehicle-photos/{uuid}.jpg). */
+  vehiclePhotoKey?: string;
+  /** R2 key of the last generated warranty card; its name holds the fingerprint of what it prints. */
+  cardPdfKey?: string;
   /** Set when an owner voids this installation. */
   voidedAt?: Date;
   voidReason?: string;

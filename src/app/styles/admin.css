@@ -841,7 +841,8 @@
     @apply flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0;
   }
   .c-admin-vehicles li > div {
-    @apply flex min-w-0 flex-col;
+    /* Grows, so a photo thumbnail sits left of it and the action stays on the right. */
+    @apply flex min-w-0 flex-1 flex-col;
   }
   .c-admin-vehicles li span {
     @apply text-xs text-muted-foreground;

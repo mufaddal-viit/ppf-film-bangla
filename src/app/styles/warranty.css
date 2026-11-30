@@ -1,0 +1,161 @@
+/*
+ * Public warranty check (/{locale}/warranty). The result is drawn like the printed warranty card
+ * (src/lib/pdf/templates/warranty-card.html): a sheet of paper in both site themes, so its colours
+ * are the card's own, not the site tokens. Always left to right, like the card.
+ */
+@layer components {
+  .c-warranty-page {
+    @apply py-10 sm:py-14;
+  }
+  .c-warranty-intro {
+    @apply mx-auto max-w-xl text-center;
+  }
+  .c-warranty-intro h1 {
+    @apply font-heading text-3xl font-bold text-balance sm:text-4xl;
+  }
+  .c-warranty-intro p {
+    @apply mt-3 text-muted-foreground;
+  }
+  /* Search panel: one quiet surface, input and button the same height and corner shape. */
+  .c-warranty-search {
+    @apply mx-auto mt-10 grid max-w-xl gap-3 rounded-3xl border border-border bg-background p-5 sm:p-7;
+    box-shadow: 0 10px 30px -18px color-mix(in oklab, var(--foreground) 35%, transparent);
+  }
+  .c-warranty-search label {
+    @apply text-sm font-semibold;
+  }
+  .c-warranty-search-row {
+    @apply flex flex-col gap-3 sm:flex-row sm:items-stretch;
+  }
+  .c-warranty-search-row .c-input {
+    @apply min-h-14 flex-1 rounded-2xl bg-background px-5 text-center font-mono text-lg tracking-wider uppercase sm:text-start;
+  }
+  .c-warranty-search-row .c-input::placeholder {
+    @apply tracking-wider text-muted-foreground/60 normal-case;
+  }
+  .c-warranty-search-row .c-button {
+    @apply min-h-14 shrink-0 rounded-2xl px-7 whitespace-nowrap shadow-none;
+  }
+  .c-warranty-search-row .c-button:hover {
+    @apply shadow-none;
+  }
+  .c-warranty-hint {
+    @apply ps-1 text-xs text-muted-foreground;
+  }
+  .c-warranty-help {
+    @apply mx-auto mt-10 grid max-w-3xl gap-4 sm:grid-cols-3;
+  }
+  .c-warranty-help li {
+    @apply rounded-2xl border border-border bg-background p-5 text-sm leading-relaxed text-muted-foreground;
+  }
+  .c-warranty-help strong {
+    @apply mb-1 block text-foreground;
+  }
+  .c-warranty-message {
+    @apply mx-auto mt-4 max-w-xl rounded-3xl border border-border bg-background p-5 text-center sm:p-6;
+  }
+  .c-warranty-message strong {
+    @apply block text-lg;
+  }
+  .c-warranty-message p {
+    @apply mt-1 text-sm text-muted-foreground;
+  }
+  .c-warranty-actions {
+    @apply mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground;
+  }
+  .c-warranty-actions a {
+    @apply underline underline-offset-4;
+  }
+
+  /* ------------------------------------------------------------ the card */
+  .c-wcard {
+    --wcard-accent: #b3262d;
+    --wcard-ink: #1f2937;
+    --wcard-soft: #4b5563;
+    --wcard-muted: #9ca3af;
+    --wcard-rule: #d3d8de;
+    --wcard-band: #f6f7f9;
+    @apply mx-auto mt-8 max-w-3xl overflow-hidden rounded-xl text-start;
+    background: #ffffff;
+    color: var(--wcard-ink);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.06),
+      0 12px 32px -12px rgb(0 0 0 / 0.25);
+  }
+  .c-wcard-head {
+    @apply grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-5 sm:px-8 sm:py-6;
+    background: var(--wcard-band);
+    border-bottom: 1.5px solid var(--wcard-soft);
+  }
+  .c-wcard-logo {
+    @apply h-7 w-auto justify-self-start sm:h-9;
+  }
+  .c-wcard-brand {
+    @apply text-center text-lg font-black tracking-wide uppercase sm:text-2xl;
+    color: #111827;
+  }
+  .c-wcard-status {
+    @apply justify-self-end rounded-full px-3 py-1 text-xs font-bold tracking-wider uppercase;
+  }
+  .c-wcard-status[data-tone='valid'] {
+    @apply bg-[#e6f5e9] text-[#1a8c33];
+  }
+  .c-wcard-status[data-tone='expired'] {
+    @apply bg-[#fdf3dc] text-[#a66b00];
+  }
+  .c-wcard-status[data-tone='void'] {
+    @apply bg-[#fde8e8] text-[#b31f1f];
+  }
+  .c-wcard-id {
+    @apply px-5 pt-4 pb-1 text-sm font-bold tracking-[0.14em] whitespace-nowrap uppercase sm:px-8 sm:text-base sm:tracking-[0.28em];
+  }
+  .c-wcard-void {
+    @apply mx-5 mt-3 rounded-md px-4 py-2 text-sm font-semibold sm:mx-8;
+    background: #fde8e8;
+    color: #b31f1f;
+  }
+  .c-wcard-section {
+    @apply px-5 py-4 sm:px-8;
+    border-bottom: 1.5px dotted var(--wcard-rule);
+  }
+  .c-wcard-section:last-of-type {
+    border-bottom: 0;
+  }
+  .c-wcard-title {
+    @apply mb-2.5 text-sm font-semibold sm:text-base;
+    color: var(--wcard-accent);
+  }
+  .c-wcard-fields {
+    @apply grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 sm:gap-x-8;
+  }
+  .c-wcard-fields[data-accent] {
+    @apply ps-4;
+    border-inline-start: 4px solid var(--wcard-accent);
+  }
+  .c-wcard-field {
+    @apply min-w-0;
+  }
+  .c-wcard-field[data-wide] {
+    @apply col-span-2;
+  }
+  .c-wcard-field dt {
+    @apply text-sm font-semibold;
+  }
+  .c-wcard-field dd {
+    @apply mt-0.5 text-sm break-words;
+    color: var(--wcard-soft);
+  }
+  .c-wcard-field dd.c-wcard-empty {
+    color: var(--wcard-muted);
+  }
+  .c-wcard-field dd.c-wcard-private {
+    @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium;
+    background: var(--wcard-band);
+    color: var(--wcard-muted);
+  }
+  .c-wcard-foot {
+    @apply px-5 py-3 text-xs sm:px-8;
+    background: var(--wcard-band);
+    color: var(--wcard-soft);
+  }
+}

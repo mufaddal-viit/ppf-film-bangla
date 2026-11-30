@@ -200,9 +200,11 @@ describe('recording a sale (owner to car owner)', () => {
   it('prints the business as the installation shop and the typed LOT number on the card', async () => {
     const sale = (await m.installations.findById(await recordOwnSale()))!;
     const card = await m.loadWarrantyCard(sale);
-    expect(card.vendorShopName).toBe((await import('@/lib/config')).siteConfig.business.name);
+    const { siteConfig } = await import('@/lib/config');
+    expect(card.shop).toMatchObject({ name: siteConfig.business.name, email: siteConfig.contact.email });
     expect(card.lotNumber).toBe('LOT 2026-77');
-    expect(card.customerName).toBe('Sara Khan');
+    expect(card.customer.name).toBe('Sara Khan');
+    expect(card.film).toEqual({ metresUsed: sale.metresUsed, widthCm: undefined });
   });
 
   it('is open to staff as well as the owner', async () => {
@@ -251,6 +253,85 @@ describe('recording a sale (owner to car owner)', () => {
 });
 
 // ---------------------------------------------------------------- E: date rules
+describe('warranty card details', () => {
+  it('records the hidden tag and notes, and the card prints them with the trim, VIN and emails', async () => {
+    await m.customers.updateDetails(
+      { name: 'Sara Khan', phone: '+971501234567', email: 'sara@example.com', tags: [], marketingOptIn: false },
+      own.id,
+    );
+    expect(
+      await m.addCustomerVehicle(
+        null,
+        form({
+          id: own.id,
+          make: 'Nissan',
+          model: 'Patrol',
+          year: '',
+          plate: '',
+          trim: 'LE',
+          vin: 'jn1-tanz62u0123456',
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    const vehicle = (await m.customers.findById(own.id))!.vehicles.find((v) => v.make === 'Nissan')!;
+    expect(vehicle).toMatchObject({ trim: 'LE', vin: 'JN1TANZ62U0123456' });
+
+    const id = await recordOwnSale({
+      vehicleId: vehicle.id,
+      hiddenTag: 'HT 633249747',
+      notes: 'Rear bumper excluded.',
+    });
+    const sale = (await m.installations.findById(id))!;
+    expect(sale).toMatchObject({ hiddenTag: 'HT 633249747', notes: 'Rear bumper excluded.' });
+    expect(sale.vehiclePhotoKey).toBeUndefined();
+
+    const card = await m.loadWarrantyCard(sale);
+    expect(card).toMatchObject({ hiddenTag: 'HT 633249747', notes: 'Rear bumper excluded.' });
+    expect(card.customer.email).toBe('sara@example.com');
+    expect(card.vehicle).toMatchObject({ trim: 'LE', vin: 'JN1TANZ62U0123456' });
+  });
+
+  it('refuses a mistyped VIN and notes the card cannot print', async () => {
+    const vin = await m.addCustomerVehicle(
+      null,
+      form({ id: own.id, make: 'Nissan', model: 'Patrol', year: '', plate: '', trim: '', vin: 'JN1TANZ62UO123456' }),
+    );
+    expect(vin).toMatchObject({ ok: false, fieldErrors: { vin: 'Enter the 17-character VIN.' } });
+    expect(await m.recordSale(null, saleForm(own, { notes: 'ملاحظة' }))).toMatchObject({ ok: false });
+    expect(await m.recordSale(null, saleForm(own, { notes: 'x'.repeat(301) }))).toMatchObject({ ok: false });
+  });
+
+  it('treats an empty file input as no photo, and refuses a photo while storage is not set up', async () => {
+    const empty = saleForm(own);
+    empty.set('photo', new File([], ''));
+    await expect(redirectedId(m.recordSale(null, empty))).resolves.toMatch(/^[0-9a-f]{24}$/);
+
+    const withPhoto = saleForm(own);
+    withPhoto.set('photo', new File([new Uint8Array([0xff, 0xd8, 0xff])], 'car.jpg', { type: 'image/jpeg' }));
+    expect(await m.recordSale(null, withPhoto)).toEqual({
+      ok: false,
+      message: 'Photo storage is not set up, so photos cannot be added yet.',
+    });
+    expect((await m.installations.list({}, { skip: 0, limit: 10 })).total).toBe(1);
+  });
+
+  it('swaps the photo key and returns the old one, but never on a voided installation', async () => {
+    const id = await recordOwnSale();
+    expect(await m.installations.setVehiclePhoto(id, 'vehicle-photos/a.jpg')).toBe('');
+    expect(await m.installations.setVehiclePhoto(id, 'vehicle-photos/b.jpg')).toBe('vehicle-photos/a.jpg');
+    expect((await m.installations.findById(id))!.vehiclePhotoKey).toBe('vehicle-photos/b.jpg');
+    expect(await m.installations.setVehiclePhoto(id)).toBe('vehicle-photos/b.jpg');
+    expect((await m.installations.findById(id))!.vehiclePhotoKey).toBeUndefined();
+
+    await m.installations.void(id, 'test');
+    expect(await m.installations.setVehiclePhoto(id, 'vehicle-photos/c.jpg')).toBeNull();
+    expect(await m.removeInstallationPhoto(null, form({ id }))).toEqual({
+      ok: false,
+      message: 'This installation is voided.',
+    });
+  });
+});
+
 describe('installation date rules', () => {
   const at = (iso: string) => () => new Date(iso);
 

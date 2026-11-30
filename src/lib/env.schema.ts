@@ -55,6 +55,18 @@ const envSchema = z
 
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
     TURNSTILE_SECRET_KEY: z.string().min(1),
+
+    /** Cloudflare R2, for vehicle photos and stored warranty cards. All four or none. */
+    R2_ACCOUNT_ID: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/, 'Must be the 32-character Cloudflare account id')
+      .optional(),
+    R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    R2_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'Must be a valid R2 bucket name')
+      .optional(),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, when: string) => {
@@ -68,6 +80,8 @@ const envSchema = z
       require('UPSTASH_REDIS_REST_URL', 'RATE_LIMIT_STORE=upstash');
       require('UPSTASH_REDIS_REST_TOKEN', 'RATE_LIMIT_STORE=upstash');
     }
+    const r2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;
+    if (r2.some((key) => env[key])) for (const key of r2) require(key, 'any R2_ variable is set');
     if (ENFORCE_PRODUCTION_ENV && env.VERCEL_ENV === 'production') {
       const prodRule = (ok: boolean, path: string, message: string) => {
         if (!ok) ctx.addIssue({ code: 'custom', path: [path], message: `Production: ${message}` });

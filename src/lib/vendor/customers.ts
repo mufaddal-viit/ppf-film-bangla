@@ -9,6 +9,7 @@ import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
 import { pdfText } from '@/lib/pdf/text';
 import { customerPhoneSchema } from '@/lib/validation/phone';
+import { trimSchema, vinSchema } from '@/lib/validation/vehicle';
 
 export const createVendorCustomer = vendorAction({
   name: 'vendor.customer.create',
@@ -19,10 +20,19 @@ export const createVendorCustomer = vendorAction({
     make: pdfText(z.string().trim().min(1, 'Enter the vehicle make.').max(40)),
     model: pdfText(z.string().trim().min(1, 'Enter the vehicle model.').max(40)),
     year: z.coerce.number().int().min(1990).max(2100).optional(),
+    trim: trimSchema.optional(),
+    vin: vinSchema.optional(),
     plate: pdfText(z.string().trim().max(20)).optional(),
   }),
   async handler(input, session) {
-    const vehicle = { make: input.make, model: input.model, year: input.year, plate: input.plate || undefined };
+    const vehicle = {
+      make: input.make,
+      model: input.model,
+      year: input.year,
+      ...(input.trim && { trim: input.trim }),
+      ...(input.vin && { vin: input.vin }),
+      plate: input.plate || undefined,
+    };
     let id: string;
     try {
       ({ id } = await customerRepository.create({
@@ -52,6 +62,8 @@ export const addVendorCustomerVehicle = vendorAction({
     make: pdfText(z.string().trim().min(1, 'Enter the make.').max(40)),
     model: pdfText(z.string().trim().min(1, 'Enter the model.').max(40)),
     year: z.coerce.number().int().min(1990).max(2100).optional(),
+    trim: trimSchema.optional(),
+    vin: vinSchema.optional(),
     plate: pdfText(z.string().trim().max(20)).optional(),
   }),
   async handler(input, session) {
@@ -60,6 +72,8 @@ export const addVendorCustomerVehicle = vendorAction({
       make: input.make,
       model: input.model,
       year: input.year,
+      ...(input.trim && { trim: input.trim }),
+      ...(input.vin && { vin: input.vin }),
       plate: input.plate || undefined,
     });
     if (!added) {

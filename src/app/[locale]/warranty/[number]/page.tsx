@@ -1,15 +1,14 @@
-import { ShieldAlert, ShieldCheck, ShieldOff } from 'lucide-react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
+import { PublicWarrantyCard } from '@/components/warranty/public-card';
+import { WarrantySearchForm } from '@/components/warranty/search-form';
 import { siteConfig } from '@/lib/config';
-import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
-import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
-import { warrantyStatus } from '@/lib/pdf/warranty-data';
+import { loadWarrantyCard } from '@/lib/pdf/warranty-data';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { getRequestMeta } from '@/lib/security/request';
+import { toPublicCard } from '@/lib/warranty/public-card';
 
 export function generateStaticParams() {
   return [];
@@ -18,12 +17,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/[locale]/warranty/[number]'>): Promise<Metadata> {
   const { number } = await params;
   return {
-    title: `Warranty ${number} — ${siteConfig.business.name}`,
+    title: `Warranty ${decodeURIComponent(number).slice(0, 20)} — ${siteConfig.business.name}`,
     robots: { index: false, follow: false },
   };
 }
-
-const FORMAT_DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 /** Warranty numbers look like PPF-2026-00042. Anything else is rejected before the database. */
 const WARRANTY_NUMBER = /^PPF-\d{4}-\d{5,6}$/;
@@ -31,112 +28,53 @@ const WARRANTY_NUMBER = /^PPF-\d{4}-\d{5,6}$/;
 const LOOKUP_RATE_RULE = { requests: 10, windowSeconds: 60 };
 
 /**
- * Public warranty check: anyone with a warranty number can see whether it is valid, for which
- * product and vehicle model, and until when. No personal data (name, phone, plate) and no PDF:
- * warranty numbers are sequential, so they are easy to guess.
+ * Public warranty check: the warranty card drawn as a page, with only its public fields (see
+ * toPublicCard). Warranty numbers are sequential, so they are easy to guess: no owner details,
+ * plate, hidden tag, notes, photo or PDF here, and lookups are rate limited per IP.
  */
 export default async function WarrantyLookupPage({ params }: PageProps<'/[locale]/warranty/[number]'>) {
   const { locale, number: rawNumber } = await params;
   setRequestLocale(locale);
 
-  const number = rawNumber.trim().toUpperCase();
-  if (!WARRANTY_NUMBER.test(number)) notFound();
+  const number = decodeURIComponent(rawNumber).trim().toUpperCase();
+  const searchAgain = (title: string, detail: string) => (
+    <div className="c-container c-warranty-page">
+      <div className="c-warranty-message" role="alert">
+        <strong>{title}</strong>
+        <p>{detail}</p>
+      </div>
+      <WarrantySearchForm locale={locale} defaultValue={WARRANTY_NUMBER.test(number) ? number : ''} />
+    </div>
+  );
+
+  if (!WARRANTY_NUMBER.test(number)) {
+    return searchAgain('That is not a warranty number', 'A warranty number looks like PPF-2026-00042.');
+  }
 
   const { ip } = await getRequestMeta();
   const { success } = await rateLimit('warranty-lookup', ip, LOOKUP_RATE_RULE);
-  if (!success) {
-    return (
-      <div className="c-container py-10">
-        <p className="mx-auto max-w-md text-center" role="alert">
-          Too many lookups. Please wait a minute and try again.
-        </p>
-      </div>
+  if (!success) return searchAgain('Too many checks', 'Please wait a minute, then try again.');
+
+  const installation = await installationRepository.findByWarrantyNumber(number);
+  if (!installation) {
+    return searchAgain(
+      'No warranty found',
+      `There is no warranty ${number}. Check the number on your card, or contact ${siteConfig.business.name}.`,
     );
   }
 
-  const installation = await installationRepository.findByWarrantyNumber(number);
-  if (!installation) notFound();
-
-  const [customer, product, vendor] = await Promise.all([
-    customerRepository.findById(installation.customerId),
-    productRepository.findById(installation.productId),
-    vendorRepository.findById(installation.vendorId),
-  ]);
-
-  const vehicle = customer?.vehicles.find((v) => v.id === installation.vehicleId) ?? null;
-  const status = warrantyStatus(installation);
-  const isVoided = status === 'voided';
-  const isExpired = status === 'expired';
-  const StatusIcon = isVoided ? ShieldOff : isExpired ? ShieldAlert : ShieldCheck;
-  const statusLabel = isVoided ? 'Voided' : isExpired ? 'Expired' : 'Valid';
-  const statusClass = isVoided ? 'text-danger' : isExpired ? 'text-warning' : 'text-success';
+  const card = toPublicCard(await loadWarrantyCard(installation));
 
   return (
-    <div className="c-container py-10">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-8 text-center">
-          <StatusIcon className={`mx-auto mb-3 h-16 w-16 ${statusClass}`} aria-hidden="true" />
-          <h1 className="text-3xl font-bold">{installation.warrantyNumber}</h1>
-          <p className={`mt-2 text-lg font-semibold ${statusClass}`}>{statusLabel}</p>
-        </div>
-
-        <div className="c-card divide-y divide-border">
-          <dl className="c-warranty-details">
-            {vehicle && (
-              <div className="c-warranty-row">
-                <dt>Vehicle</dt>
-                <dd>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ')}</dd>
-              </div>
-            )}
-            {product && (
-              <>
-                <div className="c-warranty-row">
-                  <dt>Product</dt>
-                  <dd>
-                    {product.name} ({product.finish})
-                  </dd>
-                </div>
-                <div className="c-warranty-row">
-                  <dt>Warranty period</dt>
-                  <dd>
-                    {product.warrantyYears} {product.warrantyYears === 1 ? 'year' : 'years'}
-                  </dd>
-                </div>
-              </>
-            )}
-            <div className="c-warranty-row">
-              <dt>Area protected</dt>
-              <dd>{installation.area}</dd>
-            </div>
-            <div className="c-warranty-row">
-              <dt>Installation date</dt>
-              <dd>{FORMAT_DATE.format(installation.installedAt)}</dd>
-            </div>
-            <div className="c-warranty-row">
-              <dt>Warranty expires</dt>
-              <dd>{FORMAT_DATE.format(installation.warrantyExpiresAt)}</dd>
-            </div>
-            <div className="c-warranty-row">
-              <dt>Installation shop</dt>
-              {/* An owner sale has no shop: the business fitted it. */}
-              <dd>{installation.vendorId ? (vendor?.shopName ?? '—') : siteConfig.business.name}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          This warranty was issued by {siteConfig.business.name}.
-          {siteConfig.contact.phone && (
-            <>
-              {' '}
-              Contact us at{' '}
-              <a href={`tel:${siteConfig.contact.phone}`} className="underline" dir="ltr">
-                {siteConfig.contact.phone}
-              </a>{' '}
-              for questions.
-            </>
-          )}
-        </p>
+    <div className="c-container c-warranty-page">
+      <div className="c-warranty-intro">
+        <h1>Warranty check</h1>
+        <p>This is the official record of this warranty, issued by {siteConfig.business.name}.</p>
+      </div>
+      <PublicWarrantyCard card={card} logo={siteConfig.business.logo} />
+      <div className="c-warranty-actions">
+        <Link href="/warranty">Check another warranty</Link>
+        <span dir="ltr">Questions? Call {siteConfig.contact.phone}</span>
       </div>
     </div>
   );

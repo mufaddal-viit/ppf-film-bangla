@@ -1,4 +1,95 @@
-# Plan: owner sales (normal version) with the vendor portal hidden
+# Plan: new warranty card design, vehicle photo, PDFs stored in Cloudflare R2
+
+Branch: `feature/owner-sales` (not merged yet). Started 2026-11-30.
+Design reference: `src/lib/pdf/templates/warranty-card.html` (A4 portrait).
+
+## Decisions
+
+- The HTML is the design spec; the card is still drawn with pdf-lib + Helvetica (no headless
+  browser on Vercel). English-only text, as before.
+- Cloudflare R2 (S3 API, signed with `aws4fetch`) stores vehicle photos and generated cards. The
+  bucket stays private: files are only ever read by the server, behind the same sign-in, ID check
+  and rate limit as today. Replaces the earlier "generate fresh, store nothing" decision.
+- A card is stored under `warranty-cards/{installationId}/{fingerprint}.pdf`. The fingerprint is a
+  SHA-256 of everything printed on the card (+ layout version + logo), so a later change (customer
+  email, photo, voided, expired, new layout) makes a new file automatically. The installation keeps
+  `cardPdfKey`; a request whose fingerprint matches is served from R2 without drawing anything.
+  The previous file is deleted when a new one replaces it.
+- R2 is optional: without the four `R2_*` variables, cards are generated on every request and the
+  photo field is hidden. All four or none.
+- One vehicle photo per installation, optional. Added on "Record a sale", replaced or removed on the
+  installation page (owner and staff, not on voided ones). The browser shrinks it first; the server
+  accepts JPEG/PNG/WebP up to 2.5 MB, re-encodes it with sharp (max 1600 px, JPEG, metadata such as
+  GPS removed) and stores it as `vehicle-photos/{uuid}.jpg`. A card without a photo leaves the
+  photo section out.
+- New fields printed on the card: vehicle trim and VIN (on the vehicle), hidden tag and notes (on the
+  sale), owner email, shop email. Header: business logo, product name, QR code of the public
+  verify page (already printed as text on the old card). Status (valid/expired/voided) as a badge
+  beside the warranty ID.
+- Owner sales have no roll width, so "Size" prints metres used; vendor installations print
+  width x length.
+
+## Tasks
+
+- [x] 1. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (all or none),
+      `.env.example`. Storage module: put, get, delete with timeouts.
+- [x] 2. Vehicle photo processing with sharp (validate, auto-rotate, resize, strip metadata) and the
+      card crop (16:10, rounded corners).
+- [x] 3. Data: `trim`, `vin` on vehicles; `hiddenTag`, `notes`, `vehiclePhotoKey`, `cardPdfKey` on
+      installations; repository methods.
+- [x] 4. Forms: trim + VIN on admin and vendor vehicle forms; hidden tag, notes and photo on "Record a
+      sale"; photo panel (view, replace, remove) on the admin installation page; photo route.
+      `serverActions.bodySizeLimit` 3 MB.
+- [x] 5. `loadWarrantyCard` loads the new fields; card fingerprint.
+- [x] 6. Rewrite `generateWarrantyCardPdf` to the new design (sections share the spare height, long
+      values wrap and stay on one page, QR code, photo).
+- [x] 7. `warrantyPdfResponse`: serve from R2 when the fingerprint matches, otherwise generate, store,
+      record the key, delete the old file. Any R2 failure falls back to generating; a card whose
+      photo could not be read is not stored.
+- [x] 8. Tests: storage client, photo processing, schemas, renderer, caching flow, repository.
+- [x] 9. Verify: typecheck, lint, test, visual check of the PDF against the HTML, running app.
+- [x] 10. README.
+
+## Round 2 (2026-11-30): vehicle photo, end to end
+
+- [x] 11. Photo field always visible on "Record a sale" and the installation page; when R2 is not
+      set up it says so instead of disappearing.
+- [x] 12. Photo picker: "Take photo" (camera, phones and tablets) and "Choose photo" (gallery or
+      files, every device), drag and drop on laptops, preview and "clear".
+- [x] 13. A 320 px thumbnail stored next to each photo (`{key}-thumb.jpg`), deleted with it; the
+      photo route serves it with `?size=thumb`; own rate limit bucket so pages with many
+      thumbnails are not blocked.
+- [x] 14. Customer page: thumbnail per installation and the latest photo per vehicle.
+- [x] 15. Upload limit: 20 photos per 10 minutes per user, checked before any processing.
+- [x] 16. Tests, typecheck, lint, build.
+
+## Results
+
+- Tests: `tests/unit/warranty-storage.test.ts` (13, an in-memory R2 behind `fetch`: signed requests,
+  key checks, all-or-none env, photo re-encoding and metadata removal, first download stored,
+  second served from R2, a change makes a new card and deletes the old one, R2 down still answers,
+  a card whose photo could not be read is not kept); `owner-sales.test.ts` +4 (hidden tag, notes,
+  trim, VIN, photo key swap, voided refused); `warranty-pdf.test.ts` updated for the new card.
+  Full suite: 162 passed, 1 skipped. `pnpm typecheck`, `pnpm lint` (only the existing
+  `quotation_script.js` errors) and `pnpm build` pass.
+- Found by the tests: `aws4fetch` retries a failing request 10 times with backoff (close to a
+  minute); limited to 1 so a broken R2 falls back quickly.
+- Visual check: PDFs rendered to PNG and compared with the HTML (normal, very long values, no
+  photo). Running app: the new routes redirect signed-out visitors and 404 malformed ids.
+- Not checked here: a real upload to R2 and a signed-in sale with a photo, because there are no R2
+  credentials or admin sign-in in this environment.
+
+## Notes for the owner
+
+- Set the four `R2_*` variables (see `.env.example`); until then cards are drawn on every download
+  and the photo field is hidden.
+- The vendor portal installation form does not ask for hidden tag, notes or photo yet (the portal
+  is switched off); its cards print those as empty.
+- Hidden tag and notes cannot be edited after the sale yet; the photo can.
+
+---
+
+# Previous plan: owner sales (normal version) with the vendor portal hidden
 
 Branch: `feature/owner-sales` (on top of `main` at `ce42ae7`). Started 2026-11-30.
 Previous plans (warranty PDF, vendor tenant isolation) are complete and merged into `main`.

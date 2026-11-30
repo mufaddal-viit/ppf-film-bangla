@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { recordSale } from '@/app/actions/admin';
 import { AdminForm } from '@/components/admin/admin-form';
+import { PhotoInput } from '@/components/admin/photo-input';
+import { PhotoUnavailable } from '@/components/admin/photo-unavailable';
 import { EmptyState, Field, PageHead, Panel } from '@/components/admin/ui';
 import { ADMIN_ROUTES, ROLL_LIMITS } from '@/lib/admin/constants';
 import { requireSession } from '@/lib/auth/session';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { productRepository } from '@/lib/db/repositories/product.repository';
-import { INSTALLED_AT_MAX_AGE_DAYS, installedAtBounds } from '@/lib/warranty/rules';
+import { isStorageConfigured } from '@/lib/storage/r2';
+import { PHOTO_ACCEPT } from '@/lib/storage/vehicle-photo';
+import { INSTALLED_AT_MAX_AGE_DAYS, installedAtBounds, NOTES_MAX_LENGTH } from '@/lib/warranty/rules';
 
 export const metadata: Metadata = { title: 'Record a sale' };
 
@@ -191,6 +195,15 @@ export default async function AdminRecordSalePage({ searchParams }: PageProps<'/
                 max={dates.max}
                 required
               />
+            </Field>
+            <Field label="Hidden tag" hint="Optional, the number on the tag hidden on the car." half>
+              <input className="c-input" name="hiddenTag" autoComplete="off" maxLength={40} />
+            </Field>
+            <Field label="Notes" hint="Optional, printed on the warranty card.">
+              <textarea className="c-input" name="notes" rows={3} maxLength={NOTES_MAX_LENGTH} />
+            </Field>
+            <Field label="Vehicle photo" hint="Optional, printed on the warranty card. You can also add it later.">
+              {isStorageConfigured() ? <PhotoInput accept={PHOTO_ACCEPT} /> : <PhotoUnavailable />}
             </Field>
           </AdminForm>
         </Panel>
