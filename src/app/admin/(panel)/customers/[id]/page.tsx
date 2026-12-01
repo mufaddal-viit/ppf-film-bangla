@@ -11,7 +11,7 @@ import {
 import { AdminForm } from '@/components/admin/admin-form';
 import { CustomerFields } from '@/components/admin/customer-fields';
 import { EmptyState, Field, PageHead, Panel, Pill } from '@/components/admin/ui';
-import { VehicleExtraFields } from '@/components/admin/vehicle-extra-fields';
+import { VehicleFields } from '@/components/admin/vehicle-fields';
 import { VehicleThumb } from '@/components/admin/vehicle-thumb';
 import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { adminDates, metres } from '@/lib/admin/format';
@@ -26,9 +26,10 @@ import { isStorageConfigured } from '@/lib/storage/r2';
 
 export const metadata: Metadata = { title: 'Customer' };
 
-export default async function AdminCustomerPage({ params }: PageProps<'/admin/customers/[id]'>) {
+export default async function AdminCustomerPage({ params, searchParams }: PageProps<'/admin/customers/[id]'>) {
   await requireSession();
   const { id } = await params;
+  const justAdded = (await searchParams).added === '1';
   const customer = await customerRepository.findById(id);
   if (!customer || isHiddenVendorRow({ vendorId: customer.vendorId?.toHexString() })) notFound();
   const format = adminDates(siteConfig.locale.timezone);
@@ -70,6 +71,21 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
           </Link>
         )}
       </PageHead>
+
+      {justAdded && editable && (
+        <div className="c-admin-notice flex flex-wrap items-center justify-between gap-3" role="status">
+          <p>
+            <strong>{customer.name} was added.</strong> Selling to them today?
+          </p>
+          <Link
+            href={`${ADMIN_ROUTES.installationsNew}?customer=${customer.id}`}
+            className="c-button"
+            data-variant="primary"
+          >
+            Record a sale for them now
+          </Link>
+        </div>
+      )}
       {!editable && (
         <p className="c-admin-muted">A client of {shopName}. You can view it here; only the shop can change it.</p>
       )}
@@ -160,43 +176,7 @@ export default async function AdminCustomerPage({ params }: PageProps<'/admin/cu
                 className="c-admin-form-grid"
               >
                 <input type="hidden" name="id" value={customer.id} />
-                <Field label="Make" half>
-                  <input
-                    className="c-input"
-                    name="make"
-                    autoComplete="off"
-                    autoCapitalize="words"
-                    placeholder="Toyota"
-                    maxLength={40}
-                    required
-                  />
-                </Field>
-                <Field label="Model" half>
-                  <input
-                    className="c-input"
-                    name="model"
-                    autoComplete="off"
-                    autoCapitalize="words"
-                    placeholder="Land Cruiser"
-                    maxLength={40}
-                    required
-                  />
-                </Field>
-                <Field label="Year (optional)" half>
-                  <input className="c-input" name="year" inputMode="numeric" autoComplete="off" maxLength={4} />
-                </Field>
-                <Field label="Plate (optional)" half>
-                  <input
-                    className="c-input"
-                    name="plate"
-                    dir="ltr"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    maxLength={20}
-                  />
-                </Field>
-                <VehicleExtraFields />
+                <VehicleFields />
               </AdminForm>
             )}
           </Panel>

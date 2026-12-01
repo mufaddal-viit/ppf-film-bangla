@@ -39,3 +39,11 @@ export function humanize(slug: string): string {
   const text = slug.replaceAll('-', ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Product choices for a sale form: "Fossil (Gloss), 10 years". */
+export function productOptions(products: { id: string; name: string; finish: string; warrantyYears: number }[]) {
+  return products.map((p) => ({
+    id: p.id,
+    label: `${p.name} (${p.finish}), ${p.warrantyYears} ${p.warrantyYears === 1 ? 'year' : 'years'}`,
+  }));
+}

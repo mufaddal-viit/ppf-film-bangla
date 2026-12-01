@@ -1,16 +1,10 @@
 import 'server-only';
-import { siteConfig } from '@/lib/config';
-import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository, type Installation } from '@/lib/db/repositories/installation.repository';
-import type { Invoice } from '@/lib/db/repositories/invoice.repository';
-import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { logger } from '@/lib/logger';
 import { rateLimit, type RateLimitRule } from '@/lib/security/rate-limit';
 import { getRequestMeta } from '@/lib/security/request';
 import { isStorageConfigured, storage } from '@/lib/storage/r2';
 import { cardPhoto } from '@/lib/storage/vehicle-photo';
-import { generateInvoicePdf } from './invoice';
-import { getLogoBytes } from './logo';
 import { generateWarrantyCardPdf, hasUnprintableText, type WarrantyCardData } from './warranty-card';
 import { cardFingerprint, loadWarrantyCard } from './warranty-data';
 
@@ -58,46 +52,6 @@ function pdfFile(bytes: Uint8Array, name: string): Response {
       'Content-Disposition': `inline; filename="${filename}.pdf"`,
     },
   });
-}
-
-/**
- * Builds the PDF of an invoice the caller is already allowed to see. An issued invoice prints the
- * billing details frozen when it was issued; a draft prints the customer as they are now.
- */
-export async function invoicePdfResponse(invoice: Invoice, requestedBy: RequestedBy): Promise<Response> {
-  const context = { invoiceId: invoice.id, ...requestedBy };
-  try {
-    const [customer, vendor, logoBytes] = await Promise.all([
-      invoice.billedTo ? null : customerRepository.findById(invoice.customerId),
-      vendorRepository.findById(invoice.vendorId),
-      getLogoBytes(),
-    ]);
-    const billedTo =
-      invoice.billedTo ?? (customer && { name: customer.name, phone: customer.phone, email: customer.email });
-    const { contact, business } = siteConfig;
-    const bytes = await generateInvoicePdf({
-      invoice,
-      businessName: business.name,
-      businessPhone: contact.phone,
-      businessAddress: [contact.address.street, contact.address.area, contact.address.city, contact.address.emirate]
-        .filter(Boolean)
-        .join(', '),
-      businessEmail: contact.email,
-      logoBytes,
-      customerName: billedTo?.name ?? '',
-      customerPhone: billedTo?.phone ?? '',
-      customerEmail: billedTo?.email,
-      vendorShopName: vendor?.shopName,
-    });
-    logger.info('invoice_pdf.generated', context);
-    return pdfFile(bytes, invoice.invoiceNumber ?? 'draft-invoice');
-  } catch (error) {
-    logger.error('invoice_pdf.failed', context, error);
-    return new Response('The invoice could not be generated. Please try again.', {
-      status: 500,
-      headers: PRIVATE_HEADERS,
-    });
-  }
 }
 
 /**

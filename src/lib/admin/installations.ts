@@ -3,7 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
-import { customerRepository } from '@/lib/db/repositories/customer.repository';
+import type { Session } from '@/lib/auth/session';
+import { customerRepository, MAX_VEHICLES } from '@/lib/db/repositories/customer.repository';
+import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
 import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
@@ -18,6 +20,7 @@ import {
   processVehiclePhoto,
   thumbKey,
 } from '@/lib/storage/vehicle-photo';
+import { optionalVehicleShape, requireMakeAndModel, toVehicle, vehicleShape } from '@/lib/validation/vehicle';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import {
   cardNotesSchema,
@@ -28,6 +31,7 @@ import {
   warrantyExpiry,
 } from '@/lib/warranty/rules';
 import { ActionError, adminAction } from './action';
+import { detailsSchema } from './customers';
 import { ADMIN_ROUTES, ROLL_LIMITS } from './constants';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
@@ -88,9 +92,8 @@ function refreshPaths({ vendorId, customerId }: { vendorId?: string; customerId:
   revalidatePath(VENDOR_ROUTES.installations);
 }
 
-export const saleFormSchema = z.object({
-  customerId: idSchema,
-  vehicleId: z.uuid('Pick a vehicle.'),
+/** The sale itself: shared by "Record a sale" and "Customer + sale". */
+const saleFields = {
   productId: idSchema,
   installer: pdfText(z.string().trim().min(2, 'Enter who fitted the film.').max(100)),
   area: pdfText(z.string().trim().min(1, 'Describe the area covered.').max(200)),
@@ -103,11 +106,85 @@ export const saleFormSchema = z.object({
   hiddenTag: hiddenTagSchema.optional(),
   notes: cardNotesSchema.optional(),
   photo: optionalPhoto,
-});
+};
+type SaleInput = z.output<z.ZodObject<typeof saleFields>>;
+
+/** The vehicle list's "+ Add a new vehicle" choice: the car is added with the sale. */
+export const NEW_VEHICLE = 'new';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const saleFormSchema = z
+  .object({
+    customerId: idSchema,
+    vehicleId: z.string().refine((v) => v === NEW_VEHICLE || UUID.test(v), 'Pick a vehicle.'),
+    ...saleFields,
+    ...optionalVehicleShape,
+  })
+  .superRefine((input, ctx) => {
+    if (input.vehicleId === NEW_VEHICLE) requireMakeAndModel(input, ctx);
+  });
+
+/** A new customer, their car and the sale, from one form. */
+export const customerSaleFormSchema = detailsSchema.extend({ ...vehicleShape, ...saleFields });
+
+async function productOnSale(productId: string) {
+  const product = await productRepository.findById(productId);
+  if (!product) throw new ActionError('That product no longer exists.');
+  if (!product.active) throw new ActionError(`${product.name} is retired. Put it back on sale first.`);
+  return product;
+}
+
+type Product = Awaited<ReturnType<typeof productOnSale>>;
+type SaleVehicle = { id: string; make: string; model: string };
+
+/**
+ * Issues the warranty: records the installation and the audit entry, then opens the sale. The
+ * photo is already stored; if the installation cannot be saved it is deleted again.
+ */
+async function issueSale(
+  session: Session,
+  customerId: string,
+  vehicle: SaleVehicle,
+  product: Product,
+  input: SaleInput,
+  vehiclePhotoKey: string | undefined,
+): Promise<never> {
+  let created: { id: string; warrantyNumber: string };
+  try {
+    created = await installationRepository.create({
+      customerId,
+      vehicleId: vehicle.id,
+      productId: product.id,
+      installer: input.installer,
+      area: input.area,
+      metresUsed: input.metresUsed,
+      ...(input.lotNumber && { lotNumber: input.lotNumber }),
+      installedAt: input.installedAt,
+      warrantyExpiresAt: warrantyExpiry(input.installedAt, product.warrantyYears),
+      ...(input.hiddenTag && { hiddenTag: input.hiddenTag }),
+      ...(input.notes && { notes: input.notes }),
+      ...(vehiclePhotoKey && { vehiclePhotoKey }),
+    });
+  } catch (error) {
+    await deleteStoredPhoto(vehiclePhotoKey);
+    throw error;
+  }
+
+  await auditRepository.record(
+    session,
+    'installation.recorded',
+    created.warrantyNumber,
+    `${product.name} on ${vehicle.make} ${vehicle.model}, customer ${customerId}`,
+  );
+  refreshPaths({ customerId });
+  revalidatePath(ADMIN_ROUTES.customers);
+  redirect(`${ADMIN_ROUTES.installations}/${created.id}`);
+}
 
 /**
  * Records a sale of the owner straight to a car owner and issues its warranty. Owner and staff.
  * Only the owner's own customers (no shop) can be sold to; the shop and roll are left empty.
+ * With "+ Add a new vehicle" the car is added to the customer as part of the sale.
  */
 export const recordSale = adminAction({
   name: 'installation.record_sale',
@@ -116,44 +193,74 @@ export const recordSale = adminAction({
     // The "no shop" rule is part of the query, so a vendor's client is simply not found.
     const customer = await customerRepository.findOwnById(input.customerId);
     if (!customer) throw new ActionError('That customer no longer exists.');
-    const vehicle = customer.vehicles.find((v) => v.id === input.vehicleId);
-    if (!vehicle) throw new ActionError('That vehicle is no longer on this customer.');
-
-    const product = await productRepository.findById(input.productId);
-    if (!product) throw new ActionError('That product no longer exists.');
-    if (!product.active) throw new ActionError(`${product.name} is retired. Put it back on sale first.`);
+    const existing = customer.vehicles.find((v) => v.id === input.vehicleId);
+    if (input.vehicleId !== NEW_VEHICLE && !existing) {
+      throw new ActionError('That vehicle is no longer on this customer.');
+    }
+    if (!existing && customer.vehicles.length >= MAX_VEHICLES) {
+      throw new ActionError(`A customer can have at most ${MAX_VEHICLES} vehicles.`);
+    }
+    const product = await productOnSale(input.productId);
 
     const vehiclePhotoKey = input.photo && (await storeVehiclePhoto(input.photo, session.userId));
-    let created: { id: string; warrantyNumber: string };
+    let vehicle: SaleVehicle | undefined = existing;
+    if (!vehicle) {
+      const car = toVehicle(input);
+      const id = await customerRepository.addVehicle(customer.id, car);
+      if (!id) {
+        await deleteStoredPhoto(vehiclePhotoKey);
+        throw new ActionError(`A customer can have at most ${MAX_VEHICLES} vehicles.`);
+      }
+      vehicle = { id, ...car };
+      await auditRepository.record(session, 'customer.vehicle_added', customer.id, `${car.make} ${car.model}`);
+    }
+    return issueSale(session, customer.id, vehicle, product, input, vehiclePhotoKey);
+  },
+});
+
+/**
+ * "Customer + sale": adds a new customer with their car and records the sale, in one step. Owner
+ * and staff. A phone number that is already a customer creates nothing: the message names who has
+ * it, so the sale is recorded on that customer instead of a duplicate.
+ */
+export const recordSaleForNewCustomer = adminAction({
+  name: 'installation.record_sale_new_customer',
+  schema: customerSaleFormSchema,
+  async handler(input, session) {
+    const product = await productOnSale(input.productId);
+    const taken = await customerRepository.findOwnByPhone(input.phone);
+    if (taken) {
+      throw new ActionError(
+        `${taken.name} already has the phone number ${input.phone}. Nothing was saved: find them under Customers and use "Record sale" on their row.`,
+      );
+    }
+
+    const vehiclePhotoKey = input.photo && (await storeVehiclePhoto(input.photo, session.userId));
+    const car = toVehicle(input);
+    let customerId: string;
     try {
-      created = await installationRepository.create({
-        customerId: customer.id,
-        vehicleId: vehicle.id,
-        productId: product.id,
-        installer: input.installer,
-        area: input.area,
-        metresUsed: input.metresUsed,
-        ...(input.lotNumber && { lotNumber: input.lotNumber }),
-        installedAt: input.installedAt,
-        warrantyExpiresAt: warrantyExpiry(input.installedAt, product.warrantyYears),
-        ...(input.hiddenTag && { hiddenTag: input.hiddenTag }),
-        ...(input.notes && { notes: input.notes }),
-        ...(vehiclePhotoKey && { vehiclePhotoKey }),
-      });
+      ({ id: customerId } = await customerRepository.create({
+        name: input.name,
+        phone: input.phone,
+        tags: input.tags,
+        marketingOptIn: input.marketingOptIn,
+        ...(input.email && { email: input.email }),
+        vehicles: [car],
+      }));
     } catch (error) {
       await deleteStoredPhoto(vehiclePhotoKey);
+      // Someone else added the same number a moment ago.
+      if (isDuplicateKeyError(error)) throw new ActionError('A customer with that phone number already exists.');
       throw error;
     }
-    const { warrantyNumber, id } = created;
+    await auditRepository.record(session, 'customer.created', customerId);
 
-    await auditRepository.record(
-      session,
-      'installation.recorded',
-      warrantyNumber,
-      `${product.name} on ${vehicle.make} ${vehicle.model}, customer ${customer.id}`,
-    );
-    refreshPaths({ customerId: customer.id });
-    redirect(`${ADMIN_ROUTES.installations}/${id}`);
+    const vehicleId = (await customerRepository.findOwnById(customerId))?.vehicles[0]?.id;
+    if (!vehicleId) {
+      await deleteStoredPhoto(vehiclePhotoKey);
+      throw new ActionError('The customer was added, but the sale could not be recorded. Record it from their page.');
+    }
+    return issueSale(session, customerId, { id: vehicleId, ...car }, product, input, vehiclePhotoKey);
   },
 });
 

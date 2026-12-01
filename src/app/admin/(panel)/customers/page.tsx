@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NewCustomerMenu } from '@/components/admin/new-menu';
 import { EmptyState, PageHead, Pill } from '@/components/admin/ui';
 import { ADMIN_ROUTES, CUSTOMER_SEGMENTS, CUSTOMER_SEGMENT_LABELS, RETARGET_AFTER_DAYS } from '@/lib/admin/constants';
 import { parseCustomerFilter } from '@/lib/admin/customers';
@@ -43,9 +44,7 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<'/a
         <a className="c-button" href={`${ADMIN_ROUTES.customersExport}${filtered ? `?${query}` : ''}`}>
           Export CSV
         </a>
-        <Link className="c-button" data-variant="primary" href={ADMIN_ROUTES.customersNew}>
-          Add customer
-        </Link>
+        <NewCustomerMenu />
       </PageHead>
 
       <nav className="c-admin-tabs" aria-label="Customer groups">

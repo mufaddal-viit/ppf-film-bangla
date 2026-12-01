@@ -38,7 +38,6 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
         { href: ADMIN_ROUTES.installations, label: 'Installations', icon: 'installations' },
         ...(session.role === 'owner'
           ? [
-              { href: ADMIN_ROUTES.invoices, label: 'Invoices', icon: 'invoices' as const },
               { href: ADMIN_ROUTES.products, label: 'Products', icon: 'products' as const },
               // Pro version only: shops and the stock given to them.
               ...(isVendorPortalEnabled()

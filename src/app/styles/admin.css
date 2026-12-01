@@ -775,8 +775,22 @@
     @apply sm:grid sm:grid-cols-2;
   }
   .c-admin-form-grid > .c-admin-form-foot,
-  .c-admin-form-grid > .c-admin-form-errors {
+  .c-admin-form-grid > .c-admin-form-errors,
+  .c-admin-form-grid > .c-admin-form-section {
     @apply sm:col-span-2;
+  }
+  /* A heading inside a form, between groups of fields (customer, car, sale). */
+  .c-admin-form-section {
+    @apply mt-2 grid gap-0.5 border-t border-border pt-4;
+  }
+  .c-admin-form-section:first-child {
+    @apply mt-0 border-t-0 pt-0;
+  }
+  .c-admin-form-section h3 {
+    @apply text-base font-semibold;
+  }
+  .c-admin-form-section p {
+    @apply text-xs text-muted-foreground;
   }
   .c-admin-field {
     @apply flex min-w-0 flex-col gap-1.5;
@@ -898,6 +912,28 @@
     .c-admin-vehicles li {
       @apply py-2.5;
     }
+  }
+  /* "New" button with a menu (customers page, record a sale). */
+  .c-admin-menu {
+    @apply relative;
+  }
+  .c-admin-menu > summary {
+    @apply cursor-pointer list-none select-none;
+  }
+  .c-admin-menu > summary::-webkit-details-marker {
+    @apply hidden;
+  }
+  .c-admin-menu[open] > summary svg:last-child {
+    @apply rotate-180;
+  }
+  .c-admin-menu-list {
+    @apply absolute end-0 top-full z-30 mt-2 grid w-72 gap-1 rounded-2xl border border-border bg-background p-1.5 shadow-lg;
+  }
+  .c-admin-menu-list a {
+    @apply grid gap-0.5 rounded-xl px-3 py-2.5 text-start transition hover:bg-surface focus-visible:bg-surface;
+  }
+  .c-admin-menu-list small {
+    @apply text-xs text-muted-foreground;
   }
   .c-admin-filters {
     @apply flex flex-wrap items-end gap-3 rounded-3xl border border-border bg-background p-4 shadow-sm;

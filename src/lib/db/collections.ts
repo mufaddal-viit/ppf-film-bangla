@@ -235,60 +235,7 @@ export type InstallationDocument = {
   createdAt: Date;
 };
 
-export type InvoiceLineItem = {
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  amount: number;
-};
-
-export const INVOICE_STATUSES = ['draft', 'issued', 'paid', 'cancelled'] as const;
-export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
-
-/**
- * Allowed status changes. A draft can be edited; issuing gives it its number and freezes who it is
- * billed to; a paid invoice is final. Enforced in the update filter, so two clicks cannot race past it.
- */
-export const INVOICE_TRANSITIONS = {
-  issued: ['draft'],
-  paid: ['issued'],
-  cancelled: ['draft', 'issued'],
-} as const satisfies Partial<Record<InvoiceStatus, readonly InvoiceStatus[]>>;
-
-/** Who the invoice is made out to, copied from the customer when it is issued. */
-export type InvoiceBilledTo = { name: string; phone: string; email?: string };
-
-/** An invoice for one or more installations. */
-export type InvoiceDocument = {
-  _id?: ObjectId;
-  /**
-   * Human-readable number, e.g. "INV-2026-00001", given when the invoice is issued, so issued
-   * invoices are numbered without gaps from discarded drafts. Unique; absent on drafts.
-   */
-  invoiceNumber?: string;
-  customerId: ObjectId;
-  /** The shop of the installation. Absent when the owner bills their own sale. */
-  vendorId?: ObjectId;
-  /** The installations covered by this invoice. */
-  installationIds: ObjectId[];
-  lineItems: InvoiceLineItem[];
-  subtotal: number;
-  vatRate: number;
-  vatAmount: number;
-  total: number;
-  currency: string;
-  status: InvoiceStatus;
-  notes?: string;
-  /** Set when issued; the PDF prints this, so renaming the customer later does not rewrite it. */
-  billedTo?: InvoiceBilledTo;
-  issuedAt?: Date;
-  paidAt?: Date;
-  cancelledAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-/** Atomic counter for sequential numbers (warranty numbers, invoice numbers). */
+/** Atomic counter for sequential numbers (warranty numbers). */
 export type CounterDocument = {
   _id: string;
   seq: number;
@@ -306,7 +253,6 @@ const COLLECTIONS = {
   sessions: 'sessions',
   auditLog: 'auditLog',
   installations: 'installations',
-  invoices: 'invoices',
   counters: 'counters',
   // Reserved: OAuth accounts and emailed tokens (password reset links).
   accounts: 'accounts',
@@ -355,10 +301,6 @@ export async function portalUsersCollection() {
 
 export async function installationsCollection() {
   return (await getDb()).collection<InstallationDocument>(COLLECTIONS.installations);
-}
-
-export async function invoicesCollection() {
-  return (await getDb()).collection<InvoiceDocument>(COLLECTIONS.invoices);
 }
 
 export async function countersCollection() {
@@ -417,15 +359,6 @@ const INDEXES: Record<string, IndexDescription[]> = {
     { key: { vendorId: 1, createdAt: -1 } },
     { key: { customerId: 1, createdAt: -1 } },
     { key: { rollId: 1 } },
-    { key: { createdAt: -1 } },
-  ],
-  [COLLECTIONS.invoices]: [
-    // Drafts have no number yet, so only invoices that have one are kept unique.
-    { key: { invoiceNumber: 1 }, unique: true, partialFilterExpression: { invoiceNumber: { $type: 'string' } } },
-    { key: { installationIds: 1 } },
-    { key: { customerId: 1, createdAt: -1 } },
-    { key: { vendorId: 1, createdAt: -1 } },
-    { key: { status: 1, createdAt: -1 } },
     { key: { createdAt: -1 } },
   ],
   [COLLECTIONS.accounts]: [{ key: { provider: 1, providerAccountId: 1 }, unique: true }, { key: { userId: 1 } }],

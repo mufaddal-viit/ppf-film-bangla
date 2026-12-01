@@ -40,43 +40,35 @@ let mongod: MongoMemoryServer;
 let m: Awaited<ReturnType<typeof loadModules>>;
 
 async function loadModules() {
-  const [client, collections, customers, installations, invoices, products, vendors, config, rules] = await Promise.all(
-    [
-      import('@/lib/db/client'),
-      import('@/lib/db/collections'),
-      import('@/lib/db/repositories/customer.repository'),
-      import('@/lib/db/repositories/installation.repository'),
-      import('@/lib/db/repositories/invoice.repository'),
-      import('@/lib/db/repositories/product.repository'),
-      import('@/lib/db/repositories/vendor.repository'),
-      import('@/lib/config'),
-      import('@/lib/warranty/rules'),
-    ],
-  );
-  const [adminSales, adminCustomers, adminInvoices, vendorCustomers, warrantyData, invoicePdf] = await Promise.all([
+  const [client, collections, customers, installations, products, vendors, config, rules] = await Promise.all([
+    import('@/lib/db/client'),
+    import('@/lib/db/collections'),
+    import('@/lib/db/repositories/customer.repository'),
+    import('@/lib/db/repositories/installation.repository'),
+    import('@/lib/db/repositories/product.repository'),
+    import('@/lib/db/repositories/vendor.repository'),
+    import('@/lib/config'),
+    import('@/lib/warranty/rules'),
+  ]);
+  const [adminSales, adminCustomers, vendorCustomers, warrantyData] = await Promise.all([
     import('@/lib/admin/installations'),
     import('@/lib/admin/customers'),
-    import('@/lib/admin/invoices'),
     import('@/lib/vendor/customers'),
     import('@/lib/pdf/warranty-data'),
-    import('@/app/admin/(panel)/invoices/[id]/pdf/route'),
   ]);
   return {
     ...client,
     ...collections,
     customers: customers.customerRepository,
     installations: installations.installationRepository,
-    invoices: invoices.invoiceRepository,
     products: products.productRepository,
     vendors: vendors.vendorRepository,
     featuresConfig: config.featuresConfig,
     rules,
     ...adminSales,
     ...adminCustomers,
-    ...adminInvoices,
     ...vendorCustomers,
     ...warrantyData,
-    invoicePdfGet: invoicePdf.GET,
   };
 }
 
@@ -141,7 +133,7 @@ async function redirectedId(promise: Promise<unknown>): Promise<string> {
     },
     (e: Error) => e,
   );
-  const match = /^redirect:.*\/([0-9a-f]{24})$/.exec(error.message);
+  const match = /^redirect:.*\/([0-9a-f]{24})(\?.*)?$/.exec(error.message);
   if (!match) throw error;
   return match[1]!;
 }
@@ -332,6 +324,145 @@ describe('warranty card details', () => {
   });
 });
 
+describe('fewer steps: customer, car and sale', () => {
+  const newCustomer = (extra: Record<string, string> = {}) =>
+    form({ name: 'Omar Khalid', phone: '+971507777777', email: '', tags: '', ...extra });
+  const car = { make: 'Nissan', model: 'Patrol', year: '2025', plate: 'A 1', trim: 'LE', vin: 'jn1tanz62u0123456' };
+  const sale = () => ({
+    productId,
+    installer: 'Omar',
+    area: 'Full front',
+    metresUsed: '6',
+    lotNumber: '',
+    installedAt: m.rules.businessToday(),
+  });
+
+  it('adds a customer with or without a car, and offers the sale next', async () => {
+    const plain = await m.createCustomer(null, newCustomer()).catch((e: Error) => e);
+    expect((plain as Error).message).toMatch(/^redirect:\/admin\/customers\/[0-9a-f]{24}\?added=1$/);
+    expect((await m.customers.findOwnByPhone('+971507777777'))!.vehicles).toEqual([]);
+
+    await redirectedId(m.createCustomer(null, newCustomer({ phone: '+971508888888', ...car })));
+    const withCar = (await m.customers.findOwnByPhone('+971508888888'))!;
+    expect(withCar.vehicles).toHaveLength(1);
+    expect(withCar.vehicles[0]).toMatchObject({
+      make: 'Nissan',
+      model: 'Patrol',
+      year: 2025,
+      vin: 'JN1TANZ62U0123456',
+    });
+  });
+
+  it('asks for make and model once any car field is filled in', async () => {
+    const result = await m.createCustomer(null, newCustomer({ phone: '+971509999999', year: '2024' }));
+    expect(result).toMatchObject({ ok: false, fieldErrors: { make: expect.any(String), model: expect.any(String) } });
+    expect(await m.customers.findOwnByPhone('+971509999999')).toBeNull();
+  });
+
+  it('adds a new car with the sale on "Record a sale"', async () => {
+    const id = await recordOwnSale({ vehicleId: m.NEW_VEHICLE, ...car });
+    const sale = (await m.installations.findById(id))!;
+    const customer = (await m.customers.findById(own.id))!;
+    expect(customer.vehicles).toHaveLength(2);
+    const added = customer.vehicles.find((v) => v.id === sale.vehicleId)!;
+    expect(added).toMatchObject({ make: 'Nissan', model: 'Patrol', trim: 'LE' });
+
+    const missing = await m.recordSale(null, saleForm(own, { vehicleId: m.NEW_VEHICLE }));
+    expect(missing).toMatchObject({ ok: false, fieldErrors: { make: expect.any(String) } });
+    expect((await m.customers.findById(own.id))!.vehicles).toHaveLength(2);
+  });
+
+  it('records a new customer, their car and the sale in one step', async () => {
+    const id = await redirectedId(m.recordSaleForNewCustomer(null, newCustomer({ ...car, ...sale() })));
+    const installation = (await m.installations.findById(id))!;
+    const customer = (await m.customers.findOwnByPhone('+971507777777'))!;
+    expect(installation.customerId).toBe(customer.id);
+    expect(installation.vehicleId).toBe(customer.vehicles[0]!.id);
+    expect(customer.vehicles[0]).toMatchObject({ make: 'Nissan', vin: 'JN1TANZ62U0123456' });
+  });
+
+  it('creates nothing when the phone number is already a customer, and says who has it', async () => {
+    const before = (await m.installations.list({}, { skip: 0, limit: 10 })).total;
+    const result = await m.recordSaleForNewCustomer(
+      null,
+      newCustomer({ name: 'Someone Else', phone: '+971501234567', ...car, ...sale() }),
+    );
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('Sara Khan already has') });
+    expect((await m.installations.list({}, { skip: 0, limit: 10 })).total).toBe(before);
+    expect((await m.customers.findById(own.id))!.vehicles).toHaveLength(1);
+  });
+
+  it('creates nothing when part of the form is wrong', async () => {
+    const result = await m.recordSaleForNewCustomer(null, newCustomer({ make: 'Nissan', ...sale() }));
+    expect(result).toMatchObject({ ok: false, fieldErrors: { model: expect.any(String) } });
+    expect(await m.customers.findOwnByPhone('+971507777777')).toBeNull();
+  });
+});
+
+describe('installations list filters', () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+  const sale = (extra: Partial<Parameters<typeof m.installations.create>[0]>) =>
+    m.installations.create({
+      customerId: own.id,
+      vehicleId: own.vehicleId,
+      productId,
+      installer: 'Omar',
+      area: 'Full front',
+      metresUsed: 6,
+      installedAt: day('2026-03-10'),
+      warrantyExpiresAt: inDays(3000),
+      ...extra,
+    } as Parameters<typeof m.installations.create>[0]);
+  const numbers = async (filter: Parameters<typeof m.installations.list>[0]) =>
+    (await m.installations.list(filter, { skip: 0, limit: 50 })).items.map((i) => i.warrantyNumber).sort();
+
+  it('filters by product, status, installation dates and customer', async () => {
+    const a = await sale({});
+    const b = await sale({ productId: retiredProductId, installedAt: day('2026-01-05') });
+    const c = await sale({ warrantyExpiresAt: inDays(10), installedAt: day('2026-03-31') });
+    const d = await sale({ warrantyExpiresAt: inDays(-1) });
+    const e = await sale({});
+    await m.installations.void(e.id, 'Entered twice');
+    const other = await customerWithCar('Bilal Ahmed', '+971502222222');
+    const f = await sale({ customerId: other.id, vehicleId: other.vehicleId, area: 'Bonnet' });
+
+    expect(await numbers({ productId: retiredProductId })).toEqual([b.warrantyNumber]);
+    expect(await numbers({ status: 'voided' })).toEqual([e.warrantyNumber]);
+    expect(await numbers({ status: 'expired' })).toEqual([d.warrantyNumber]);
+    expect(await numbers({ status: 'expiring' })).toEqual([c.warrantyNumber]);
+    expect(await numbers({ status: 'active' })).toEqual(
+      [a.warrantyNumber, b.warrantyNumber, c.warrantyNumber, f.warrantyNumber].sort(),
+    );
+    // `to` includes the whole of its day.
+    expect(await numbers({ from: '2026-03-31', to: '2026-03-31' })).toEqual([c.warrantyNumber]);
+    expect(await numbers({ to: '2026-01-31' })).toEqual([b.warrantyNumber]);
+
+    // The search finds a sale by its customer's name, phone or plate.
+    const bilal = await m.customers.idsMatching('bilal');
+    expect(await numbers({ q: 'bilal', customerIds: bilal })).toEqual([f.warrantyNumber]);
+    expect(await numbers({ q: f.warrantyNumber })).toEqual([f.warrantyNumber]);
+  });
+
+  it('reads filters from the URL and drops anything malformed', async () => {
+    const { parseInstallationFilters, filtersToSearch } = await import('@/lib/admin/installation-filters');
+    expect(
+      parseInstallationFilters({
+        q: '  PPF ',
+        product: 'nope',
+        status: 'deleted',
+        from: '2026-02-30',
+        to: '2026-04-01',
+        vendor: productId,
+      }),
+    ).toEqual({ q: 'PPF', to: '2026-04-01' });
+    const swapped = parseInstallationFilters({ from: '2026-05-01', to: '2026-04-01', status: 'expired' });
+    expect(swapped).toEqual({ from: '2026-04-01', to: '2026-05-01', status: 'expired' });
+    expect(filtersToSearch(swapped, 2)).toBe('status=expired&from=2026-04-01&to=2026-05-01&page=2');
+    expect(parseInstallationFilters({ vendor: productId }, { allowVendor: true })).toEqual({ vendorId: productId });
+  });
+});
+
 describe('installation date rules', () => {
   const at = (iso: string) => () => new Date(iso);
 
@@ -401,17 +532,14 @@ describe('customer phone numbers', () => {
   it('replaces the old global phone index without a moment of no uniqueness', async () => {
     const db = await m.getDb();
     await db.dropDatabase();
-    // The schema before this change: phones unique everywhere, invoice numbers unique without a filter.
+    // The schema before this change: phones unique everywhere.
     await db.collection('customers').createIndex({ phone: 1 }, { unique: true });
-    await db.collection('invoices').createIndex({ invoiceNumber: 1 }, { unique: true });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await m.ensureSchema(db);
     await m.ensureSchema(db); // idempotent
     const names = (await db.collection('customers').indexes()).map((index) => index.name);
     expect(names).not.toContain('phone_1');
     expect(names).toContain('phone_1_vendorId_1');
-    const invoiceIndex = (await db.collection('invoices').indexes()).find((i) => i.name === 'invoiceNumber_1');
-    expect(invoiceIndex?.partialFilterExpression).toEqual({ invoiceNumber: { $type: 'string' } });
   });
 
   it('are stored as E.164 from the vendor portal too, so spacing cannot create a duplicate', async () => {
@@ -481,116 +609,5 @@ describe('admin changes to customers', () => {
     const id = await redirectedId(m.convertLeadToCustomer(null, form({ leadId: insertedId.toHexString() })));
     expect(id).not.toBe(shopClient.id);
     expect((await m.customers.findById(id))?.vendorId).toBeUndefined();
-  });
-});
-
-// ---------------------------------------------------------------- F, G: invoices
-describe('invoices', () => {
-  async function draftFor(installationId: string, unitPrice = '100') {
-    return redirectedId(m.createInvoice(null, form({ installationId, unitPrice, vatRate: '0.05', notes: '' })));
-  }
-
-  it('bill an owner sale to the car owner, priced on the server, with no number until issued', async () => {
-    const id = await draftFor(await recordOwnSale());
-    const draft = (await m.invoices.findById(id))!;
-    expect(draft).toMatchObject({ status: 'draft', subtotal: 650, vatAmount: 32.5, total: 682.5 });
-    expect(draft.invoiceNumber).toBeUndefined();
-    expect(draft.vendorId).toBeUndefined();
-  });
-
-  it('allow one open invoice per sale', async () => {
-    const saleId = await recordOwnSale();
-    await draftFor(saleId);
-    expect(await m.createInvoice(null, form({ installationId: saleId, unitPrice: '1', vatRate: '0' }))).toMatchObject({
-      ok: false,
-      message: expect.stringContaining('already has'),
-    });
-  });
-
-  it('compute line amounts from quantity and price, ignoring any amount sent by the browser', async () => {
-    const id = await draftFor(await recordOwnSale());
-    const lineItems = JSON.stringify([{ description: 'Film', quantity: 2, unitPrice: 50, amount: 1 }]);
-    expect(await m.updateInvoice(null, form({ id, lineItems, vatRate: '0' }))).toMatchObject({ ok: true });
-    expect((await m.invoices.findById(id))!).toMatchObject({ lineItems: [{ amount: 100 }], total: 100 });
-  });
-
-  it('only move draft -> issued -> paid, or cancel before payment', async () => {
-    const id = await draftFor(await recordOwnSale());
-    const status = (s: string) => m.setInvoiceStatus(null, form({ id, status: s }));
-
-    expect(await status('paid')).toEqual({ ok: false, message: 'Only an issued invoice can be marked as paid.' });
-    expect(await status('draft')).toMatchObject({ ok: false, fieldErrors: { status: expect.any(String) } });
-
-    expect(await status('issued')).toMatchObject({ ok: true });
-    const issued = (await m.invoices.findById(id))!;
-    expect(issued.invoiceNumber).toMatch(/^INV-\d{4}-00001$/);
-    expect(issued.billedTo).toEqual({ name: 'Sara Khan', phone: '+971501234567' });
-
-    // Issuing again neither works nor uses up a number.
-    expect(await status('issued')).toEqual({ ok: false, message: 'Only a draft can be issued.' });
-    const lineItems = JSON.stringify([{ description: 'Film', quantity: 1, unitPrice: 1 }]);
-    expect(await m.updateInvoice(null, form({ id, lineItems, vatRate: '0' }))).toEqual({
-      ok: false,
-      message: 'Only draft invoices can be edited.',
-    });
-
-    expect(await status('paid')).toMatchObject({ ok: true });
-    expect(await status('cancelled')).toEqual({ ok: false, message: 'A paid invoice cannot be cancelled.' });
-
-    const second = await draftFor(await recordOwnSale());
-    await m.setInvoiceStatus(null, form({ id: second, status: 'issued' }));
-    expect((await m.invoices.findById(second))!.invoiceNumber).toMatch(/-00002$/);
-  });
-
-  it('keep the billed-to details of an issued invoice when the customer is renamed', async () => {
-    const id = await draftFor(await recordOwnSale());
-    await m.setInvoiceStatus(null, form({ id, status: 'issued' }));
-    await m.updateCustomer(null, form({ id: own.id, name: 'New Name', phone: '+971501234567', email: '', tags: '' }));
-    expect((await m.invoices.findById(id))!.billedTo?.name).toBe('Sara Khan');
-  });
-
-  it('are downloaded as PDF by the owner only, behind the admin session', async () => {
-    const id = await draftFor(await recordOwnSale());
-    const ctx = { params: Promise.resolve({ id }) };
-    const req = new Request('http://localhost/x');
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-
-    const res = await m.invoicePdfGet(req, ctx);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toBe('application/pdf');
-    expect(res.headers.get('cache-control')).toBe('private, no-store');
-
-    mocks.admin = STAFF;
-    expect((await m.invoicePdfGet(req, ctx)).status).toBe(404);
-    mocks.admin = null;
-    await expect(m.invoicePdfGet(req, ctx)).rejects.toThrow('redirect:/admin/login');
-  });
-
-  it('are no longer reachable by guessing a number on a public URL', async () => {
-    const { existsSync } = await import('node:fs');
-    expect(existsSync('src/app/api/invoice')).toBe(false);
-  });
-
-  it('never show drafts to a vendor', async () => {
-    const { ObjectId } = await import('mongodb');
-    const invoices = await m.invoicesCollection();
-    const base = {
-      customerId: new ObjectId(shopClient.id),
-      vendorId: new ObjectId(shopClient.vendorId),
-      installationIds: [],
-      lineItems: [],
-      subtotal: 0,
-      vatRate: 0,
-      vatAmount: 0,
-      total: 0,
-      currency: 'USD',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    const { insertedId: draft } = await invoices.insertOne({ ...base, status: 'draft' });
-    const { insertedId: issued } = await invoices.insertOne({ ...base, status: 'issued', invoiceNumber: 'INV-1' });
-    expect((await m.invoices.listForVendor(shopClient.vendorId)).map((i) => i.id)).toEqual([issued.toHexString()]);
-    expect(await m.invoices.findByIdForVendor(draft.toHexString(), shopClient.vendorId)).toBeNull();
-    expect(await m.invoices.findByIdForVendor(issued.toHexString(), new ObjectId().toHexString())).toBeNull();
   });
 });

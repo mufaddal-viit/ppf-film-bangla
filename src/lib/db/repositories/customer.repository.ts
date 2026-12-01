@@ -112,6 +112,17 @@ export const customerRepository = {
     return docs.map(toCustomer);
   },
 
+  /** Ids of the customers a search matches (name, phone, email, car or plate), for filtering other lists. */
+  async idsMatching(q: string, limit = 500): Promise<string[]> {
+    const docs = await (
+      await customersCollection()
+    )
+      .find(toQuery({ q }), { projection: { _id: 1 } })
+      .limit(limit)
+      .toArray();
+    return docs.map((doc) => doc._id.toHexString());
+  },
+
   /** Throws MongoDB's duplicate key error when the phone number is already a customer. */
   async create(
     input: CustomerDetails & { vehicles?: Array<Omit<CustomerVehicle, 'id'>>; leadId?: string; vendorId?: string },
@@ -137,16 +148,20 @@ export const customerRepository = {
       ...(!email && { $unset: { email: '' } }),
     }),
 
-  /** False when the customer is not one of the owner's own, or already has the maximum of vehicles. */
-  async addVehicle(id: string, vehicle: Omit<CustomerVehicle, 'id'>): Promise<boolean> {
-    if (!ObjectId.isValid(id)) return false;
+  /**
+   * Adds a vehicle and returns its id; null when the customer is not one of the owner's own, or
+   * already has the maximum of vehicles.
+   */
+  async addVehicle(id: string, vehicle: Omit<CustomerVehicle, 'id'>): Promise<string | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const vehicleId = randomUUID();
     const result = await (
       await customersCollection()
     ).updateOne(
       { _id: new ObjectId(id), ...OWN, ...hasRoomForVehicle },
-      { $push: { vehicles: { id: randomUUID(), ...vehicle } }, $set: touch() },
+      { $push: { vehicles: { id: vehicleId, ...vehicle } }, $set: touch() },
     );
-    return result.matchedCount === 1;
+    return result.matchedCount === 1 ? vehicleId : null;
   },
 
   removeVehicle: (id: string, vehicleId: string) =>

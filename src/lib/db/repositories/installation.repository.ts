@@ -1,6 +1,7 @@
 import 'server-only';
 import { ObjectId, type Filter, type WithId } from 'mongodb';
 import { ownerOnlyFilter } from '@/lib/features';
+import { EXPIRING_WITHIN_DAYS, type InstallationStatus } from '@/lib/admin/installation-filters';
 import { countersCollection, installationsCollection, type InstallationDocument } from '../collections';
 
 export type Installation = Omit<InstallationDocument, '_id' | 'customerId' | 'vendorId' | 'rollId' | 'productId'> & {
@@ -33,7 +34,15 @@ export type InstallationInput = {
 export type InstallationFilter = {
   vendorId?: string;
   customerId?: string;
+  /** Warranty number, installer or area; also matches the installations of `customerIds`. */
   q?: string;
+  /** Customers whose name, phone or plate matched `q`. */
+  customerIds?: string[];
+  productId?: string;
+  status?: InstallationStatus;
+  /** Installation date range, inclusive, as YYYY-MM-DD. */
+  from?: string;
+  to?: string;
 };
 
 function toInstallation(doc: WithId<InstallationDocument>): Installation {
@@ -75,14 +84,47 @@ async function nextWarrantyNumber(): Promise<string> {
   return `PPF-${year}-${String(seq).padStart(5, '0')}`;
 }
 
+const DAY_MS = 86_400_000;
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Warranty state as of `now`; voided wins over the dates. */
+function statusQuery(status: InstallationStatus, now: Date): Filter<InstallationDocument> {
+  if (status === 'voided') return { voidedAt: { $exists: true } };
+  if (status === 'expired') return { voidedAt: { $exists: false }, warrantyExpiresAt: { $lt: now } };
+  if (status === 'expiring') {
+    return {
+      voidedAt: { $exists: false },
+      warrantyExpiresAt: { $gte: now, $lt: new Date(now.getTime() + EXPIRING_WITHIN_DAYS * DAY_MS) },
+    };
+  }
+  return { voidedAt: { $exists: false }, warrantyExpiresAt: { $gte: now } };
+}
+
 /** Admin list. With the vendor portal off, only the owner's own sales. */
-function toQuery({ vendorId, customerId, q }: InstallationFilter): Filter<InstallationDocument> {
+function toQuery(filter: InstallationFilter, now = new Date()): Filter<InstallationDocument> {
+  const { vendorId, customerId, q, customerIds = [], productId, status, from, to } = filter;
   const query: Filter<InstallationDocument> = {};
   if (vendorId && ObjectId.isValid(vendorId)) query.vendorId = new ObjectId(vendorId);
   if (customerId && ObjectId.isValid(customerId)) query.customerId = new ObjectId(customerId);
+  if (productId && ObjectId.isValid(productId)) query.productId = new ObjectId(productId);
+  if (status) Object.assign(query, statusQuery(status, now));
+  // Dates are stored as midnight UTC of the calendar day, so `to` takes the whole of that day.
+  if (from || to) {
+    query.installedAt = {
+      ...(from && { $gte: new Date(`${from}T00:00:00Z`) }),
+      ...(to && { $lt: new Date(new Date(`${to}T00:00:00Z`).getTime() + DAY_MS) }),
+    };
+  }
   if (q) {
-    const pattern = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
-    query.$or = [{ warrantyNumber: pattern }, { installer: pattern }, { area: pattern }];
+    const pattern = { $regex: escapeRegex(q), $options: 'i' };
+    const customers = customerIds.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
+    query.$or = [
+      { warrantyNumber: pattern },
+      { installer: pattern },
+      { area: pattern },
+      { lotNumber: pattern },
+      ...(customers.length > 0 ? [{ customerId: { $in: customers } }] : []),
+    ];
   }
   // Last, so a vendor filter from the URL cannot widen it.
   Object.assign(query, ownerOnlyFilter());
@@ -142,7 +184,7 @@ export const installationRepository = {
     const collection = await installationsCollection();
     const query = toQuery(filter);
     const [docs, total] = await Promise.all([
-      collection.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
+      collection.find(query).sort({ installedAt: -1, createdAt: -1 }).skip(skip).limit(limit).toArray(),
       collection.countDocuments(query),
     ]);
     return { items: docs.map(toInstallation), total };

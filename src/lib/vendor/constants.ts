@@ -10,6 +10,5 @@ export const VENDOR_ROUTES = {
   customersNew: '/vendor/customers/new',
   installations: '/vendor/installations',
   installationsNew: '/vendor/installations/new',
-  invoices: '/vendor/invoices',
   account: '/vendor/account',
 } as const;

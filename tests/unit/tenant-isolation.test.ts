@@ -172,10 +172,10 @@ describe('adding a vehicle in the vendor portal', () => {
       marketingOptIn: false,
     });
     for (let i = 0; i < repos.MAX_VEHICLES; i++) {
-      expect(await repos.customers.addVehicle(id, vehicle)).toBe(true);
+      expect(await repos.customers.addVehicle(id, vehicle)).toMatch(/^[0-9a-f-]{36}$/);
     }
-    expect(await repos.customers.addVehicle(id, vehicle)).toBe(false);
-    expect(await repos.customers.addVehicle(shopA.customerId, vehicle)).toBe(false);
+    expect(await repos.customers.addVehicle(id, vehicle)).toBeNull();
+    expect(await repos.customers.addVehicle(shopA.customerId, vehicle)).toBeNull();
     expect(await vehicleCount(shopA.customerId)).toBe(1);
   });
 });

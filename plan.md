@@ -63,6 +63,40 @@ Design reference: `src/lib/pdf/templates/warranty-card.html` (A4 portrait).
 - [x] 15. Upload limit: 20 photos per 10 minutes per user, checked before any processing.
 - [x] 16. Tests, typecheck, lint, build.
 
+## Round 3 (2026-11-30): onboarding a customer and a sale in fewer steps
+
+Pushed to `main` before this round: `2bc2ebb`.
+
+- [x] 17. "Add customer" takes optional car details (make, model, year, trim, VIN, plate); filled
+      in means make and model are required. Saving opens the customer with "Record a sale for them
+      now".
+- [x] 18. Customers page: one "New" dropdown (plus icon) with "Add customer" and "Customer + sale".
+- [x] 19. "Customer + sale" page: customer, vehicle and sale in one form, one save. A phone number
+      that is already a customer creates nothing and names that customer; the form keeps its input.
+- [x] 20. "Record a sale": "+ Add a new vehicle" in the vehicle list adds the car with the sale; a
+      customer without a car no longer blocks the form.
+- [x] 21. Shared pieces: vehicle and sale form fields, vehicle input rules, one function that issues
+      a sale (used by both sale actions).
+- [x] 22. Tests, typecheck, lint, build.
+
+## Round 4 (2026-12-01): installations list filters
+
+- [x] 23. Filters on `/admin/installations`: search (warranty #, customer name, phone or plate,
+      installer, area, LOT), product, status (active, expiring in 30 days, expired, voided), installed
+      from and to (date pickers), vendor in the pro version. Filters live in the URL, so a filtered list
+      can be bookmarked; pagination keeps them; malformed values are dropped; Clear resets.
+- [x] 24. Tests (repository filters, URL parsing), typecheck, lint.
+
+## Round 5 (2026-12-01): invoices removed
+
+A sale records the installation and issues its warranty; there is no invoicing.
+
+- [x] 25. Removed invoices everywhere: sidebar links (admin and vendor), admin pages and PDF route,
+      vendor pages and PDF route, server actions, repository, invoice PDF, collection type and indexes,
+      audit labels, "Create invoice" on the sale page, tests, README.
+- [ ] 26. Production database: the `invoices` collection and the `invoice-YYYY` counters are left
+      in place until the owner confirms they can be dropped.
+
 ## Results
 
 - Tests: `tests/unit/warranty-storage.test.ts` (13, an in-memory R2 behind `fetch`: signed requests,

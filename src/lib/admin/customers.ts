@@ -17,7 +17,13 @@ import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES, CUSTOMER_SEGMENTS } from './constants';
 import { toCsv, type CsvColumn } from './csv';
 import { pdfText } from '@/lib/pdf/text';
-import { trimSchema, vinSchema } from '@/lib/validation/vehicle';
+import {
+  hasVehicleInput,
+  optionalVehicleShape,
+  requireMakeAndModel,
+  toVehicle,
+  vehicleShape,
+} from '@/lib/validation/vehicle';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const NOT_FOUND = 'That customer no longer exists.';
@@ -40,7 +46,7 @@ export function parseTags(input: string): string[] {
   ].slice(0, 10);
 }
 
-const detailsSchema = z.object({
+export const detailsSchema = z.object({
   name: pdfText(z.string().trim().min(2, 'Enter the customer name.').max(100)),
   phone: customerPhoneSchema,
   email: z.union([z.literal(''), z.email('Enter a valid email address.').max(254)]),
@@ -48,15 +54,7 @@ const detailsSchema = z.object({
   marketingOptIn: checkbox,
 });
 
-const maxYear = new Date().getFullYear() + 1;
-const vehicleSchema = z.object({
-  make: pdfText(z.string().trim().min(1, 'Enter the make, for example Toyota.').max(40)),
-  model: pdfText(z.string().trim().min(1, 'Enter the model.').max(40)),
-  year: z.union([z.literal(''), z.coerce.number().int().min(1950).max(maxYear, 'Enter a valid year.')]),
-  trim: trimSchema,
-  vin: vinSchema,
-  plate: pdfText(z.string().trim().max(20)),
-});
+const vehicleSchema = z.object(vehicleShape);
 
 function refresh(id?: string) {
   revalidatePath(ADMIN_ROUTES.customers);
@@ -64,20 +62,34 @@ function refresh(id?: string) {
   if (id) revalidatePath(`${ADMIN_ROUTES.customers}/${id}`);
 }
 
+/** Car details are optional when adding a customer; filling in any of them asks for make and model. */
+const newCustomerSchema = detailsSchema.extend(optionalVehicleShape).superRefine((input, ctx) => {
+  if (hasVehicleInput(input)) requireMakeAndModel(input, ctx);
+});
+
 export const createCustomer = adminAction({
   name: 'customer.create',
-  schema: detailsSchema,
-  async handler({ email, ...details }, session) {
+  schema: newCustomerSchema,
+  async handler({ name, phone, email, tags, marketingOptIn, ...car }, session) {
+    const vehicles = hasVehicleInput(car) ? [toVehicle(car)] : [];
     let id: string;
     try {
-      ({ id } = await customerRepository.create({ ...details, ...(email && { email }) }));
+      ({ id } = await customerRepository.create({
+        name,
+        phone,
+        tags,
+        marketingOptIn,
+        ...(email && { email }),
+        vehicles,
+      }));
     } catch (error) {
       if (isDuplicateKeyError(error)) throw new ActionError(DUPLICATE);
       throw error;
     }
     await auditRepository.record(session, 'customer.created', id);
     refresh();
-    redirect(`${ADMIN_ROUTES.customers}/${id}`);
+    // The customer page then offers "Record a sale for them now".
+    redirect(`${ADMIN_ROUTES.customers}/${id}?added=1`);
   },
 });
 
@@ -101,15 +113,9 @@ export const updateCustomer = adminAction({
 export const addCustomerVehicle = adminAction({
   name: 'customer.add_vehicle',
   schema: vehicleSchema.extend({ id: idSchema }),
-  async handler({ id, make, model, year, trim, vin, plate }, session) {
-    const vehicle = {
-      make,
-      model,
-      ...(year !== '' && { year }),
-      ...(trim && { trim }),
-      ...(vin && { vin }),
-      ...(plate && { plate }),
-    };
+  async handler({ id, ...car }, session) {
+    const vehicle = toVehicle(car);
+    const { make, model } = vehicle;
     if (!(await customerRepository.addVehicle(id, vehicle))) {
       const exists = await customerRepository.findOwnById(id);
       throw new ActionError(exists ? `A customer can have at most ${MAX_VEHICLES} vehicles.` : NOT_FOUND);
