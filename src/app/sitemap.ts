@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getPublishedPosts } from '@/lib/blog';
-import { featuresConfig, siteConfig } from '@/lib/config';
+import { featuresConfig, pagesConfig, siteConfig } from '@/lib/config';
 import { ROUTES, serviceSlugs } from '@/lib/content';
 import { absoluteUrl, languageAlternates, localePath } from '@/lib/seo/metadata';
 
@@ -14,8 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ROUTES.home,
     ROUTES.services,
     ...serviceSlugs().map(ROUTES.service),
-    ROUTES.gallery,
-    ROUTES.prices,
+    // Pages marked noindex in config/pages.ts stay out until they have real content.
+    ...(pagesConfig.gallery.noindex ? [] : [ROUTES.gallery]),
+    ...(pagesConfig.prices.noindex ? [] : [ROUTES.prices]),
     ROUTES.about,
     ROUTES.contact,
     ...(featuresConfig.blog ? [ROUTES.blog] : []),
@@ -31,6 +32,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: path === ROUTES.home ? 1 : 0.7,
     })),
   );
+
+  // The warranty check exists in English only (its other locales are noindex).
+  entries.push({
+    url: absoluteUrl(localePath('en', ROUTES.warranty)),
+    changeFrequency: 'yearly',
+    priority: 0.4,
+  });
 
   // Blog posts can differ between locales, so only list alternates that exist.
   const postsByLocale = await Promise.all(locales.map(async (l) => [l, await getPublishedPosts(l)] as const));

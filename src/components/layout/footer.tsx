@@ -33,7 +33,7 @@ export function Footer({
           <p aria-hidden="true" className="c-footer-wordmark">
             {site.shortName}
           </p>
-          <p className="c-footer-tagline">{site.tagline}</p>
+          <p className="c-footer-tagline">{site.footerText}</p>
         </div>
       </div>
 

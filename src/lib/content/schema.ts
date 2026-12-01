@@ -13,7 +13,16 @@ const imageSchema = z.object({
   height: z.number().int().positive(),
 });
 
-const seoSchema = z.object({ title: text.max(70), description: text.max(170) });
+/**
+ * Search snippet. `title` is shown with the " | brand" suffix from config/seo.ts unless the page
+ * opts out; tests/unit/seo.test.ts keeps the full title within 60 characters and the description
+ * within 160. `keywords` becomes <meta name="keywords"> (ignored by Google, read by some engines).
+ */
+const seoSchema = z.object({
+  title: text.max(70),
+  description: text.max(170),
+  keywords: z.array(text).max(10).optional(),
+});
 
 export const ctaSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('whatsapp'), label: text }),
@@ -25,7 +34,10 @@ const pointSchema = z.object({ icon: z.enum(ICON_NAMES), title: text, body: text
 
 const statSchema = z.object({
   label: text,
-  value: z.union([z.object({ fact: z.enum(['jobsCompleted', 'warrantyYearsMax']) }), z.object({ number: z.number() })]),
+  value: z.union([
+    z.object({ fact: z.enum(['jobsCompleted', 'warrantyYearsMax', 'yearsOfExperience', 'rating']) }),
+    z.object({ number: z.number() }),
+  ]),
   suffix: z.string().optional(),
 });
 
@@ -106,6 +118,18 @@ const sectionContentSchemas = {
     formVariant: leadTypeSchema,
     showMap: z.boolean(),
   }),
+  /** Text beside one photo: about blocks, the founder. */
+  story: z.object({
+    eyebrow: text.optional(),
+    heading: text,
+    body: z.array(text).nonempty(),
+    /** Name line under the text, e.g. "Mahid – Founder, Phantom PPF". */
+    signature: text.optional(),
+    image: imageSchema.extend({ alt: text }),
+    caption: text.optional(),
+    /** Which side the photo sits on, in reading direction. */
+    imageSide: z.enum(['start', 'end']),
+  }),
 } satisfies Record<SectionKey, z.ZodType>;
 
 const s = sectionContentSchemas;
@@ -124,6 +148,7 @@ const sectionCopySchema = z.discriminatedUnion('key', [
   s.reviews.extend({ key: z.literal('reviews') }),
   s.faq.extend({ key: z.literal('faq') }),
   s.contactCta.extend({ key: z.literal('contactCta') }),
+  s.story.extend({ key: z.literal('story') }),
 ]);
 
 // ---------------------------------------------------------------- locale bundle
@@ -169,10 +194,16 @@ const pageCopySchema = z.object({
 
 export const localeContentSchema = z.object({
   common: z.object({
+    /** Short promise: the share image and LocalBusiness `slogan`. */
     tagline: text,
+    /** One line under the footer wordmark. */
+    footerText: text,
     /** Used for meta descriptions, LocalBusiness JSON-LD and llms.txt. */
-    businessDescription: text,
+    businessDescription: text.max(300),
     whatsappMessage: text,
+    /** Visible, translated address lines and area served. JSON-LD keeps the English values in config/site.ts. */
+    addressLines: z.array(text).nonempty(),
+    areaServed: text,
   }),
   pages: z.object({
     home: pageCopySchema,

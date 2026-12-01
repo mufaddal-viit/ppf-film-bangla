@@ -1,3 +1,4 @@
+import { pagesConfig } from '@/lib/config';
 import { ROUTES, type ResolvedContent, type SiteView } from '@/lib/content';
 
 /**
@@ -15,28 +16,36 @@ export function buildLlmsTxt({
   url: (path: string) => string;
   otherLocales: Array<{ code: string; url: string }>;
 }): string {
-  const pages = (['services', 'prices', 'gallery', 'about', 'contact'] as const).map((key) => ({
-    title: content.pages[key].title,
-    path: ROUTES[key],
-  }));
+  const pages = (['services', 'prices', 'gallery', 'about', 'contact'] as const)
+    .filter((key) => !pagesConfig[key].noindex)
+    .map((key) => ({
+      title: content.pages[key].title,
+      path: ROUTES[key],
+    }));
   const lines = [
     `# ${site.name}`,
     '',
     `> ${site.description}`,
     '',
     '## Key facts',
-    `- Address: ${[site.address.street, site.address.area, site.address.city, site.address.emirate].join(', ')}`,
+    // City and emirate are often the same (Dubai, Dubai): print it once.
+    `- Address: ${[...new Set([site.address.street, site.address.area, site.address.city, site.address.emirate, 'United Arab Emirates'].filter(Boolean))].join(', ')}`,
     `- Phone: ${site.phone.display}`,
     `- WhatsApp: ${site.whatsapp.url}`,
     `- Email: ${site.email}`,
     `- Opening hours (${site.timezone}): ${site.hoursText}`,
     `- Areas served: ${site.areaServed}`,
     `- Map: ${site.mapUrl}`,
+    ...(site.founder ? [`- Founder: ${site.founder.name}`] : []),
+    ...(site.facts.yearsOfExperience ? [`- Experience: ${site.facts.yearsOfExperience}+ years`] : []),
+    ...(site.facts.jobsCompleted > 0 ? [`- Clients served: ${site.facts.jobsCompleted}+`] : []),
+    `- Warranty: up to ${site.facts.warrantyYearsMax} years`,
     ...(site.facts.rating
       ? [
-          `- Rating: ${site.facts.rating.value}/5 from ${site.facts.rating.count} reviews on ${site.facts.rating.source}`,
+          `- Rating: ${site.facts.rating.value}/5 on ${site.facts.rating.source}${site.facts.rating.count ? ` (${site.facts.rating.count} reviews)` : ''}`,
         ]
       : []),
+    ...(site.social.length > 0 ? [`- Social: ${site.social.map((s) => s.url).join(', ')}`] : []),
     '',
     '## Services',
     ...content.services.map((s) => {

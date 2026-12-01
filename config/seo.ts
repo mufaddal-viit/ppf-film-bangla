@@ -2,7 +2,13 @@ import type { SeoConfig } from '../src/lib/config/schema';
 
 export const seo = {
   titleTemplate: '%s | Phantom PPF',
-  defaultOgImage: { src: '/og/default.jpg', width: 1200, height: 630 },
+  // Shared-link preview (Open Graph, X, WhatsApp). Regenerate with `pnpm assets:brand`.
+  defaultOgImage: { src: '/og/phantom-ppf-dubai.jpg', width: 1200, height: 630 },
+  // Paste the codes once the domain is verified (HTML tag method); they render as meta tags.
+  verification: {
+    google: undefined,
+    bing: undefined,
+  },
   aiCrawlers: {
     policy: 'allow',
     userAgents: [

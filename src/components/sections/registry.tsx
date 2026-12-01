@@ -12,6 +12,7 @@ import { Process } from './process';
 import { Reviews } from './reviews';
 import { ServicesGrid } from './services-grid';
 import { Showcase } from './showcase';
+import { Story } from './story';
 import { TrustStrip } from './trust-strip';
 import type { SectionOf, SectionProps } from './types';
 
@@ -35,6 +36,7 @@ const registry: { [K in SectionKey]: SectionComponent<K> } = {
   reviews: Reviews,
   faq: Faq,
   contactCta: ContactCta,
+  story: Story,
 };
 
 function RenderSection<K extends SectionKey>({ section, data }: SectionProps<K>) {

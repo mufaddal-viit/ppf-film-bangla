@@ -29,7 +29,25 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
     title: { template: seoConfig.titleTemplate, default: site.name },
     description: site.description,
     applicationName: site.name,
+    publisher: site.name,
+    category: 'automotive',
     formatDetection: { telephone: false },
+    // Pages override this with noindex where needed; large image previews help Google Discover and AI answers.
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+        'max-video-preview': -1,
+      },
+    },
+    verification: {
+      ...(seoConfig.verification.google && { google: seoConfig.verification.google }),
+      ...(seoConfig.verification.bing && { other: { 'msvalidate.01': seoConfig.verification.bing } }),
+    },
   };
 }
 

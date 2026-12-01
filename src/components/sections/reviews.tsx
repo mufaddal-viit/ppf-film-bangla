@@ -12,7 +12,7 @@ export async function Reviews({ section, data }: SectionProps<'reviews'>) {
 
   return (
     <Section id={section.id} name="reviews" heading={section.heading} intro={section.intro} className="c-reviews">
-      {rating && (
+      {rating?.count && (
         <p className="c-rating-summary mb-4 font-medium">
           {t('summary', { rating: rating.value, count: rating.count, source: rating.source })}
         </p>

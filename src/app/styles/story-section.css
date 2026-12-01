@@ -1,0 +1,46 @@
+/*
+ * Story section: one photo beside text (about blocks, the founder). Uses the same type scale,
+ * hairlines and 38 degree corner cut as the facility section, without the scroll parallax.
+ */
+@layer components {
+  .c-story-grid {
+    @apply grid items-center gap-10 lg:grid-cols-12 lg:gap-16;
+  }
+  .c-story-media {
+    @apply lg:col-span-5;
+  }
+  .c-story-text {
+    @apply lg:col-span-7;
+  }
+  /* Photo on the end side: swap the columns on wide screens; the source order stays text-last. */
+  .c-story-grid[data-image-side='end'] .c-story-media {
+    @apply lg:order-2;
+  }
+
+  .c-story-frame {
+    @apply relative aspect-[4/5] overflow-hidden rounded-[var(--radius)] bg-muted;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 2.35rem) 100%, 0 100%);
+  }
+  [dir='rtl'] .c-story-frame {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 2.35rem 100%, 0 calc(100% - 3rem));
+  }
+  .c-story-image {
+    @apply size-full object-cover;
+  }
+  .c-story-caption {
+    @apply mt-4 border-s-2 border-primary ps-3 text-sm text-muted-foreground;
+  }
+
+  .c-story-eyebrow {
+    @apply mb-4 text-xs font-semibold text-primary uppercase ltr:tracking-[0.3em];
+  }
+  .c-story-body {
+    @apply mt-5 max-w-prose text-lg text-muted-foreground;
+  }
+  .c-story-text .c-section-heading + .c-story-body {
+    @apply mt-6;
+  }
+  .c-story-signature {
+    @apply mt-8 border-t border-border pt-4 font-heading font-bold text-foreground;
+  }
+}

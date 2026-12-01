@@ -2,6 +2,7 @@ import 'server-only';
 import { fonts } from '@config/fonts';
 import { siteConfig, themeConfig } from '@/lib/config';
 import type { ColorTokens } from '@/lib/config/schema';
+import { oklchToHex } from './color';
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -60,9 +61,12 @@ export function themeAttributes() {
   };
 }
 
-/** Used for <meta name="theme-color"> and the web manifest. */
+/**
+ * Used for <meta name="theme-color"> and the web manifest, which need a plain colour: an
+ * `oklch(...)` token is converted to #rrggbb, anything else is passed through.
+ */
 export function themeBackground(): string {
   const active = themeConfig.themes[themeConfig.active]!;
   const tokens = themeConfig.mode === 'light' && active.modes.light ? active.modes.light : active.modes.dark;
-  return tokens.background;
+  return oklchToHex(tokens.background) ?? tokens.background;
 }

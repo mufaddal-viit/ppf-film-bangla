@@ -1,4 +1,4 @@
 import type { LocaleContentInput } from '../../src/lib/content/schema';
 
-/** getfossil.com publishes no FAQs. Add entries here; ones with a serviceSlug appear on that product page. */
+/** General FAQs (shown in FAQ sections and as FAQPage JSON-LD). Entries with a serviceSlug appear on that service page. */
 export const faqs: LocaleContentInput['faqs'] = [];

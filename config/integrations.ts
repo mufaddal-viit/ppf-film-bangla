@@ -6,7 +6,7 @@ import type { IntegrationsConfig } from '../src/lib/config/schema';
  */
 export const integrations = {
   gtm: { enabled: false, containerId: 'GTM-XXXXXXX' },
-  // Fossil lists no WhatsApp number, so WhatsApp links are off; the number only satisfies the schema.
-  whatsapp: { enabled: false, number: '+15752551211' },
+  // Same number as config/site.ts contact.whatsapp.
+  whatsapp: { enabled: true, number: '+971523656678' },
   turnstile: { enabled: true },
 } satisfies IntegrationsConfig;

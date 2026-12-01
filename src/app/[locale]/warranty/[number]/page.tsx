@@ -17,7 +17,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/[locale]/warranty/[number]'>): Promise<Metadata> {
   const { number } = await params;
   return {
-    title: `Warranty ${decodeURIComponent(number).slice(0, 20)} — ${siteConfig.business.name}`,
+    // The layout's title template adds the brand.
+    title: `Warranty ${decodeURIComponent(number).slice(0, 20)}`,
     robots: { index: false, follow: false },
   };
 }

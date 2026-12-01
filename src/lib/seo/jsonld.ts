@@ -32,19 +32,24 @@ type SiteFacts = Pick<
   | 'facts'
   | 'locales'
   | 'foundingYear'
+  | 'founder'
+  | 'tagline'
 >;
 
 export function localBusinessJsonLd(
   site: SiteFacts,
   opts: { siteUrl: string; pageUrl: string; image: string; logo: string; reviews: TestimonialView[] | null },
 ): JsonLd {
-  const rating = opts.reviews && site.facts.rating;
+  // Google requires the review count, so a rating without one is not marked up.
+  const rating =
+    opts.reviews && site.facts.rating?.count ? { ...site.facts.rating, count: site.facts.rating.count } : null;
   return {
     '@context': ctx,
     '@type': site.schemaType,
     '@id': ids(opts.siteUrl).business,
     name: site.name,
     description: site.description,
+    slogan: site.tagline,
     url: opts.pageUrl,
     telephone: site.phone.e164,
     email: site.email,
@@ -55,7 +60,7 @@ export function localBusinessJsonLd(
     ...(site.foundingYear && { foundingDate: String(site.foundingYear) }),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: `${site.address.street}, ${site.address.area}`,
+      streetAddress: [site.address.street, site.address.area].filter(Boolean).join(', '),
       addressLocality: site.address.city,
       addressRegion: site.address.emirate,
       addressCountry: site.address.country,
@@ -69,7 +74,7 @@ export function localBusinessJsonLd(
       opens: slot.opens,
       closes: slot.closes,
     })),
-    areaServed: site.areaServedList.map((name) => ({ '@type': 'City', name })),
+    areaServed: site.areaServedList,
     sameAs: site.social.map((s) => s.url),
     parentOrganization: { '@id': ids(opts.siteUrl).organization },
     // Ratings and reviews only when explicitly enabled and backed by real data.
@@ -103,10 +108,15 @@ export function organizationJsonLd(site: SiteFacts, opts: { siteUrl: string; log
     legalName: site.legalName,
     url: opts.siteUrl,
     logo: opts.logo,
+    email: site.email,
+    slogan: site.tagline,
+    ...(site.founder && { founder: { '@type': 'Person', name: site.founder.name } }),
+    ...(site.foundingYear && { foundingDate: String(site.foundingYear) }),
     sameAs: site.social.map((s) => s.url),
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: site.phone.e164,
+      email: site.email,
       contactType: 'customer service',
       areaServed: site.address.country,
       availableLanguage: site.locales,
@@ -140,7 +150,7 @@ export function serviceJsonLd(
     url: opts.pageUrl,
     image: new URL(service.image.src, opts.siteUrl).toString(),
     provider: { '@id': ids(opts.siteUrl).business },
-    areaServed: site.areaServedList.map((name) => ({ '@type': 'City', name })),
+    areaServed: site.areaServedList,
     ...(service.priceFrom !== null && {
       offers: {
         '@type': 'Offer',

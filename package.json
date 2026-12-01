@@ -22,6 +22,7 @@
     "admin:create": "tsx --conditions=react-server scripts/create-admin.mts",
     "blog:seed": "tsx --conditions=react-server scripts/seed-blog.mts",
     "assets:placeholders": "tsx scripts/generate-placeholders.mts",
+    "assets:brand": "tsx scripts/brand-assets.mts",
     "prepare": "husky"
   },
   "dependencies": {

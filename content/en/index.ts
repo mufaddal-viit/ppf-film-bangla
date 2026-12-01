@@ -3,80 +3,111 @@ import { faqs } from './faqs';
 import { sections } from './sections';
 import { services } from './services';
 
-/** Copy follows getfossil.com, which publishes no packages, testimonials, project gallery or FAQs. */
+/**
+ * Site-wide copy and the search snippet of every page. A page title is shown as
+ * "{seo.title} | Phantom PPF" (config/seo.ts); tests/unit/seo.test.ts checks the lengths.
+ */
 export const content: LocaleContentInput = {
   common: {
-    tagline: 'Unmistakably strong. Exceptionally clear.',
+    tagline: 'Complete Car Protection, Styling & Maintenance',
+    footerText: 'Professional vehicle protection, styling, restoration and maintenance services in the UAE.',
     businessDescription:
-      'Fossil is a USA-based paint protection and window film brand headquartered in Abilene, Texas. Fossil PPF is developed to deliver reliable paint protection with exceptional clarity, strength, and long-term performance.',
-    whatsappMessage: 'Hello Fossil, I would like to know more about your films.',
+      'Phantom PPF is a founder-led car protection and care studio in Al Quoz, Dubai, offering paint protection film (PPF), ceramic coating, window tinting, car painting, detailing and oil change, with warranties of up to 10 years.',
+    whatsappMessage: 'Hello Phantom PPF, I would like a quote for my car.',
+    addressLines: ['Al Quoz Industrial Area 2', 'Dubai, United Arab Emirates'],
+    areaServed: 'Dubai and all of the UAE',
   },
   pages: {
     home: {
-      title: 'Fossil Paint Protection Film',
+      title: 'Home',
       seo: {
-        title: 'Fossil Paint Protection Film and Window Film',
+        title: 'PPF, Ceramic Coating & Window Tinting Dubai',
         description:
-          'Fossil PPF delivers reliable paint protection with exceptional clarity, strength and long-term performance.',
+          'Phantom PPF in Al Quoz, Dubai: paint protection film, ceramic coating, window tinting, painting and detailing. 7+ years, 1000+ clients, 4.9 on Google.',
+        keywords: [
+          'paint protection film Dubai',
+          'PPF Dubai',
+          'ceramic coating Dubai',
+          'window tinting Dubai',
+          'car detailing Dubai',
+          'car protection UAE',
+          'Phantom PPF',
+        ],
       },
     },
     services: {
-      title: 'Our products',
-      intro:
-        'Clear, satin and matte paint protection film, plus ceramic window film. Durable, self-healing protection that keeps your car looking brand new.',
+      title: 'Our services',
+      intro: 'Protection for your paint and glass, fitted by the Phantom team in Al Quoz, Dubai.',
       seo: {
-        title: 'Products',
+        title: 'Car Protection Services in Dubai',
         description:
-          'Fossil clear PPF (Apex, Sapphire, Opal), Stealth satin, Frozen matte, and Solaris and Luminox ceramic window film.',
+          'Car protection services from Phantom PPF in Dubai: paint protection film, window film and ceramic protection, fitted by our own team. Free quotes on WhatsApp.',
+        keywords: ['car protection Dubai', 'paint protection film Dubai', 'window film Dubai', 'PPF installation UAE'],
       },
     },
     gallery: {
-      title: 'Engineered to preserve',
-      intro: 'Paint protection film that preserves what makes your vehicle unique.',
+      title: 'Our work',
+      intro: 'Cars protected and finished by the Phantom team in Dubai.',
       seo: {
-        title: 'Engineered to preserve',
-        description: 'Fossil paint protection film and window film in pictures.',
+        title: 'Our Work: Car Protection Projects in Dubai',
+        description:
+          'Cars protected and finished by Phantom PPF in Dubai: paint protection film, ceramic coating, window tinting and detailing projects from our Al Quoz studio.',
       },
     },
     prices: {
-      title: 'Our products',
-      intro: 'Contact us or your local installer for pricing on any Fossil film.',
+      title: 'Prices',
+      intro: 'Prices depend on the car, its size and the film you choose. Ask us for a free quote.',
       seo: {
-        title: 'Product range',
-        description: 'The Fossil paint protection film and ceramic window film range. Contact us for pricing.',
+        title: 'Car Protection Prices in Dubai',
+        description:
+          'Prices for paint protection film, ceramic coating and window tinting at Phantom PPF in Dubai depend on your car. Ask for a free quote on WhatsApp or by phone.',
       },
     },
     about: {
-      title: 'About Fossil',
-      intro:
-        'That vision led to the birth of FOSSIL, a USA-based paint protection and window film brand headquartered in Abilene, Texas, engineered to redefine industry standards.',
+      title: 'About Phantom PPF',
+      intro: 'Founder-led car protection, styling and maintenance in Al Quoz, Dubai.',
       seo: {
-        title: 'About us',
+        title: 'About Us: Car Protection Experts in Dubai',
         description:
-          'Fossil is a USA-based paint protection and window film brand from Abilene, Texas, built on over two decades of industry experience.',
+          'Founder-led car protection and care studio in Al Quoz, Dubai. Meet Mahid and the team behind 1000+ protected cars and more than 7 years of precision work.',
+        keywords: ['Phantom PPF', 'PPF installer Dubai', 'car protection studio Dubai', 'Al Quoz car care'],
       },
     },
     contact: {
       title: 'Contact us',
-      intro: 'We’d love to hear from you.',
-      seo: { title: 'Contact', description: 'Call, email or send a message to Fossil in Abilene, Texas.' },
+      intro: 'Open every day, 9 AM to 9 PM. Call, WhatsApp, email or send us a message.',
+      seo: {
+        title: 'Contact Us: Car Protection in Al Quoz, Dubai',
+        description:
+          'Call or WhatsApp +971 52 365 6678, email ahadbk@gmail.com or visit us in Al Quoz Industrial Area 2, Dubai. Open every day from 9 AM to 9 PM.',
+        keywords: ['Phantom PPF contact', 'PPF shop Al Quoz', 'car protection Dubai phone'],
+      },
     },
     blog: {
       title: 'Blog',
-      intro: 'Plain guides on paint protection film, window film and looking after your car.',
+      intro: 'Plain guides on paint protection film, ceramic coating, window tinting and looking after your car.',
       seo: {
-        title: 'Blog: paint protection film and car care guides',
+        title: 'Car Protection Guides and Tips',
         description:
-          'Guides on paint protection film, window film and car care: what each film does and how to choose.',
+          'Plain guides on paint protection film, ceramic coating, window tinting and car care in the UAE climate, written by the Phantom PPF team in Dubai.',
+        keywords: ['PPF guide', 'ceramic coating guide', 'car care UAE', 'window tinting UAE'],
       },
     },
     privacyPolicy: {
       title: 'Privacy policy',
-      seo: { title: 'Privacy policy', description: 'How Fossil collects, uses and protects your personal data.' },
+      seo: {
+        title: 'Privacy Policy',
+        description:
+          'How Phantom PPF collects, uses and protects the personal data you share through this website, in line with UAE federal data protection law.',
+      },
     },
     terms: {
       title: 'Terms and conditions',
-      seo: { title: 'Terms and conditions', description: 'Terms that apply to this website.' },
+      seo: {
+        title: 'Terms and Conditions',
+        description:
+          'The terms that apply when you use the Phantom PPF website, ask for a quote or book a car protection service with us in Dubai, United Arab Emirates.',
+      },
     },
     notFound: {
       title: 'Page not found',

@@ -46,6 +46,7 @@ export function buildMetadata({
   path,
   title,
   description,
+  keywords,
   image = seoConfig.defaultOgImage,
   noindex = false,
   type = 'website',
@@ -56,6 +57,8 @@ export function buildMetadata({
   path: string;
   title: string;
   description: string;
+  /** <meta name="keywords">. Google ignores it; Bing and some regional engines still read it. */
+  keywords?: readonly string[] | undefined;
   image?: { src: string; width: number; height: number };
   noindex?: boolean;
   type?: 'website' | 'article';
@@ -67,6 +70,7 @@ export function buildMetadata({
   return {
     title,
     description,
+    ...(keywords && keywords.length > 0 && { keywords: [...keywords] }),
     alternates: { canonical: url, languages: languageAlternates(path, locales) },
     openGraph: {
       type,
@@ -85,6 +89,6 @@ export function buildMetadata({
       images: [ogImage.url],
       ...(seoConfig.twitterHandle && { site: seoConfig.twitterHandle }),
     },
-    ...(noindex && { robots: { index: false, follow: false } }),
+    ...(noindex && { robots: { index: false, follow: true } }),
   };
 }

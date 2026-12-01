@@ -119,6 +119,32 @@ Google Tag Manager is off until you set `gtm.enabled` and `containerId` in `conf
 - `sitemap.xml`, `robots.txt` (AI crawler policy in `config/seo.ts`, allowed by default), web manifest, and `/llms.txt`, all generated from config and content.
 - JSON-LD: LocalBusiness, Organization and WebSite on every page; Service with Offer on service pages; FAQPage wherever FAQs are visible; BreadcrumbList on inner pages.
 - All marketing pages are statically generated.
+- **Where things live:**
+  - business facts (NAP, map pin, hours, profiles, founder, rating): `config/site.ts`;
+  - title template, share image and verification codes: `config/seo.ts`;
+  - each page's title, description and keywords: `content/{en,ar}/index.ts`;
+  - `noindex` for pages without real content yet: `config/pages.ts`.
+- **Guard test:** `tests/unit/seo.test.ts` fails the build if:
+  - a title passes 60 characters (brand included);
+  - a description is outside 100–160 characters;
+  - an image has no alt text;
+  - the template brand's copy comes back.
+- **Icons and share image:** `pnpm assets:brand` rebuilds the favicon set, the manifest icons and the 1200×630 share image (`public/og/phantom-ppf-dubai.jpg`) from `public/brand/logo-phantom.png`.
+
+### Launch checklist (phantom-ppf.com)
+
+1. In Vercel > Domains, add `phantom-ppf.com` and `www.phantom-ppf.com`, with www redirecting to the bare domain. Set `NEXT_PUBLIC_SITE_URL=https://phantom-ppf.com` for Production only, then redeploy.
+2. Google Search Console:
+   - add the domain;
+   - choose the HTML tag method and paste the code into `config/seo.ts` > `verification.google`;
+   - deploy, verify, then submit `https://phantom-ppf.com/sitemap.xml`.
+3. Bing Webmaster Tools: import from Search Console, or paste the meta tag code into `verification.bing`. Bing also feeds ChatGPT search and Copilot.
+4. Google Business Profile:
+   - use exactly the name, address, phone and hours in `config/site.ts`;
+   - set the website to `https://phantom-ppf.com/en`;
+   - once the profile shows a review count, add it to `facts.rating.count`.
+5. Test a page with Google's Rich Results Test and the share preview with the Facebook Sharing Debugger.
+6. A month after launch, check Search Console > Pages for anything excluded and > Performance for the queries you rank for.
 
 ## Security
 

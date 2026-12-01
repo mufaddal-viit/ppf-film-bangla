@@ -55,6 +55,7 @@ export const ROUTES = {
   blogPost: (slug: string) => `/blog/${slug}`,
   privacyPolicy: '/privacy-policy',
   terms: '/terms',
+  warranty: '/warranty',
 } as const;
 
 // ---------------------------------------------------------------- site (config + translated labels)
@@ -95,11 +96,13 @@ export const getSite = cache(async (locale: string) => {
     schemaType: business.schemaType,
     priceRange: business.priceRange,
     foundingYear: business.foundingYear ?? null,
+    founder: business.founder ?? null,
     openingHours: siteConfig.hours,
     areaServedList: contact.areaServed,
     locales: siteConfig.locale.locales,
     logo: { ...business.logo, alt: business.name },
     tagline: content.common.tagline,
+    footerText: content.common.footerText,
     description: content.common.businessDescription,
     currency: siteConfig.locale.currency,
     timezone: siteConfig.locale.timezone,
@@ -111,11 +114,11 @@ export const getSite = cache(async (locale: string) => {
     },
     email: contact.email,
     address: contact.address,
-    addressLines: [contact.address.street, contact.address.area, `${contact.address.city}, ${contact.address.emirate}`],
+    addressLines: content.common.addressLines,
     geo: contact.geo,
     mapUrl: contact.mapUrl,
     mapEmbedUrl: contact.mapEmbedUrl ?? null,
-    areaServed: formatList(contact.areaServed, locale, region),
+    areaServed: content.common.areaServed,
     hours,
     hoursText,
     social: siteConfig.social.map((s) => ({ ...s, label: t(`social.${s.platform}`) })),
@@ -123,6 +126,7 @@ export const getSite = cache(async (locale: string) => {
     facts: {
       warrantyYearsMax: facts.warrantyYearsMax,
       jobsCompleted: facts.jobsCompleted,
+      yearsOfExperience: facts.yearsOfExperience ?? null,
       rating: facts.rating,
     },
   };
@@ -201,7 +205,7 @@ export const getContent = cache(async (locale: string) => {
     businessName: business.name,
     city: contact.address.city,
     area: contact.address.area,
-    areaServed: formatList(contact.areaServed, locale, region),
+    areaServed: content.common.areaServed,
     hours: openingHours(locale, messages).text,
     warrantyYearsMax: t('years', { value: facts.warrantyYearsMax }),
   };
@@ -259,6 +263,7 @@ export const getContent = cache(async (locale: string) => {
         : formatNumber(new Date().getFullYear() - business.foundingYear, locale, region),
     warrantyYearsMaxNumber: formatNumber(facts.warrantyYearsMax, locale, region),
     jobsCompleted: formatNumber(facts.jobsCompleted, locale, region),
+    yearsOfExperience: facts.yearsOfExperience ? formatNumber(facts.yearsOfExperience, locale, region) : null,
     ratingValue: facts.rating ? formatNumber(facts.rating.value, locale, region) : null,
     /** Starting price of the first (flagship) service in config/catalog.ts. */
     flagshipPriceFrom: services[0]?.priceFromLabel ?? null,
@@ -287,9 +292,12 @@ export const getContent = cache(async (locale: string) => {
     testimonials: content.testimonials.map((r) => ({ ...r, dateLabel: formatDate(r.date, locale, region) })),
     portfolio: content.portfolio.map((p) => ({ ...p, serviceName: serviceName.get(p.serviceSlug) ?? p.serviceSlug })),
     sections,
+    /** Stat values by fact name; an empty string means the fact is not set. */
     stats: {
       jobsCompleted: formatNumber(facts.jobsCompleted, locale, region),
       warrantyYearsMax: formatNumber(facts.warrantyYearsMax, locale, region),
+      yearsOfExperience: facts.yearsOfExperience ? formatNumber(facts.yearsOfExperience, locale, region) : '',
+      rating: facts.rating ? formatNumber(facts.rating.value, locale, region) : '',
     },
   };
 });

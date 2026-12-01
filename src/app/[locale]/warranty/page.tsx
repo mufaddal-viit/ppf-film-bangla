@@ -2,12 +2,21 @@ import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { WarrantySearchForm } from '@/components/warranty/search-form';
 import { siteConfig } from '@/lib/config';
+import { ROUTES } from '@/lib/content';
+import { buildMetadata } from '@/lib/seo/metadata';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return {
-    title: `Check warranty — ${siteConfig.business.name}`,
-    description: `Check a ${siteConfig.business.name} warranty card by its number: status, product, vehicle and coverage dates.`,
-  };
+/** The page is English only: the English URL is indexed, the other locales repeat it and are not. */
+export async function generateMetadata({ params }: PageProps<'/[locale]/warranty'>): Promise<Metadata> {
+  const { locale } = await params;
+  return buildMetadata({
+    locale,
+    path: ROUTES.warranty,
+    title: 'Check Your PPF Warranty Card',
+    description: `Check a ${siteConfig.business.name} warranty card by its number or QR code: status, film, vehicle and coverage dates for your paint protection in Dubai.`,
+    keywords: ['PPF warranty check', 'Phantom PPF warranty', 'warranty card Dubai'],
+    locales: ['en'],
+    noindex: locale !== 'en',
+  });
 }
 
 export default async function WarrantyPage({ params }: PageProps<'/[locale]/warranty'>) {

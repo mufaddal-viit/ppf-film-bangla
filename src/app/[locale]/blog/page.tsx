@@ -16,7 +16,13 @@ export const revalidate = 3600;
 export async function generateMetadata({ params }: PageProps<'/[locale]/blog'>): Promise<Metadata> {
   const { locale } = await params;
   const copy = await getPageCopy('blog', locale);
-  return buildMetadata({ locale, path: ROUTES.blog, title: copy.seo.title, description: copy.seo.description });
+  return buildMetadata({
+    locale,
+    path: ROUTES.blog,
+    title: copy.seo.title,
+    description: copy.seo.description,
+    keywords: copy.seo.keywords,
+  });
 }
 
 export default async function BlogIndexPage({ params }: PageProps<'/[locale]/blog'>) {

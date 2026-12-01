@@ -2,7 +2,7 @@ import type { FormsConfig } from '../src/lib/config/schema';
 
 /** Fields shown per lead form variant, in display order. Labels come from messages.json "form.fields". */
 export const forms = {
-  privacyPolicyVersion: '2026-10-01',
+  privacyPolicyVersion: '2026-12-01',
   variants: {
     quote: {
       fields: [

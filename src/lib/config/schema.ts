@@ -31,6 +31,8 @@ export const siteConfigSchema = z
       logo: imageRefSchema,
       priceRange: z.string().min(1),
       foundingYear: z.number().int().min(1900).optional(),
+      /** Named in Organization JSON-LD and llms.txt. */
+      founder: z.object({ name: z.string().min(1) }).optional(),
     }),
     locale: z.object({
       locales: z.array(z.string().min(2)).nonempty(),
@@ -45,7 +47,8 @@ export const siteConfigSchema = z
       whatsapp: e164,
       email: z.email(),
       address: z.object({
-        street: z.string().min(1),
+        /** Building and street. Optional while only the area is known. */
+        street: z.string().min(1).optional(),
         area: z.string().min(1),
         city: z.string().min(1),
         emirate: z.string().min(1),
@@ -68,9 +71,16 @@ export const siteConfigSchema = z
     facts: z.object({
       warrantyYearsMax: z.number().int().positive(),
       jobsCompleted: z.number().int().nonnegative(),
+      /** Shown as "N+ years". Use this when the founding year is not known. */
+      yearsOfExperience: z.number().int().positive().optional(),
       /** null hides the rating everywhere, including AggregateRating JSON-LD. Only fill with real data. */
       rating: z
-        .object({ value: z.number().min(1).max(5), count: z.number().int().positive(), source: z.string() })
+        .object({
+          value: z.number().min(1).max(5),
+          /** Number of reviews. Without it there is no AggregateRating JSON-LD (Google requires the count). */
+          count: z.number().int().positive().optional(),
+          source: z.string(),
+        })
         .nullable(),
     }),
   })
@@ -139,6 +149,7 @@ const SECTION_KEYS = [
   'reviews',
   'faq',
   'contactCta',
+  'story',
 ] as const;
 export const sectionKeySchema = z.enum(SECTION_KEYS);
 
@@ -152,7 +163,14 @@ const sectionEntrySchema = z.object({
 export const PAGE_KEYS = ['home', 'services', 'gallery', 'prices', 'about', 'contact'] as const;
 
 export const pagesConfigSchema = z
-  .record(z.enum(PAGE_KEYS), z.object({ sections: z.array(sectionEntrySchema) }))
+  .record(
+    z.enum(PAGE_KEYS),
+    z.object({
+      /** Keeps a page out of search results and the sitemap, e.g. while it has no real content yet. */
+      noindex: z.boolean().optional(),
+      sections: z.array(sectionEntrySchema),
+    }),
+  )
   // The hero renders the page's only <h1>; other pages get theirs from the page header.
   .refine(
     (pages) =>
@@ -233,6 +251,17 @@ export const seoConfigSchema = z.object({
   titleTemplate: z.string().includes('%s'),
   defaultOgImage: imageRefSchema,
   twitterHandle: z.string().startsWith('@').optional(),
+  /** Ownership codes from Google Search Console and Bing Webmaster Tools (HTML tag method). Public by design. */
+  verification: z.object({
+    google: z
+      .string()
+      .regex(/^[\w-]+$/)
+      .optional(),
+    bing: z
+      .string()
+      .regex(/^[\w-]+$/)
+      .optional(),
+  }),
   aiCrawlers: z.object({
     policy: z.enum(['allow', 'disallow']),
     userAgents: z.array(z.string().min(1)),

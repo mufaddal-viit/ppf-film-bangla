@@ -12,7 +12,13 @@ const PAGES = {
 
 export async function legalPageMetadata(doc: LegalDocument, locale: string): Promise<Metadata> {
   const copy = await getPageCopy(PAGES[doc].copy, locale);
-  return buildMetadata({ locale, path: PAGES[doc].path, title: copy.seo.title, description: copy.seo.description });
+  return buildMetadata({
+    locale,
+    path: PAGES[doc].path,
+    title: copy.seo.title,
+    description: copy.seo.description,
+    keywords: copy.seo.keywords,
+  });
 }
 
 export async function LegalPage({ doc, locale }: { doc: LegalDocument; locale: string }) {
