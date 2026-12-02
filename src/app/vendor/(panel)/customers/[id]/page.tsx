@@ -9,7 +9,7 @@ import { adminDates } from '@/lib/admin/format';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productLabel } from '@/lib/products';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
 
@@ -23,11 +23,7 @@ export default async function VendorCustomerPage({ params }: PageProps<'/vendor/
   if (!customer) notFound();
   const format = adminDates(siteConfig.locale.timezone);
 
-  const [installations, products] = await Promise.all([
-    installationRepository.listForCustomer(id, session.vendorId),
-    productRepository.list(),
-  ]);
-  const productMap = new Map(products.map((p) => [p.id, p.name]));
+  const installations = await installationRepository.listForCustomer(id, session.vendorId);
 
   return (
     <>
@@ -121,7 +117,7 @@ export default async function VendorCustomerPage({ params }: PageProps<'/vendor/
                         <td data-cell="title">
                           <strong>{inst.warrantyNumber}</strong>
                         </td>
-                        <td data-label="Product">{productMap.get(inst.productId) ?? '—'}</td>
+                        <td data-label="Product">{productLabel(inst)}</td>
                         <td data-label="Area">{inst.area}</td>
                         <td data-label="Installed">{format.date(inst.installedAt)}</td>
                       </tr>

@@ -1,7 +1,7 @@
 import type { LocaleContentInput } from '../../src/lib/content/schema';
 import { faqs } from './faqs';
 import { sections } from './sections';
-import { services } from './services';
+import { products } from './products';
 
 /**
  * Arabic translation of content/en/index.ts. The brand name, phone and email stay in Latin
@@ -12,7 +12,7 @@ export const content: LocaleContentInput = {
     tagline: 'حماية متكاملة للسيارة وتجميلها وصيانتها',
     footerText: 'خدمات احترافية لحماية السيارات وتجميلها وترميمها وصيانتها في الإمارات.',
     businessDescription:
-      'Phantom PPF استوديو لحماية السيارات والعناية بها في القوز، دبي، يقوده مؤسسه، ويقدّم أفلام حماية الطلاء (PPF) والطلاء السيراميكي وتظليل النوافذ وطلاء السيارات وتلميعها وتغيير الزيت، مع ضمان يصل إلى 10 سنوات.',
+      'Phantom PPF استوديو لحماية السيارات والعناية بها في القوز، دبي، يقوده مؤسسه، ويقدّم أفلام حماية الطلاء (PPF) والطلاء السيراميكي وتظليل النوافذ وطلاء السيارات وتلميعها وتغيير الزيت، مع ضمان يصل إلى 12 سنة.',
     whatsappMessage: 'مرحبًا Phantom PPF، أرغب في الحصول على عرض سعر لسيارتي.',
     addressLines: ['منطقة القوز الصناعية 2', 'دبي، الإمارات العربية المتحدة'],
     areaServed: 'دبي وجميع أنحاء الإمارات',
@@ -115,7 +115,7 @@ export const content: LocaleContentInput = {
       seo: { title: 'الصفحة غير موجودة', description: 'الصفحة التي تبحث عنها غير موجودة.' },
     },
   },
-  services,
+  services: products,
   packages: [],
   faqs,
   testimonials: [],

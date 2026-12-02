@@ -19,7 +19,7 @@ import { requireSession } from '@/lib/auth/session';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productLabel } from '@/lib/products';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
 import { isStorageConfigured } from '@/lib/storage/r2';
@@ -34,12 +34,10 @@ export default async function AdminCustomerPage({ params, searchParams }: PagePr
   if (!customer || isHiddenVendorRow({ vendorId: customer.vendorId?.toHexString() })) notFound();
   const format = adminDates(siteConfig.locale.timezone);
   const showShops = isVendorPortalEnabled();
-  const [installations, products, vendors] = await Promise.all([
+  const [installations, vendors] = await Promise.all([
     installationRepository.listForCustomer(id),
-    productRepository.list(),
     showShops ? vendorRepository.list() : [],
   ]);
-  const productMap = new Map(products.map((p) => [p.id, p.name]));
   const vendorMap = new Map(vendors.map((v) => [v.id, v.shopName]));
   // A shop's client (pro version) is the shop's to edit: the admin only views it.
   const shopName = customer.vendorId ? (vendorMap.get(customer.vendorId.toHexString()) ?? 'a vendor') : null;
@@ -223,7 +221,7 @@ export default async function AdminCustomerPage({ params, searchParams }: PagePr
                               )}
                             </td>
                           )}
-                          <td data-label="Product">{productMap.get(inst.productId) ?? '—'}</td>
+                          <td data-label="Product">{productLabel(inst)}</td>
                           <td data-label="Area">{inst.area}</td>
                           {showShops && (
                             <td data-label="Sold by">

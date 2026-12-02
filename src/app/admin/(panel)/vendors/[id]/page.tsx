@@ -19,7 +19,6 @@ import { requireSession } from '@/lib/auth/session';
 import { requireVendorPortal } from '@/lib/features';
 import { siteConfig } from '@/lib/config';
 import { portalUserRepository } from '@/lib/db/repositories/portal-user.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
@@ -30,11 +29,10 @@ export default async function AdminVendorPage({ params, searchParams }: PageProp
   requireVendorPortal();
   await requireSession('owner');
   const { id } = await params;
-  const [vendor, logins, rolls, products, query] = await Promise.all([
+  const [vendor, logins, rolls, query] = await Promise.all([
     vendorRepository.findById(id),
     portalUserRepository.listForVendor(id),
     rollRepository.listForVendor(id),
-    productRepository.list(),
     searchParams,
   ]);
   if (!vendor) notFound();
@@ -155,7 +153,7 @@ export default async function AdminVendorPage({ params, searchParams }: PageProp
               {totals.rolls} {totals.rolls === 1 ? 'roll' : 'rolls'}, {metres(totals.leftM)} of{' '}
               {metres(totals.allocatedM)} left.
             </p>
-            <RollTable rolls={toRollRows(rolls, { products, date: format.date })} removeAction={removeRoll} />
+            <RollTable rolls={toRollRows(rolls, { date: format.date })} removeAction={removeRoll} />
           </>
         )}
       </Panel>

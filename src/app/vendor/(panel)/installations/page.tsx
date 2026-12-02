@@ -6,7 +6,7 @@ import { adminDates, metres } from '@/lib/admin/format';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productLabel } from '@/lib/products';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
 
@@ -14,10 +14,7 @@ export const metadata: Metadata = { title: 'Installations' };
 
 export default async function VendorInstallationsPage() {
   const { vendorId } = await requireVendorSession();
-  const [installations, products] = await Promise.all([
-    installationRepository.listForVendor(vendorId),
-    productRepository.list(),
-  ]);
+  const installations = await installationRepository.listForVendor(vendorId);
   const format = adminDates(siteConfig.locale.timezone);
 
   // One query for every customer name, limited to this shop's customers.
@@ -26,7 +23,6 @@ export default async function VendorInstallationsPage() {
     vendorId,
   );
   const customerMap = new Map(customers.map((c) => [c.id, c.name]));
-  const productMap = new Map(products.map((p) => [p.id, p.name]));
 
   const active = installations.filter((i) => !i.voidedAt).length;
 
@@ -74,7 +70,7 @@ export default async function VendorInstallationsPage() {
                       <strong>{inst.warrantyNumber}</strong>
                     </td>
                     <td data-label="Customer">{customerMap.get(inst.customerId) ?? '—'}</td>
-                    <td data-label="Product">{productMap.get(inst.productId) ?? '—'}</td>
+                    <td data-label="Product">{productLabel(inst)}</td>
                     <td data-label="Area">{inst.area}</td>
                     <td data-label="Film used">{metres(inst.metresUsed)}</td>
                     <td data-label="Installed">{format.date(inst.installedAt)}</td>

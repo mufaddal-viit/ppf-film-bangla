@@ -23,16 +23,7 @@
     "company": "Company",
     "privacy": "Privacy policy",
     "terms": "Terms and conditions",
-    "account": "My account",
-    "clearPpf": "Clear PPF",
-    "windowFilm": "Window film",
-    "apex": "Apex",
-    "sapphire": "Sapphire",
-    "opal": "Opal",
-    "stealth": "Stealth - Clear Satin",
-    "frozen": "Frozen - Clear Matte",
-    "solaris": "Solaris",
-    "luminox": "Luminox"
+    "account": "My account"
   },
   "locale": {
     "switchLabel": "Language",

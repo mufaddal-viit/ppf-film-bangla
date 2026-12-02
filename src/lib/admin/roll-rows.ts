@@ -1,4 +1,5 @@
 import type { RollRow } from '@/components/admin/roll-table';
+import { findProduct } from '@/lib/products';
 import { ADMIN_ROUTES } from './constants';
 import { rollRemaining } from './format';
 
@@ -11,22 +12,20 @@ type RollLike = Omit<RollRow, 'product' | 'vendor' | 'allocatedOn'> & {
 type Named = { id: string };
 
 /**
- * Rolls joined to their product and shop names for RollTable. Pass `vendors` only in the admin
+ * Rolls joined to their product (config/products.ts) and shop names for RollTable. Pass `vendors` only in the admin
  * panel: the vendor column links to the admin vendor page.
  */
 export function toRollRows(
   rolls: RollLike[],
   names: {
-    products: Array<Named & { name: string }>;
     vendors?: Array<Named & { shopName: string }>;
     date: (value: Date) => string;
   },
 ): RollRow[] {
-  const products = new Map(names.products.map((product) => [product.id, product.name]));
   const vendors = names.vendors && new Map(names.vendors.map((vendor) => [vendor.id, vendor.shopName]));
   return rolls.map(({ productId, vendorId, createdAt, ...roll }) => ({
     ...roll,
-    product: products.get(productId) ?? 'Removed product',
+    product: findProduct(productId)?.name ?? 'Removed product',
     ...(vendors && {
       vendor: { name: vendors.get(vendorId) ?? 'Removed vendor', href: `${ADMIN_ROUTES.vendors}/${vendorId}` },
     }),

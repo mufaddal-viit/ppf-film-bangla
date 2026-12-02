@@ -28,7 +28,7 @@ async function loadModules() {
     import('@/lib/db/repositories/installation.repository'),
     import('@/lib/db/repositories/roll.repository'),
     import('@/lib/db/repositories/vendor.repository'),
-    import('@/lib/db/repositories/product.repository'),
+    import('@/lib/products'),
     import('@/lib/db/client'),
     Promise.all([import('@/lib/vendor/customers'), import('@/lib/vendor/installations')]),
   ]);
@@ -38,7 +38,7 @@ async function loadModules() {
     installations: installations.installationRepository,
     rolls: rolls.rollRepository,
     vendors: vendors.vendorRepository,
-    products: products.productRepository,
+    productId: products.productsOnSale()[0]!.id,
     closeDb: client.closeDb,
     getDb: client.getDb,
     addVehicle: actions[0].addVendorCustomerVehicle,
@@ -123,13 +123,7 @@ const vehicleCount = async (customerId: string) => (await repos.customers.findBy
 
 beforeEach(async () => {
   await (await repos.getDb()).dropDatabase();
-  ({ id: productId } = await repos.products.create({
-    name: 'Fossil',
-    finish: 'Gloss',
-    warrantyYears: 10,
-    description: '',
-    active: true,
-  }));
+  productId = repos.productId;
   shopA = await createShop('Shop A', 'LOT-A', '+971501111111');
   shopB = await createShop('Shop B', 'LOT-B', '+971502222222');
 });

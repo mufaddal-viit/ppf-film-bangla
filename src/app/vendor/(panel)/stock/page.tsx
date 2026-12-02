@@ -4,7 +4,6 @@ import { EmptyState, PageHead } from '@/components/admin/ui';
 import { adminDates, metres } from '@/lib/admin/format';
 import { stockTotals, toRollRows } from '@/lib/admin/roll-rows';
 import { siteConfig } from '@/lib/config';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { requireVendorSession } from '@/lib/vendor/session';
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = { title: 'Stock' };
 export default async function VendorStockPage() {
   const { vendorId } = await requireVendorSession();
   // Filtered by the shop in the session, so one vendor can never read another's stock.
-  const [rolls, products] = await Promise.all([rollRepository.listForVendor(vendorId), productRepository.list()]);
+  const rolls = await rollRepository.listForVendor(vendorId);
   const format = adminDates(siteConfig.locale.timezone);
   const totals = stockTotals(rolls);
 
@@ -32,7 +31,7 @@ export default async function VendorStockPage() {
           No film has been allocated to your shop yet. Ask {siteConfig.business.name} to allocate the rolls you hold.
         </EmptyState>
       ) : (
-        <RollTable rolls={toRollRows(rolls, { products, date: format.date })} />
+        <RollTable rolls={toRollRows(rolls, { date: format.date })} />
       )}
     </>
   );

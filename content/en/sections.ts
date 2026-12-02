@@ -52,7 +52,7 @@ export const sections: LocaleContentInput['sections'] = {
   'home-services': {
     key: 'servicesGrid',
     heading: 'Our services',
-    intro: 'Protection for your paint and glass, fitted by the Phantom team in Dubai.',
+    intro: 'Self-healing paint protection films, fitted by the Phantom team in Dubai.',
     serviceSlugs: [],
   },
   'home-why': {
@@ -108,6 +108,142 @@ export const sections: LocaleContentInput['sections'] = {
       height: 980,
     },
     imageSide: 'end',
+  },
+  'home-showcase': {
+    key: 'showcase',
+    heading: 'Engineered to preserve',
+    slides: [
+      {
+        image: {
+          src: '/images/showcase/1.jpg',
+          alt: 'Black and red Chevrolet Corvette seen from above',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Protected, today and for years to come',
+        body: 'Time changes everything — except what is protected.',
+      },
+      {
+        image: {
+          src: '/images/showcase/2.jpg',
+          alt: 'Water beading on glossy black bodywork beside a headlight',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Apex 8.5 mil Gloss',
+        body: 'Our thickest self-healing film: maximum protection with a deep, high-gloss finish.',
+      },
+      {
+        image: {
+          src: '/images/showcase/3.jpg',
+          alt: 'Black saloon with dark tinted side windows',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Opal 7.5 mil Gloss',
+        body: 'Self-healing gloss protection for everyday driving, at great value.',
+      },
+      {
+        image: {
+          src: '/images/showcase/4.jpg',
+          alt: 'Rain on the windscreen and bonnet of a classic car',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Opal 7.5 mil Matte',
+        body: 'A smooth satin-matte look that protects gloss and factory matte paint alike.',
+      },
+    ],
+  },
+  'home-trust': {
+    key: 'trustStrip',
+    heading: 'Built to withstand real-world abuse',
+    intro:
+      'Every drive introduces wear — from impact, debris, contaminants, and constant environmental exposure. Phantom PPF acts as a high-strength defensive layer that absorbs surface stress before it reaches your paint.',
+    stats: [
+      { label: 'Year maximum warranty', value: { fact: 'warrantyYearsMax' } },
+      { label: 'Years of experience', value: { fact: 'yearsOfExperience' }, suffix: '+' },
+      { label: 'Cars protected', value: { fact: 'jobsCompleted' }, suffix: '+' },
+      { label: 'Google rating', value: { fact: 'rating' } },
+    ],
+  },
+  'home-features': {
+    key: 'climate',
+    heading: 'Phantom paint protection film',
+    intro:
+      'With a balance of toughness and refinement, Phantom paint protection film preserves what makes your vehicle unique — today and for years to come.',
+    points: [
+      {
+        icon: 'sparkles',
+        title: 'Outstanding clarity',
+        body: 'High transparency that preserves the original paint finish without distortion, enhancing gloss and maintaining the vehicle’s factory appearance.',
+      },
+      {
+        icon: 'spray-can',
+        title: 'Stain resistance',
+        body: 'Protects against water spots, bug splatter, road grime, and light chemical stains for easier maintenance.',
+      },
+      {
+        icon: 'shield-check',
+        title: 'Self-healing surface',
+        body: 'Minor scratches and swirl marks disappear with exposure to heat, keeping the surface smooth and clean.',
+      },
+      {
+        icon: 'badge-check',
+        title: 'Reliable adhesion',
+        body: 'Designed for consistent bonding with painted surfaces, ensuring stable performance and clean removal when required.',
+      },
+    ],
+  },
+  'home-technology': {
+    key: 'climate',
+    heading: 'Advanced technology',
+    intro:
+      'This is protection that works quietly in the background, supporting long-term finish preservation without constant upkeep.',
+    points: [
+      {
+        icon: 'wind',
+        title: 'Hydrophobic coating',
+        body: 'A hydrophobic top layer repels water, dirt, and contaminants by increasing surface contact angle, resulting in easier cleaning and reduced water spotting.',
+      },
+      {
+        icon: 'shield-check',
+        title: 'Adhesive technology',
+        body: 'Engineered acrylic adhesive ensures uniform bonding without residue, reducing installation errors and edge lifting.',
+      },
+      {
+        icon: 'sun',
+        title: 'Anti-yellowing',
+        body: 'UV stabilizers and anti-oxidation additives prevent discoloration, maintaining clarity throughout the product’s lifespan.',
+      },
+    ],
+  },
+  'home-promise': {
+    key: 'facility',
+    heading: 'Our promise',
+    intro:
+      'At Phantom, we are committed to delivering paint protection that preserves value, enhances appearance, and exceeds expectations. Every car we protect reflects our dedication to quality, precision, and the enduring protection of what matters most.',
+    photos: [
+      {
+        src: '/images/facility/1.jpg',
+        alt: 'Black and red Chevrolet Corvette seen from above',
+        width: 1600,
+        height: 1067,
+      },
+      {
+        src: '/images/facility/2.jpg',
+        alt: 'Red hypercar under the words Engineered to preserve',
+        width: 1200,
+        height: 800,
+      },
+      {
+        src: '/images/facility/3.jpg',
+        alt: 'SUV with paint protection film panel outlines traced over the bodywork',
+        width: 1200,
+        height: 800,
+      },
+    ],
+    stats: [],
   },
   'home-contact': {
     key: 'contactCta',

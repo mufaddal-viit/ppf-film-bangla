@@ -1,7 +1,7 @@
 import type { LocaleContentInput } from '../../src/lib/content/schema';
 import { faqs } from './faqs';
 import { sections } from './sections';
-import { services } from './services';
+import { products } from './products';
 
 /**
  * Site-wide copy and the search snippet of every page. A page title is shown as
@@ -12,7 +12,7 @@ export const content: LocaleContentInput = {
     tagline: 'Complete Car Protection, Styling & Maintenance',
     footerText: 'Professional vehicle protection, styling, restoration and maintenance services in the UAE.',
     businessDescription:
-      'Phantom PPF is a founder-led car protection and care studio in Al Quoz, Dubai, offering paint protection film (PPF), ceramic coating, window tinting, car painting, detailing and oil change, with warranties of up to 10 years.',
+      'Phantom PPF is a founder-led car protection and care studio in Al Quoz, Dubai, offering paint protection film (PPF), ceramic coating, window tinting, car painting, detailing and oil change, with warranties of up to 12 years.',
     whatsappMessage: 'Hello Phantom PPF, I would like a quote for my car.',
     addressLines: ['Al Quoz Industrial Area 2', 'Dubai, United Arab Emirates'],
     areaServed: 'Dubai and all of the UAE',
@@ -115,7 +115,7 @@ export const content: LocaleContentInput = {
       seo: { title: 'Page not found', description: 'The page you are looking for does not exist.' },
     },
   },
-  services,
+  services: products,
   packages: [],
   faqs,
   testimonials: [],

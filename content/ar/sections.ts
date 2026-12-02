@@ -17,7 +17,7 @@ export const sections: LocaleContentInput['sections'] = {
       { icon: 'clock', value: '+{yearsOfExperience}', label: 'سنوات من الخبرة' },
       { icon: 'badge-check', value: '+{jobsCompleted}', label: 'عميل راضٍ' },
       { icon: 'star', value: '{ratingValue}', label: 'تقييم Google' },
-      { icon: 'shield-check', value: '{warrantyYearsMaxNumber} سنوات', label: 'ضمان يصل إلى' },
+      { icon: 'shield-check', value: '{warrantyYearsMaxNumber} سنة', label: 'ضمان يصل إلى' },
     ],
     primaryCta: { action: 'whatsapp', label: 'اطلب عرض سعر مجاني' },
     secondaryCta: { action: 'route', label: 'خدماتنا', href: '/services' },
@@ -108,6 +108,135 @@ export const sections: LocaleContentInput['sections'] = {
       height: 980,
     },
     imageSide: 'end',
+  },
+  'home-showcase': {
+    key: 'showcase',
+    heading: 'مصمم ليحفظ',
+    slides: [
+      {
+        image: {
+          src: '/images/showcase/1.jpg',
+          alt: 'شيفروليه كورفيت سوداء وحمراء من الأعلى',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'محمية اليوم ولسنوات قادمة',
+        body: 'الزمن يغيّر كل شيء، إلا ما هو محمي.',
+      },
+      {
+        image: {
+          src: '/images/showcase/2.jpg',
+          alt: 'قطرات ماء على هيكل أسود لامع بجانب المصباح الأمامي',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Apex لامع 8.5 ميل',
+        body: 'أسمك أفلامنا ذاتية الإصلاح: أقصى حماية مع لمعان عميق.',
+      },
+      {
+        image: {
+          src: '/images/showcase/3.jpg',
+          alt: 'سيارة سيدان سوداء بنوافذ جانبية مظللة داكنة',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Opal لامع 7.5 ميل',
+        body: 'حماية لامعة ذاتية الإصلاح للقيادة اليومية بقيمة ممتازة.',
+      },
+      {
+        image: {
+          src: '/images/showcase/4.jpg',
+          alt: 'مطر على الزجاج الأمامي وغطاء محرك سيارة كلاسيكية',
+          width: 1920,
+          height: 1080,
+        },
+        title: 'Phantom Opal مطفي 7.5 ميل',
+        body: 'مظهر مطفي ناعم يحمي الطلاء اللامع والطلاء المطفي الأصلي على حد سواء.',
+      },
+    ],
+  },
+  'home-trust': {
+    key: 'trustStrip',
+    heading: 'مصمم لتحمّل قسوة الواقع',
+    intro:
+      'كل رحلة تترك أثرها: صدمات وحصى وملوثات وتعرّض مستمر لعوامل البيئة. يعمل Phantom PPF كطبقة دفاعية عالية القوة تمتص إجهاد السطح قبل أن يصل إلى طلائك.',
+    stats: [
+      { label: 'سنة ضمان كحد أقصى', value: { fact: 'warrantyYearsMax' } },
+      { label: 'سنوات من الخبرة', value: { fact: 'yearsOfExperience' }, suffix: '+' },
+      { label: 'سيارة محمية', value: { fact: 'jobsCompleted' }, suffix: '+' },
+      { label: 'تقييم Google', value: { fact: 'rating' } },
+    ],
+  },
+  'home-features': {
+    key: 'climate',
+    heading: 'فيلم Phantom لحماية الطلاء',
+    intro: 'بتوازن بين الصلابة والرقي، يحافظ فيلم Phantom لحماية الطلاء على ما يميّز سيارتك، اليوم ولسنوات قادمة.',
+    points: [
+      {
+        icon: 'sparkles',
+        title: 'وضوح فائق',
+        body: 'شفافية عالية تحافظ على لمسة الطلاء الأصلية دون تشويه، وتعزز اللمعان وتحافظ على مظهر المصنع.',
+      },
+      {
+        icon: 'spray-can',
+        title: 'مقاومة البقع',
+        body: 'يحمي من بقع الماء وبقايا الحشرات وأوساخ الطريق والبقع الكيميائية الخفيفة لصيانة أسهل.',
+      },
+      {
+        icon: 'shield-check',
+        title: 'سطح ذاتي الإصلاح',
+        body: 'تختفي الخدوش البسيطة وآثار التلميع عند التعرض للحرارة، فيبقى السطح ناعماً ونظيفاً.',
+      },
+      {
+        icon: 'badge-check',
+        title: 'التصاق موثوق',
+        body: 'مصمم لالتصاق ثابت بالأسطح المطلية، بما يضمن أداءً مستقراً وإزالة نظيفة عند الحاجة.',
+      },
+    ],
+  },
+  'home-technology': {
+    key: 'climate',
+    heading: 'تقنية متقدمة',
+    intro: 'حماية تعمل بهدوء في الخلفية وتدعم الحفاظ على اللمسة النهائية على المدى الطويل دون عناية مستمرة.',
+    points: [
+      {
+        icon: 'wind',
+        title: 'طبقة طاردة للماء',
+        body: 'طبقة علوية طاردة للماء تصدّ الماء والأوساخ والملوثات بزيادة زاوية تماس السطح، فيسهل التنظيف وتقل بقع الماء.',
+      },
+      {
+        icon: 'shield-check',
+        title: 'تقنية اللاصق',
+        body: 'لاصق أكريليك هندسي يضمن التصاقاً متجانساً دون أثر، ويقلل أخطاء التركيب وارتفاع الحواف.',
+      },
+      {
+        icon: 'sun',
+        title: 'مقاومة الاصفرار',
+        body: 'مثبتات الأشعة فوق البنفسجية ومضادات الأكسدة تمنع تغيّر اللون وتحافظ على الوضوح طوال عمر المنتج.',
+      },
+    ],
+  },
+  'home-promise': {
+    key: 'facility',
+    heading: 'وعدنا',
+    intro:
+      'في Phantom نلتزم بتقديم حماية للطلاء تحفظ القيمة وتعزز المظهر وتتجاوز التوقعات. كل سيارة نحميها تعكس تفانينا في الجودة والدقة والحماية الدائمة لما هو أهم.',
+    photos: [
+      { src: '/images/facility/1.jpg', alt: 'شيفروليه كورفيت سوداء وحمراء من الأعلى', width: 1600, height: 1067 },
+      {
+        src: '/images/facility/2.jpg',
+        alt: 'سيارة خارقة حمراء تحت عبارة Engineered to preserve',
+        width: 1200,
+        height: 800,
+      },
+      {
+        src: '/images/facility/3.jpg',
+        alt: 'سيارة SUV مرسوم على هيكلها خطوط ألواح فيلم حماية الطلاء',
+        width: 1200,
+        height: 800,
+      },
+    ],
+    stats: [],
   },
   'home-contact': {
     key: 'contactCta',

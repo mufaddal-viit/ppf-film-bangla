@@ -77,7 +77,7 @@ function cardData(overrides: Partial<WarrantyCardData> = {}): WarrantyCardData {
       phone: '+971500000000',
       address: 'Al Quoz, Dubai',
     },
-    product: { name: 'Fossil PPF', finish: 'Gloss' },
+    product: { name: 'Phantom Clear PPF', finish: 'Gloss' },
     lotNumber: 'LOT-1',
     hiddenTag: 'HT-77',
     coverage: 'Full front',
@@ -160,13 +160,15 @@ describe('pdf text', () => {
 
 describe('forms that feed the warranty card', () => {
   it('reject non-English names on products, vendors and installations', async () => {
-    const { productFormSchema } = await import('@/lib/admin/products');
+    const { productSchema } = await import('@/lib/config/schema');
+    const { productsConfig } = await import('@/lib/config');
     const { vendorFormSchema } = await import('@/lib/admin/vendors');
     const { installationFormSchema } = await import('@/lib/vendor/installations');
 
-    const product = { name: 'Fossil', finish: 'Gloss', warrantyYears: '10', description: '' };
-    expect(productFormSchema.safeParse(product).success).toBe(true);
-    expect(productFormSchema.safeParse({ ...product, name: 'فوسيل' }).success).toBe(false);
+    const product = productsConfig[0];
+    expect(productSchema.safeParse(product).success).toBe(true);
+    expect(productSchema.safeParse({ ...product, name: 'فيلم' }).success).toBe(false);
+    expect(productSchema.safeParse({ ...product, finish: 'لامع' }).success).toBe(false);
 
     const vendor = {
       shopName: 'Shop A',

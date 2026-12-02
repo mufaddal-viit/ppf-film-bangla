@@ -14,7 +14,7 @@ import { requireSession } from '@/lib/auth/session';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productLabel, products } from '@/lib/products';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { isVendorPortalEnabled } from '@/lib/features';
 import { businessToday } from '@/lib/warranty/rules';
@@ -42,12 +42,10 @@ export default async function AdminInstallationsPage({ searchParams }: PageProps
   const today = businessToday();
 
   // Related names, one query each.
-  const [products, vendors, customers] = await Promise.all([
-    productRepository.list(),
+  const [vendors, customers] = await Promise.all([
     showShops ? vendorRepository.list() : [],
     customerRepository.findMany(installations.map((i) => i.customerId)),
   ]);
-  const productMap = new Map(products.map((p) => [p.id, p.name]));
   const vendorMap = new Map(vendors.map((v) => [v.id, v.shopName]));
   const customerMap = new Map(customers.map((c) => [c.id, c.name]));
 
@@ -82,7 +80,7 @@ export default async function AdminInstallationsPage({ searchParams }: PageProps
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.active ? '' : ' (retired)'}
+                {p.onSale ? '' : p.comingSoon ? ' (coming soon)' : ' (retired)'}
               </option>
             ))}
           </select>
@@ -169,7 +167,7 @@ export default async function AdminInstallationsPage({ searchParams }: PageProps
                           '—'
                         )}
                       </td>
-                      <td data-label="Product">{productMap.get(inst.productId) ?? '—'}</td>
+                      <td data-label="Product">{productLabel(inst)}</td>
                       {showShops && (
                         <td data-label="Vendor">
                           {inst.vendorId ? (vendorMap.get(inst.vendorId) ?? '—') : 'Your business'}

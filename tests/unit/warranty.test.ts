@@ -1,24 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import { generateTempPassword, hashPassword, verifyPassword } from '@/lib/auth/password';
 
-// products.ts and vendors.ts wire real infrastructure at import; only their pure helpers are under test here.
+// vendors.ts and stock.ts wire real infrastructure at import; only their pure helpers are under test here.
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }));
 vi.mock('@/lib/auth/session', () => ({ requireSession: vi.fn() }));
 vi.mock('@/lib/security/request', () => ({ getRequestMeta: vi.fn(), isAllowedOrigin: vi.fn() }));
 vi.mock('@/lib/db/repositories/audit.repository', () => ({ auditRepository: {} }));
-vi.mock('@/lib/db/repositories/product.repository', () => ({ productRepository: {} }));
 vi.mock('@/lib/db/repositories/vendor.repository', () => ({ vendorRepository: {} }));
 vi.mock('@/lib/db/repositories/roll.repository', () => ({ rollRepository: {} }));
 vi.mock('@/lib/db/repositories/portal-user.repository', () => ({ portalUserRepository: {} }));
 vi.mock('@/lib/db/repositories/session.repository', () => ({ sessionRepository: {} }));
 vi.mock('@/lib/db/repositories/user.repository', () => ({ isDuplicateKeyError: vi.fn() }));
 
-const { productFormSchema } = await import('@/lib/admin/products');
 const { parseInstallers, vendorFormSchema } = await import('@/lib/admin/vendors');
 const { rollFormSchema } = await import('@/lib/admin/stock');
 const { rollRemaining, rollSize } = await import('@/lib/admin/format');
 const { stockTotals, toRollRows } = await import('@/lib/admin/roll-rows');
+const { products } = await import('@/lib/products');
+const firstProduct = products[0]!;
 
 describe('temporary passwords', () => {
   it('are long, grouped for reading aloud and free of look-alike characters', () => {
@@ -32,26 +32,6 @@ describe('temporary passwords', () => {
     expect(passwords.size).toBe(50);
     const [first] = passwords;
     expect(await verifyPassword(first!, await hashPassword(first!))).toBe(true);
-  });
-});
-
-describe('product form', () => {
-  const base = { name: ' Apex Clear ', finish: 'Gloss', warrantyYears: '10', description: '' };
-
-  it('trims text and reads the warranty as whole years', () => {
-    expect(productFormSchema.parse(base)).toEqual({
-      name: 'Apex Clear',
-      finish: 'Gloss',
-      warrantyYears: 10,
-      description: '',
-    });
-  });
-
-  it('rejects a missing name and a warranty that is zero, fractional or too long', () => {
-    expect(productFormSchema.safeParse({ ...base, name: ' ' }).success).toBe(false);
-    for (const warrantyYears of ['0', '2.5', '26', 'ten', '']) {
-      expect(productFormSchema.safeParse({ ...base, warrantyYears }).success).toBe(false);
-    }
   });
 });
 
@@ -123,7 +103,7 @@ describe('roll form', () => {
 
 describe('stock figures', () => {
   const rolls = [
-    { id: '1', vendorId: 'v1', productId: 'p1', lotNumber: 'A1', widthCm: 152, lengthM: 15, usedM: 0.1 },
+    { id: '1', vendorId: 'v1', productId: firstProduct.id, lotNumber: 'A1', widthCm: 152, lengthM: 15, usedM: 0.1 },
     { id: '2', vendorId: 'v1', productId: 'p9', lotNumber: 'A2', widthCm: 61.5, lengthM: 7.5, usedM: 7.5 },
   ].map((roll) => ({ ...roll, createdAt: new Date('2026-10-01T10:00:00Z') }));
 
@@ -140,13 +120,12 @@ describe('stock figures', () => {
   });
 
   it('names the product and links the shop only when vendors are given', () => {
-    const products = [{ id: 'p1', name: 'Apex Clear' }];
     const date = () => '1 Oct 2026';
-    const forVendor = toRollRows(rolls, { products, date });
-    expect(forVendor.map((row) => row.product)).toEqual(['Apex Clear', 'Removed product']);
+    const forVendor = toRollRows(rolls, { date });
+    expect(forVendor.map((row) => row.product)).toEqual([firstProduct.name, 'Removed product']);
     expect(forVendor[0]).not.toHaveProperty('vendor');
     expect(forVendor[0]).not.toHaveProperty('vendorId');
-    const forAdmin = toRollRows(rolls, { products, vendors: [{ id: 'v1', shopName: 'Desert Shield' }], date });
+    const forAdmin = toRollRows(rolls, { vendors: [{ id: 'v1', shopName: 'Desert Shield' }], date });
     expect(forAdmin[0]!.vendor).toEqual({ name: 'Desert Shield', href: '/admin/vendors/v1' });
   });
 });

@@ -9,7 +9,7 @@ import { VehicleFields } from '@/components/admin/vehicle-fields';
 import { ADMIN_ROUTES } from '@/lib/admin/constants';
 import { productOptions } from '@/lib/admin/format';
 import { requireSession } from '@/lib/auth/session';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productsOnSale } from '@/lib/products';
 import { isStorageConfigured } from '@/lib/storage/r2';
 import { PHOTO_ACCEPT } from '@/lib/storage/vehicle-photo';
 import { INSTALLED_AT_MAX_AGE_DAYS, installedAtBounds, NOTES_MAX_LENGTH } from '@/lib/warranty/rules';
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: 'Customer + sale' };
  */
 export default async function AdminCustomerSalePage() {
   await requireSession();
-  const onSale = (await productRepository.list()).filter((p) => p.active);
+  const onSale = productsOnSale();
 
   return (
     <>
@@ -34,9 +34,7 @@ export default async function AdminCustomerSalePage() {
         intro="A new customer, their car and the sale in one go. Saving issues the warranty card."
       />
       {onSale.length === 0 ? (
-        <EmptyState>
-          No product is on sale. <Link href={ADMIN_ROUTES.products}>Add or reactivate a product</Link> first.
-        </EmptyState>
+        <EmptyState>No product is on sale. Set a product on sale in config/products.ts first.</EmptyState>
       ) : (
         <Panel className="c-admin-narrow">
           <AdminForm

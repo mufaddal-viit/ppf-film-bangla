@@ -10,13 +10,13 @@ export const BLOG_COVERS = [
   { src: '/images/facility/1.jpg', label: 'Workshop 1' },
   { src: '/images/facility/2.jpg', label: 'Workshop 2' },
   { src: '/images/facility/3.jpg', label: 'Workshop 3' },
-  { src: '/images/services/apex.jpg', label: 'Apex film' },
-  { src: '/images/services/sapphire.jpg', label: 'Sapphire film' },
-  { src: '/images/services/opal.jpg', label: 'Opal film' },
-  { src: '/images/services/stealth.jpg', label: 'Stealth film' },
-  { src: '/images/services/frozen.jpg', label: 'Frozen film' },
-  { src: '/images/services/solaris.jpg', label: 'Solaris window film' },
-  { src: '/images/services/luminox.jpg', label: 'Luminox window film' },
+  { src: '/images/services/apex.jpg', label: 'Clear PPF 1' },
+  { src: '/images/services/sapphire.jpg', label: 'Clear PPF 2' },
+  { src: '/images/services/opal.jpg', label: 'Clear PPF 3' },
+  { src: '/images/services/stealth.jpg', label: 'Satin PPF' },
+  { src: '/images/services/frozen.jpg', label: 'Matte PPF' },
+  { src: '/images/services/solaris.jpg', label: 'Window film 1' },
+  { src: '/images/services/luminox.jpg', label: 'Window film 2' },
 ] as const;
 
 export const BLOG_COVER_PATHS: readonly string[] = BLOG_COVERS.map((cover) => cover.src);

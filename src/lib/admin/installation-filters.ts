@@ -2,6 +2,7 @@
  * Filters of the admin installations list, read from the URL. Anything malformed is dropped
  * rather than failing the page, so a hand-edited link shows a wider list instead of an error.
  */
+import { findProduct } from '@/lib/products';
 
 export const INSTALLATION_STATUSES = ['active', 'expiring', 'expired', 'voided'] as const;
 export type InstallationStatus = (typeof INSTALLATION_STATUSES)[number];
@@ -52,7 +53,7 @@ export function parseInstallationFilters(
   if (from && to && from > to) [from, to] = [to, from];
   return {
     ...(q && { q }),
-    ...(OBJECT_ID.test(productId) && { productId }),
+    ...(findProduct(productId) && { productId }),
     ...(INSTALLATION_STATUSES.includes(status) && { status }),
     ...(from && { from }),
     ...(to && { to }),

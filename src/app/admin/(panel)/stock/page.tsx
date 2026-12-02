@@ -10,7 +10,7 @@ import { stockTotals, toRollRows } from '@/lib/admin/roll-rows';
 import { requireSession } from '@/lib/auth/session';
 import { requireVendorPortal } from '@/lib/features';
 import { siteConfig } from '@/lib/config';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productsOnSale } from '@/lib/products';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 
@@ -19,16 +19,11 @@ export const metadata: Metadata = { title: 'Stock' };
 export default async function AdminStockPage({ searchParams }: PageProps<'/admin/stock'>) {
   requireVendorPortal();
   await requireSession('owner');
-  const [rolls, products, vendors, query] = await Promise.all([
-    rollRepository.list(),
-    productRepository.list(),
-    vendorRepository.list(),
-    searchParams,
-  ]);
+  const [rolls, vendors, query] = await Promise.all([rollRepository.list(), vendorRepository.list(), searchParams]);
   const format = adminDates(siteConfig.locale.timezone);
   const totals = stockTotals(rolls);
   const activeVendors = vendors.filter((vendor) => vendor.active);
-  const activeProducts = products.filter((product) => product.active);
+  const activeProducts = productsOnSale();
   const preselected = activeVendors.find((vendor) => vendor.id === query.vendor)?.id;
 
   return (
@@ -64,7 +59,7 @@ export default async function AdminStockPage({ searchParams }: PageProps<'/admin
         {rolls.length === 0 ? (
           <EmptyState>No stock allocated yet. Allocate the first roll above.</EmptyState>
         ) : (
-          <RollTable rolls={toRollRows(rolls, { products, vendors, date: format.date })} removeAction={removeRoll} />
+          <RollTable rolls={toRollRows(rolls, { vendors, date: format.date })} removeAction={removeRoll} />
         )}
       </div>
     </>

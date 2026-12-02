@@ -9,23 +9,8 @@ export const navigation = {
     { labelKey: 'contact', href: { route: '/contact' } },
   ],
   footer: [
-    {
-      titleKey: 'clearPpf',
-      links: [
-        { labelKey: 'apex', href: { service: 'apex' } },
-        { labelKey: 'sapphire', href: { service: 'sapphire' } },
-        { labelKey: 'opal', href: { service: 'opal' } },
-        { labelKey: 'stealth', href: { service: 'stealth' } },
-        { labelKey: 'frozen', href: { service: 'frozen' } },
-      ],
-    },
-    {
-      titleKey: 'windowFilm',
-      links: [
-        { labelKey: 'solaris', href: { service: 'solaris' } },
-        { labelKey: 'luminox', href: { service: 'luminox' } },
-      ],
-    },
+    // Filled from config/products.ts, so a new product appears here without editing this file.
+    { titleKey: 'services', products: true, links: [] },
     {
       titleKey: 'company',
       links: [

@@ -11,7 +11,7 @@ import { productOptions } from '@/lib/admin/format';
 import { NEW_VEHICLE } from '@/lib/admin/installations';
 import { requireSession } from '@/lib/auth/session';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { productsOnSale } from '@/lib/products';
 import { isStorageConfigured } from '@/lib/storage/r2';
 import { PHOTO_ACCEPT } from '@/lib/storage/vehicle-photo';
 import { INSTALLED_AT_MAX_AGE_DAYS, installedAtBounds, NOTES_MAX_LENGTH } from '@/lib/warranty/rules';
@@ -93,11 +93,8 @@ export default async function AdminRecordSalePage({ searchParams }: PageProps<'/
     );
   }
 
-  const [customer, products] = await Promise.all([
-    customerRepository.findOwnById(customerId),
-    productRepository.list(),
-  ]);
-  const onSale = products.filter((p) => p.active);
+  const customer = await customerRepository.findOwnById(customerId);
+  const onSale = productsOnSale();
 
   if (!customer) {
     return (
@@ -121,9 +118,7 @@ export default async function AdminRecordSalePage({ searchParams }: PageProps<'/
         intro={`For ${customer.name}. Saving issues the warranty card, ready to download and send.`}
       />
       {onSale.length === 0 ? (
-        <EmptyState>
-          No product is on sale. <Link href={ADMIN_ROUTES.products}>Add or reactivate a product</Link> first.
-        </EmptyState>
+        <EmptyState>No product is on sale. Set a product on sale in config/products.ts first.</EmptyState>
       ) : (
         <Panel title="Sale details" className="c-admin-narrow">
           <AdminForm action={recordSale} submitLabel="Record sale and issue warranty" className="c-admin-form-grid">

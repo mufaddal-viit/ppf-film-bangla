@@ -55,7 +55,7 @@ export const site = {
   ],
   paymentMethods: [],
   facts: {
-    warrantyYearsMax: 10,
+    warrantyYearsMax: 12,
     jobsCompleted: 1000,
     yearsOfExperience: 7,
     // Google's review count is not known yet, so no AggregateRating markup is produced.

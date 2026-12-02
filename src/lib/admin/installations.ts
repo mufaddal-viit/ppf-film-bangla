@@ -7,11 +7,11 @@ import type { Session } from '@/lib/auth/session';
 import { customerRepository, MAX_VEHICLES } from '@/lib/db/repositories/customer.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { isHiddenVendorRow } from '@/lib/features';
 import { logger } from '@/lib/logger';
 import { pdfText } from '@/lib/pdf/text';
+import { findProduct, isOnSale, productIdSchema, type ProductOnSale } from '@/lib/products';
 import { isStorageConfigured, storage } from '@/lib/storage/r2';
 import {
   newPhotoKey,
@@ -94,7 +94,7 @@ function refreshPaths({ vendorId, customerId }: { vendorId?: string; customerId:
 
 /** The sale itself: shared by "Record a sale" and "Customer + sale". */
 const saleFields = {
-  productId: idSchema,
+  productId: productIdSchema,
   installer: pdfText(z.string().trim().min(2, 'Enter who fitted the film.').max(100)),
   area: pdfText(z.string().trim().min(1, 'Describe the area covered.').max(200)),
   metresUsed: z.coerce
@@ -127,14 +127,13 @@ export const saleFormSchema = z
 /** A new customer, their car and the sale, from one form. */
 export const customerSaleFormSchema = detailsSchema.extend({ ...vehicleShape, ...saleFields });
 
-async function productOnSale(productId: string) {
-  const product = await productRepository.findById(productId);
+function productOnSale(productId: string): ProductOnSale {
+  const product = findProduct(productId);
   if (!product) throw new ActionError('That product no longer exists.');
-  if (!product.active) throw new ActionError(`${product.name} is retired. Put it back on sale first.`);
+  if (!isOnSale(product)) throw new ActionError(`${product.name} is not on sale.`);
   return product;
 }
 
-type Product = Awaited<ReturnType<typeof productOnSale>>;
 type SaleVehicle = { id: string; make: string; model: string };
 
 /**
@@ -145,7 +144,7 @@ async function issueSale(
   session: Session,
   customerId: string,
   vehicle: SaleVehicle,
-  product: Product,
+  product: ProductOnSale,
   input: SaleInput,
   vehiclePhotoKey: string | undefined,
 ): Promise<never> {
@@ -155,6 +154,8 @@ async function issueSale(
       customerId,
       vehicleId: vehicle.id,
       productId: product.id,
+      productName: product.name,
+      productFinish: product.finish,
       installer: input.installer,
       area: input.area,
       metresUsed: input.metresUsed,
@@ -200,7 +201,7 @@ export const recordSale = adminAction({
     if (!existing && customer.vehicles.length >= MAX_VEHICLES) {
       throw new ActionError(`A customer can have at most ${MAX_VEHICLES} vehicles.`);
     }
-    const product = await productOnSale(input.productId);
+    const product = productOnSale(input.productId);
 
     const vehiclePhotoKey = input.photo && (await storeVehiclePhoto(input.photo, session.userId));
     let vehicle: SaleVehicle | undefined = existing;
@@ -227,7 +228,7 @@ export const recordSaleForNewCustomer = adminAction({
   name: 'installation.record_sale_new_customer',
   schema: customerSaleFormSchema,
   async handler(input, session) {
-    const product = await productOnSale(input.productId);
+    const product = productOnSale(input.productId);
     const taken = await customerRepository.findOwnByPhone(input.phone);
     if (taken) {
       throw new ActionError(

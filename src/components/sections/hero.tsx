@@ -117,20 +117,6 @@ export function Hero({ section, data }: SectionProps<'hero'>) {
             </h1>
             <p className="c-hero-subheading">{section.subheading}</p>
 
-            {section.stats.length > 0 && (
-              <dl className="c-hero-stats">
-                {section.stats.map((stat) => (
-                  <div key={stat.label} className="c-hero-stat">
-                    <Icon name={stat.icon} className="size-5 shrink-0 text-muted-foreground" />
-                    <div className="flex flex-col-reverse text-start">
-                      <dt className="c-hero-stat-label">{stat.label}</dt>
-                      <dd className="c-hero-stat-value">{stat.value}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-            )}
-
             <div className="c-hero-ctas">
               <CtaLink
                 cta={section.primaryCta}
@@ -146,6 +132,20 @@ export function Hero({ section, data }: SectionProps<'hero'>) {
                 whatsappUrl={data.whatsappUrl}
               />
             </div>
+
+            {section.stats.length > 0 && (
+              <dl className="c-hero-stats">
+                {section.stats.map((stat) => (
+                  <div key={stat.label} className="c-hero-stat">
+                    <Icon name={stat.icon} className="size-5 shrink-0 text-muted-foreground" />
+                    <div className="flex flex-col-reverse text-start">
+                      <dt className="c-hero-stat-label">{stat.label}</dt>
+                      <dd className="c-hero-stat-value">{stat.value}</dd>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            )}
 
             {chips.length > 0 && (
               <ul className="c-hero-chips flex flex-wrap justify-center gap-2">

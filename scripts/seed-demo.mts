@@ -1,6 +1,6 @@
 /**
- * Seeds a full demo dataset: admin user, products, vendor with login, customers with vehicles,
- * rolls allocated to the vendor, and sample leads.
+ * Seeds a full demo dataset: admin user, vendor with login, customers with vehicles, rolls
+ * allocated to the vendor (of the products in config/products.ts), and sample leads.
  *
  *   pnpm tsx --conditions=react-server scripts/seed-demo.mts
  *
@@ -19,7 +19,7 @@ const { getDb, closeDb } = await import('../src/lib/db/client');
 const { ensureSchema } = await import('../src/lib/db/collections');
 const { hashPassword } = await import('../src/lib/auth/password');
 const { userRepository } = await import('../src/lib/db/repositories/user.repository');
-const { productRepository } = await import('../src/lib/db/repositories/product.repository');
+const { productsOnSale } = await import('../src/lib/products');
 const { vendorRepository } = await import('../src/lib/db/repositories/vendor.repository');
 const { portalUserRepository } = await import('../src/lib/db/repositories/portal-user.repository');
 const { rollRepository } = await import('../src/lib/db/repositories/roll.repository');
@@ -42,38 +42,9 @@ if (!existingAdmin) {
   console.log(`✓ Admin reset: ${adminEmail}`);
 }
 
-// ── Products ────────────────────────────────────────────────────────
-const products = [
-  {
-    name: 'Phantom Shield Pro',
-    finish: 'Gloss',
-    warrantyYears: 10,
-    description: 'Premium self-healing PPF',
-    active: true,
-  },
-  {
-    name: 'Phantom Shield Matte',
-    finish: 'Matte',
-    warrantyYears: 7,
-    description: 'Satin-finish protection film',
-    active: true,
-  },
-  { name: 'Phantom Tint Ceramic', finish: 'N/A', warrantyYears: 5, description: 'Ceramic window tint', active: true },
-];
-const productIds: string[] = [];
-for (const p of products) {
-  try {
-    const { id } = await productRepository.create(p);
-    productIds.push(id);
-    console.log(`✓ Product: ${p.name} (${id})`);
-  } catch {
-    // Duplicate name — fetch existing
-    const all = await productRepository.list();
-    const existing = all.find((x) => x.name === p.name);
-    if (existing) productIds.push(existing.id);
-    console.log(`  Product already exists: ${p.name}`);
-  }
-}
+// ── Products (config/products.ts, not the database) ────────────────
+const onSale = productsOnSale().map((p) => p.id);
+const productIds = [0, 1, 2].map((i) => onSale[i % onSale.length]!);
 
 // ── Vendor ──────────────────────────────────────────────────────────
 let vendorId: string;

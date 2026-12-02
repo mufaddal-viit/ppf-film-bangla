@@ -5,7 +5,7 @@ import { Avatar, EmptyState, Panel } from '@/components/admin/ui';
 import { adminDates, metres } from '@/lib/admin/format';
 import { stockTotals } from '@/lib/admin/roll-rows';
 import { siteConfig } from '@/lib/config';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { products } from '@/lib/products';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Dashboard' };
 
 export default async function VendorDashboardPage() {
   const { name, vendor, vendorId } = await requireVendorSession();
-  const [rolls, products] = await Promise.all([rollRepository.listForVendor(vendorId), productRepository.list()]);
+  const rolls = await rollRepository.listForVendor(vendorId);
   const format = adminDates(siteConfig.locale.timezone);
   const stockByProduct = products
     .map((product) => ({

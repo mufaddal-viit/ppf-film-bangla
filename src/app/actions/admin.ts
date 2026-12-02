@@ -6,7 +6,6 @@ import type { FormState } from '@/lib/admin/form-state';
 import * as installationActions from '@/lib/admin/installations';
 import * as leads from '@/lib/admin/leads';
 import * as posts from '@/lib/admin/posts';
-import * as products from '@/lib/admin/products';
 import * as stock from '@/lib/admin/stock';
 import * as users from '@/lib/admin/users';
 import * as vendors from '@/lib/admin/vendors';
@@ -86,14 +85,6 @@ export async function savePost(previous: FormState, formData: FormData): Promise
 
 export async function deletePost(previous: FormState, formData: FormData): Promise<FormState> {
   return posts.deletePost(previous, formData);
-}
-
-export async function createProduct(previous: FormState, formData: FormData): Promise<FormState> {
-  return products.createProduct(previous, formData);
-}
-
-export async function updateProduct(previous: FormState, formData: FormData): Promise<FormState> {
-  return products.updateProduct(previous, formData);
 }
 
 export async function allocateRoll(previous: FormState, formData: FormData): Promise<FormState> {

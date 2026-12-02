@@ -1,25 +1,11 @@
 'use client';
 
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Award,
-  CheckCircle2,
-  ChevronDown,
-  Menu,
-  Phone,
-  Shield,
-  Sparkles,
-  Sun,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Phone, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
 import { WhatsAppIcon } from '@/components/icons/brand';
-import { Icon } from '@/components/ui/icon';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { NavItem, SiteView } from '@/lib/content';
-import type { IconName } from '@/lib/icons';
 
 interface HeaderNavProps {
   items: NavItem[];
@@ -95,11 +81,9 @@ export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) 
 
             // 1. PRODUCTS SUB-NAV (Mega-Menu)
             if (hasChildren) {
-              const ppfItems = item.children!.filter((c) => c.category === 'ppf');
-              const windowItems = item.children!.filter((c) => c.category === 'window-film');
-              const allServicesItem =
-                item.children!.find((c) => c.category === 'general' || c.href.endsWith('/services')) ??
-                item.children![0];
+              // Every child is a product except the trailing "All products" link.
+              const productItems = item.children!.filter((c) => c.slug);
+              const allServicesItem = item.children!.find((c) => !c.slug);
 
               return (
                 <li
@@ -124,163 +108,61 @@ export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) 
                     />
                   </button>
 
-                  {/* Mega-Menu Panel */}
+                  {/* Products panel: one card per product, then a link to all products. */}
                   <div
                     className={`c-desktop-dropdown ${productsOpen ? 'is-visible' : ''}`}
                     role="region"
                     aria-label={item.label}
                   >
-                    {/* Top Specular Rim */}
-                    <div className="c-glass-rim" />
-
-                    <div className="c-dropdown-grid grid grid-cols-2 gap-6 p-6">
-                      {/* Left Column: Paint Protection Film */}
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                          <span className="flex items-center gap-2 text-xs font-bold tracking-wider text-foreground uppercase">
-                            <span className="flex size-6 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-                              <Shield className="size-3.5" />
+                    <ul className="c-product-menu" data-count={productItems.length}>
+                      {productItems.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            className="c-product-card group"
+                            aria-current={pathname === child.href ? 'page' : undefined}
+                            onClick={() => setProductsOpen(false)}
+                          >
+                            <span className="c-product-card-media">
+                              {child.image && (
+                                <Image
+                                  src={child.image.src}
+                                  alt=""
+                                  width={child.image.width}
+                                  height={child.image.height}
+                                  sizes="200px"
+                                  className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                />
+                              )}
+                              {child.badge && <span className="c-product-card-badge">{child.badge}</span>}
                             </span>
-                            Paint Protection Film
-                          </span>
-                          <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[0.68rem] font-bold text-primary">
-                            {ppfItems.length} Series
-                          </span>
-                        </div>
+                            <span className="c-product-card-name">{child.label}</span>
+                            {child.description && <span className="c-product-card-text">{child.description}</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
 
-                        <div className="flex flex-col gap-1.5">
-                          {ppfItems.map((child) => (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className="c-menu-item-card group flex items-start gap-3"
-                              aria-current={pathname === child.href ? 'page' : undefined}
-                              onClick={() => setProductsOpen(false)}
-                            >
-                              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/90 text-muted-foreground shadow-xs transition-all group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary">
-                                {child.icon ? (
-                                  <Icon name={child.icon as IconName} className="size-4" />
-                                ) : (
-                                  <Sparkles className="size-4" />
-                                )}
-                              </div>
-                              <div className="min-w-0 grow">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
-                                    {child.label}
-                                  </span>
-                                  {child.badge && <span className="c-badge-pill">{child.badge}</span>}
-                                </div>
-                                {child.description && (
-                                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                                    {child.description}
-                                  </p>
-                                )}
-                              </div>
-                              <ArrowRight className="size-3 shrink-0 -translate-x-1 self-center text-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 rtl:rotate-180" />
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Right Column: Ceramic Window Film & Studio Standards */}
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                          <span className="flex items-center gap-2 text-xs font-bold tracking-wider text-foreground uppercase">
-                            <span className="flex size-6 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-                              <Sun className="size-3.5" />
-                            </span>
-                            Ceramic Window Film
-                          </span>
-                          <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[0.68rem] font-bold text-primary">
-                            {windowItems.length} Series
-                          </span>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          {windowItems.map((child) => (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className="c-menu-item-card group flex items-start gap-3"
-                              aria-current={pathname === child.href ? 'page' : undefined}
-                              onClick={() => setProductsOpen(false)}
-                            >
-                              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/90 text-muted-foreground shadow-xs transition-all group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary">
-                                {child.icon ? (
-                                  <Icon name={child.icon as IconName} className="size-4" />
-                                ) : (
-                                  <Sun className="size-4" />
-                                )}
-                              </div>
-                              <div className="min-w-0 grow">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
-                                    {child.label}
-                                  </span>
-                                  {child.badge && <span className="c-badge-pill">{child.badge}</span>}
-                                </div>
-                                {child.description && (
-                                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                                    {child.description}
-                                  </p>
-                                )}
-                              </div>
-                              <ArrowRight className="size-3 shrink-0 -translate-x-1 self-center text-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 rtl:rotate-180" />
-                            </Link>
-                          ))}
-                        </div>
-
-                        {/* Studio Cleanroom Standards Micro-Card */}
-                        <div className="mt-auto space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs">
-                          <div className="flex items-center gap-1.5 font-bold text-foreground">
-                            <Award className="size-3.5 text-primary" />
-                            <span>Studio Quality Standards</span>
-                          </div>
-                          <div className="space-y-1.5 text-muted-foreground">
-                            <p className="flex items-center gap-2">
-                              <CheckCircle2 className="size-3 shrink-0 text-primary" />
-                              <span>100% digital CAD patterns (zero blade contact)</span>
-                            </p>
-                            <p className="flex items-center gap-2">
-                              <CheckCircle2 className="size-3 shrink-0 text-primary" />
-                              <span>Certified dust-free cleanroom installation</span>
-                            </p>
-                            <p className="flex items-center gap-2">
-                              <CheckCircle2 className="size-3 shrink-0 text-primary" />
-                              <span>Up to 10-year official manufacturer warranty</span>
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom Strip */}
-                    <div className="flex items-center justify-between border-t border-border/50 bg-foreground/[0.02] px-6 py-3">
+                    <div className="c-product-menu-footer">
                       {allServicesItem && (
                         <Link
                           href={allServicesItem.href}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-foreground transition-colors hover:text-primary"
+                          className="group inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-primary"
                           onClick={() => setProductsOpen(false)}
                         >
-                          <span>{allServicesItem.label}</span>
-                          <ArrowRight className="size-3.5 rtl:rotate-180" />
+                          {allServicesItem.label}
+                          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
                         </Link>
                       )}
-
                       {whatsappUrl && (
                         <a
                           href={whatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-xs font-semibold text-success hover:underline"
+                          className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground transition-colors hover:text-success"
                         >
-                          <span className="relative flex size-2">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                            <span className="relative inline-flex size-2 rounded-full bg-success" />
-                          </span>
-                          <WhatsAppIcon className="size-3.5" />
-                          <span>WhatsApp Studio Concierge</span>
+                          <WhatsAppIcon className="size-4" />
+                          WhatsApp
                         </a>
                       )}
                     </div>

@@ -13,7 +13,7 @@ import { requireSession } from '@/lib/auth/session';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { soldProduct } from '@/lib/products';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { isHiddenVendorRow, isVendorPortalEnabled } from '@/lib/features';
@@ -31,13 +31,15 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
   const showShop = isVendorPortalEnabled();
   const storageReady = isStorageConfigured();
 
-  const [customer, product, vendor, roll] = await Promise.all([
+  const [customer, vendor, roll] = await Promise.all([
     customerRepository.findById(installation.customerId),
-    productRepository.findById(installation.productId),
     vendorRepository.findById(installation.vendorId),
     rollRepository.findById(installation.rollId),
   ]);
   const format = adminDates(siteConfig.locale.timezone);
+  const product = soldProduct(installation);
+  // Set when it was sold, so it is read from the dates rather than the product's current warranty.
+  const warrantyYears = installation.warrantyExpiresAt.getUTCFullYear() - installation.installedAt.getUTCFullYear();
 
   const vehicle = customer?.vehicles.find((v) => v.id === installation.vehicleId);
   const now = new Date();
@@ -140,14 +142,12 @@ export default async function AdminInstallationPage({ params }: PageProps<'/admi
                 <dt>Warranty expires</dt>
                 <dd>{format.date(installation.warrantyExpiresAt)}</dd>
               </div>
-              {product && (
-                <div>
-                  <dt>Warranty period</dt>
-                  <dd>
-                    {product.warrantyYears} {product.warrantyYears === 1 ? 'year' : 'years'}
-                  </dd>
-                </div>
-              )}
+              <div>
+                <dt>Warranty period</dt>
+                <dd>
+                  {warrantyYears} {warrantyYears === 1 ? 'year' : 'years'}
+                </dd>
+              </div>
             </dl>
           </Panel>
 

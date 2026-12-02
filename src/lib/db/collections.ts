@@ -132,7 +132,10 @@ export type CustomerDocument = {
   updatedAt: Date;
 };
 
-/** A film the business sells. The warranty length here sets the coverage period on a warranty card. */
+/**
+ * Legacy: products used to be edited in the admin and stored here. They now live in
+ * config/products.ts and nothing reads this collection; it is kept so old data is not lost.
+ */
 export type ProductDocument = {
   _id?: ObjectId;
   name: string;
@@ -181,7 +184,8 @@ export type PortalUserDocument = {
 export type RollDocument = {
   _id?: ObjectId;
   vendorId: ObjectId;
-  productId: ObjectId;
+  /** Product id from config/products.ts. */
+  productId: string;
   lotNumber: string;
   /** Uppercase LOT number, unique, so the same roll cannot be allocated twice. */
   lotKey: string;
@@ -210,7 +214,11 @@ export type InstallationDocument = {
   rollId?: ObjectId;
   /** LOT number of the film, typed in on an owner sale. On a vendor installation it comes from the roll. */
   lotNumber?: string;
-  productId: ObjectId;
+  /** Product id from config/products.ts. */
+  productId: string;
+  /** Product name and finish as sold, so the warranty card never changes when config/products.ts does. */
+  productName?: string;
+  productFinish?: string;
   /** Name of the installer (on a vendor installation, one of vendor.installers[]). */
   installer: string;
   /** Free-text description of the area covered, e.g. "Full front + hood". */
@@ -219,7 +227,7 @@ export type InstallationDocument = {
   metresUsed: number;
   /** Warranty coverage start. */
   installedAt: Date;
-  /** Warranty expiry, computed as installedAt + product.warrantyYears. */
+  /** Warranty expiry, computed as installedAt + the product's warrantyYears at the time of sale. */
   warrantyExpiresAt: Date;
   /** Number of the hidden tag placed on the vehicle, printed on the warranty card. */
   hiddenTag?: string;
@@ -281,10 +289,6 @@ export async function postsCollection() {
 
 export async function customersCollection() {
   return (await getDb()).collection<CustomerDocument>(COLLECTIONS.customers);
-}
-
-export async function productsCollection() {
-  return (await getDb()).collection<ProductDocument>(COLLECTIONS.products);
 }
 
 export async function vendorsCollection() {

@@ -9,10 +9,13 @@ export const pages = {
   home: {
     sections: [
       { key: 'hero', enabled: true, contentRef: 'home-hero' },
-      { key: 'story', enabled: true, contentRef: 'home-about' },
+      { key: 'showcase', enabled: true, contentRef: 'home-showcase' },
+      { key: 'trustStrip', enabled: true, contentRef: 'home-trust' },
       { key: 'servicesGrid', enabled: true, contentRef: 'home-services' },
+      { key: 'climate', enabled: true, contentRef: 'home-features' },
       { key: 'whyChooseUs', enabled: true, contentRef: 'home-why' },
-      { key: 'story', enabled: true, contentRef: 'home-founder' },
+      { key: 'climate', enabled: true, contentRef: 'home-technology' },
+      { key: 'facility', enabled: true, contentRef: 'home-promise' },
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],
   },

@@ -153,9 +153,12 @@ const sectionCopySchema = z.discriminatedUnion('key', [
 
 // ---------------------------------------------------------------- locale bundle
 
+/** Website text of one product in config/products.ts (content/{locale}/products.ts). */
 const serviceContentSchema = z.object({
   slug,
   name: text,
+  /** Short tag next to the name in the menu, e.g. "Matte". */
+  badge: text.max(20).optional(),
   shortDescription: text.max(160),
   /** Self-contained direct answer shown first on the service page (AEO). */
   answer: text,

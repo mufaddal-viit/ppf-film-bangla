@@ -63,9 +63,6 @@ export const RETARGET_AFTER_DAYS = 90;
 
 export const PASSWORD_MIN_LENGTH = 10;
 
-/** Upper limit for a product's warranty length. */
-export const MAX_WARRANTY_YEARS = 25;
-
 /** Smallest and largest roll of film that can be allocated: width in centimetres, length in metres. */
 export const ROLL_LIMITS = { widthCm: { min: 10, max: 200 }, lengthM: { min: 0.5, max: 100 } } as const;
 

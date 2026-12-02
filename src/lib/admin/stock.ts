@@ -2,10 +2,10 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
+import { findProduct, productIdSchema } from '@/lib/products';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { lotNumberSchema } from '@/lib/warranty/rules';
 import { ActionError, adminAction } from './action';
@@ -31,7 +31,7 @@ function measurement(label: string, unit: string, { min, max }: { min: number; m
 
 export const rollFormSchema = z.object({
   vendorId: idSchema,
-  productId: idSchema,
+  productId: productIdSchema,
   lotNumber: lotNumberSchema,
   widthCm: measurement('width', 'centimetres', ROLL_LIMITS.widthCm, 1),
   lengthM: measurement('length', 'metres', ROLL_LIMITS.lengthM, 2),
@@ -51,14 +51,12 @@ export const allocateRoll = adminAction({
   role: 'owner',
   schema: rollFormSchema,
   async handler(input, session) {
-    const [vendor, product] = await Promise.all([
-      vendorRepository.findById(input.vendorId),
-      productRepository.findById(input.productId),
-    ]);
+    const vendor = await vendorRepository.findById(input.vendorId);
+    const product = findProduct(input.productId);
     if (!vendor) throw new ActionError('That vendor no longer exists.');
     if (!vendor.active) throw new ActionError(`${vendor.shopName} is deactivated. Reactivate the shop first.`);
     if (!product) throw new ActionError('That product no longer exists.');
-    if (!product.active) throw new ActionError(`${product.name} is retired. Put it back on sale first.`);
+    if (!product.onSale) throw new ActionError(`${product.name} is not on sale.`);
     try {
       await rollRepository.create(input);
     } catch (error) {

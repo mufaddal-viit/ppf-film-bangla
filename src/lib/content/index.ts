@@ -4,10 +4,12 @@
  */
 import 'server-only';
 import { parsePhoneNumberWithError } from 'libphonenumber-js';
-import { createTranslator } from 'next-intl';
+import { createTranslator, hasLocale } from 'next-intl';
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import {
   catalogConfig,
+  productsConfig,
   featuresConfig,
   formsConfig,
   integrationsConfig,
@@ -18,6 +20,7 @@ import {
 } from '@/lib/config';
 import type { LeadType, NavHref, PageKey } from '@/lib/config/schema';
 import { parseOrThrow } from '@/lib/config';
+import { routing } from '@/i18n/routing';
 import { publicEnv } from '@/lib/env.public';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
@@ -37,7 +40,16 @@ const region = siteConfig.locale.phoneRegion;
 
 type Messages = Awaited<ReturnType<ContentSource['loadMessages']>>;
 
-export const getMessages = cache((locale: string) => source.loadMessages(locale));
+/**
+ * The locale comes from the URL's first segment. Anything else there (for example a stale
+ * /_next/static file after a deploy) is a 404, not a server error.
+ */
+function knownLocale(locale: string): string {
+  if (!hasLocale(routing.locales, locale)) notFound();
+  return locale;
+}
+
+export const getMessages = cache((locale: string) => source.loadMessages(knownLocale(locale)));
 
 function isRtl(locale: string): boolean {
   return siteConfig.locale.rtlLocales.includes(locale);
@@ -141,11 +153,13 @@ function checkReferences(content: LocaleContent, locale: string) {
   const contentSlugs = new Set(content.services.map((s) => s.slug));
   for (const slug of serviceSlugs) {
     if (!contentSlugs.has(slug))
-      throw new Error(`${where}/services.ts is missing service "${slug}" from config/catalog.ts`);
+      throw new Error(`${where}/products.ts is missing product "${slug}" from config/products.ts`);
   }
+  // Retired products may keep their text; unknown ones are a typo.
+  const productIds = new Set(productsConfig.map((p) => p.id));
   for (const slug of contentSlugs) {
-    if (!serviceSlugs.has(slug))
-      throw new Error(`${where}/services.ts has service "${slug}" that is not in config/catalog.ts`);
+    if (!productIds.has(slug))
+      throw new Error(`${where}/products.ts has product "${slug}" that is not in config/products.ts`);
   }
   const packageIds = new Set(content.packages.map((p) => p.id));
   for (const pkg of catalogConfig.packages) {
@@ -168,7 +182,8 @@ function checkReferences(content: LocaleContent, locale: string) {
   for (const [id, copy] of Object.entries(content.sections)) {
     const slugs = copy.key === 'hero' ? copy.serviceChips : copy.key === 'servicesGrid' ? copy.serviceSlugs : [];
     for (const slug of slugs) {
-      if (!serviceSlugs.has(slug)) throw new Error(`${where}/sections.ts "${id}" references unknown service "${slug}"`);
+      if (!serviceSlugs.has(slug))
+        throw new Error(`${where}/sections.ts "${id}" references "${slug}", which is not a product on sale`);
     }
     if (copy.key === 'hero' && copy.headingHighlight && !copy.heading.includes(copy.headingHighlight)) {
       throw new Error(`${where}/sections.ts "${id}" headingHighlight must be part of its heading`);
@@ -187,13 +202,13 @@ function checkReferences(content: LocaleContent, locale: string) {
   }
   for (const item of [...content.faqs, ...content.portfolio]) {
     if (item.serviceSlug && !serviceSlugs.has(item.serviceSlug)) {
-      throw new Error(`${where}: "${item.id}" references unknown service "${item.serviceSlug}"`);
+      throw new Error(`${where}: "${item.id}" references "${item.serviceSlug}", which is not a product on sale`);
     }
   }
 }
 
 export const getContent = cache(async (locale: string) => {
-  const content = parseOrThrow(localeContentSchema, await source.loadContent(locale), `content/${locale}`);
+  const content = parseOrThrow(localeContentSchema, await source.loadContent(knownLocale(locale)), `content/${locale}`);
   checkReferences(content, locale);
 
   const messages = await getMessages(locale);
@@ -227,6 +242,7 @@ export const getContent = cache(async (locale: string) => {
       href: ROUTES.service(cat.slug),
       icon: cat.icon,
       name: copy.name,
+      badge: copy.badge,
       shortDescription: copy.shortDescription,
       answer: fillTokens(copy.answer, tokens, `content/${locale}/services.ts ${cat.slug}.answer`),
       body: copy.body,
@@ -341,7 +357,8 @@ export type NavLink = {
   description?: string;
   warrantyLabel?: string | null;
   badge?: string;
-  category?: 'ppf' | 'window-film' | 'general';
+  /** Product photo for the products menu. */
+  image?: { src: string; alt: string; width: number; height: number };
 };
 export type NavItem = NavLink & { children?: NavLink[] };
 
@@ -372,23 +389,12 @@ export const getNavigation = cache(async (locale: string) => {
           icon: s.icon,
           description: s.shortDescription,
           warrantyLabel: s.warrantyLabel,
-          badge:
-            s.slug === 'apex'
-              ? 'Flagship'
-              : s.slug === 'stealth'
-                ? 'Satin'
-                : s.slug === 'frozen'
-                  ? 'Matte'
-                  : s.slug === 'solaris'
-                    ? 'Ceramic'
-                    : undefined,
-          category: (s.slug === 'solaris' || s.slug === 'luminox' ? 'window-film' : 'ppf') as 'ppf' | 'window-film',
+          badge: s.badge,
+          image: s.image,
         })),
         {
           label: label('allServices'),
           href: ROUTES.services,
-          description: 'Compare all film series, specs & warranties',
-          category: 'general' as const,
         },
       ],
     }),
@@ -397,7 +403,10 @@ export const getNavigation = cache(async (locale: string) => {
     header,
     footer: navigationConfig.footer.map((group) => ({
       title: label(group.titleKey),
-      links: group.links.filter(enabled).map((l) => ({ label: label(l.labelKey), href: hrefOf(l.href) })),
+      links: [
+        ...(group.products ? content.services.map((s) => ({ label: s.name, href: s.href })) : []),
+        ...group.links.filter(enabled).map((l) => ({ label: label(l.labelKey), href: hrefOf(l.href) })),
+      ],
     })),
     legal: navigationConfig.legal.map((l) => ({ label: label(l.labelKey), href: l.href.route })),
   };

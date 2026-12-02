@@ -1,66 +1,68 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { createProduct } from '@/app/actions/admin';
-import { AdminForm } from '@/components/admin/admin-form';
-import { ProductFields } from '@/components/admin/product-fields';
-import { EmptyState, PageHead, Panel, Pill } from '@/components/admin/ui';
-import { ADMIN_ROUTES, MAX_WARRANTY_YEARS } from '@/lib/admin/constants';
+import { PageHead, Panel, Pill } from '@/components/admin/ui';
 import { requireSession } from '@/lib/auth/session';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { products } from '@/lib/products';
 
 export const metadata: Metadata = { title: 'Products' };
 
+/** Read only: the products are defined in config/products.ts, which is also what the website shows. */
 export default async function AdminProductsPage() {
   await requireSession('owner');
-  const products = await productRepository.list();
-  const active = products.filter((product) => product.active).length;
+  const onSale = products.filter((product) => product.onSale).length;
+  const comingSoon = products.filter((product) => product.comingSoon).length;
+  const retired = products.length - onSale - comingSoon;
 
   return (
     <>
       <PageHead
         title="Products"
-        intro={`${active} on sale${products.length > active ? `, ${products.length - active} retired` : ''}. Add a new product on the right.`}
+        intro={`${onSale} on sale${comingSoon ? `, ${comingSoon} coming soon` : ''}${retired ? `, ${retired} retired` : ''}. The website shows the products on sale and coming soon.`}
       />
 
       <div className="c-admin-columns" data-layout="detail">
-        {products.length === 0 ? (
-          <EmptyState>No products yet. Add the first film on the right.</EmptyState>
-        ) : (
-          <div className="c-admin-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Finish</th>
-                  <th>Warranty</th>
-                  <th>Status</th>
+        <div className="c-admin-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Finish</th>
+                <th>Warranty</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((product) => (
+                <tr key={product.id}>
+                  <td data-cell="title">
+                    {product.name}
+                    <small>{product.id}</small>
+                  </td>
+                  <td data-label="Finish">{product.finish}</td>
+                  <td data-label="Warranty">
+                    {product.warrantyYears === null
+                      ? 'Not set'
+                      : `${product.warrantyYears} ${product.warrantyYears === 1 ? 'year' : 'years'}`}
+                  </td>
+                  <td data-cell="status">
+                    <Pill tone={product.onSale ? 'success' : 'muted'}>
+                      {product.onSale ? 'On sale' : product.comingSoon ? 'Coming soon' : 'Retired'}
+                    </Pill>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <tr key={product.id}>
-                    <td data-cell="title">
-                      <Link href={`${ADMIN_ROUTES.products}/${product.id}`}>{product.name}</Link>
-                      {product.description && <small>{product.description}</small>}
-                    </td>
-                    <td data-label="Finish">{product.finish}</td>
-                    <td data-label="Warranty">
-                      {product.warrantyYears} {product.warrantyYears === 1 ? 'year' : 'years'}
-                    </td>
-                    <td data-cell="status">
-                      <Pill tone={product.active ? 'success' : 'muted'}>{product.active ? 'On sale' : 'Retired'}</Pill>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        <Panel title="Add a product">
-          <AdminForm action={createProduct} submitLabel="Add product" resetOnSuccess>
-            <ProductFields maxWarrantyYears={MAX_WARRANTY_YEARS} />
-          </AdminForm>
+        <Panel title="Changing a product">
+          <p>
+            Products, their warranty length and their website text are part of the site&apos;s code, so a change is made
+            by your developer and goes live with the next deploy.
+          </p>
+          <p>
+            Warranty cards already issued keep the product name and warranty they were sold with. A product that is no
+            longer sold is retired, never deleted, so its past sales still show it.
+          </p>
         </Panel>
       </div>
     </>

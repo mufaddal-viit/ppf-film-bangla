@@ -6,12 +6,12 @@ import { ADMIN_ROUTES, ROLL_LIMITS } from '@/lib/admin/constants';
 import { rollRemaining } from '@/lib/admin/format';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import { installationRepository } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { auditRepository } from '@/lib/db/repositories/audit.repository';
 import { VENDOR_ROUTES } from './constants';
 import { vendorAction } from './auth';
 import { pdfText } from '@/lib/pdf/text';
+import { findProduct } from '@/lib/products';
 import { INSTALLED_AT_MAX_AGE_DAYS, installedAtSchema, warrantyExpiry } from '@/lib/warranty/rules';
 
 const idSchema = z.string().regex(/^[0-9a-f]{24}$/);
@@ -64,9 +64,10 @@ export const recordInstallation = vendorAction({
       throw new ActionError('That installer is not listed at your shop. Ask the owner to add them.');
     }
 
-    // Look up the product for warranty years.
-    const product = await productRepository.findById(roll.productId);
+    // The roll's product sets the warranty years. A retired product can still be used up.
+    const product = findProduct(roll.productId);
     if (!product) throw new ActionError('The product for this roll no longer exists.');
+    if (product.warrantyYears === null) throw new ActionError(`${product.name} has no warranty length yet.`);
 
     const warrantyExpiresAt = warrantyExpiry(input.installedAt, product.warrantyYears);
 
@@ -84,6 +85,8 @@ export const recordInstallation = vendorAction({
         vendorId: session.vendorId,
         rollId: roll.id,
         productId: product.id,
+        productName: product.name,
+        productFinish: product.finish,
         installer: input.installer,
         area: input.area,
         metresUsed: input.metresUsed,

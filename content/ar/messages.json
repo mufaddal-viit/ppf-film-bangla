@@ -23,16 +23,7 @@
     "company": "الشركة",
     "privacy": "سياسة الخصوصية",
     "terms": "الشروط والأحكام",
-    "account": "حسابي",
-    "clearPpf": "أفلام الحماية الشفافة",
-    "windowFilm": "أفلام النوافذ",
-    "apex": "Apex",
-    "sapphire": "Sapphire",
-    "opal": "Opal",
-    "stealth": "Stealth - ساتان شفاف",
-    "frozen": "Frozen - مطفي شفاف",
-    "solaris": "Solaris",
-    "luminox": "Luminox"
+    "account": "حسابي"
   },
   "locale": {
     "switchLabel": "اللغة",

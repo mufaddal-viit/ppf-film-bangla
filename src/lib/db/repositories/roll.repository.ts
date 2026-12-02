@@ -19,7 +19,7 @@ function toRoll(doc: WithId<RollDocument>): Roll {
   return {
     id: doc._id.toHexString(),
     vendorId: doc.vendorId.toHexString(),
-    productId: doc.productId.toHexString(),
+    productId: String(doc.productId),
     lotNumber: doc.lotNumber,
     widthCm: doc.widthCm,
     lengthM: doc.lengthM,
@@ -54,7 +54,7 @@ export const rollRepository = {
       await rollsCollection()
     ).insertOne({
       vendorId: new ObjectId(input.vendorId),
-      productId: new ObjectId(input.productId),
+      productId: input.productId,
       lotNumber: input.lotNumber,
       lotKey: input.lotNumber.toUpperCase(),
       widthCm: input.widthCm,

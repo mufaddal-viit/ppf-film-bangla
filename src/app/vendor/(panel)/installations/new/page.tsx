@@ -7,7 +7,7 @@ import { EmptyState, PageHead, Panel } from '@/components/admin/ui';
 import { rollRemaining } from '@/lib/admin/format';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
+import { findProduct } from '@/lib/products';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { VENDOR_ROUTES } from '@/lib/vendor/constants';
 import { requireVendorSession } from '@/lib/vendor/session';
@@ -17,19 +17,16 @@ export const metadata: Metadata = { title: 'Record installation' };
 
 export default async function VendorNewInstallationPage() {
   const session = await requireVendorSession();
-  const [rolls, products, { items: customers }] = await Promise.all([
+  const [rolls, { items: customers }] = await Promise.all([
     rollRepository.listForVendor(session.vendorId),
-    productRepository.list(),
     customerRepository.listForVendor(session.vendorId, { skip: 0, limit: 500 }),
   ]);
-
-  const productMap = new Map(products.map((p) => [p.id, p]));
 
   // Only rolls with film remaining.
   const availableRolls = rolls.map((r) => ({ ...r, remaining: rollRemaining(r) })).filter((r) => r.remaining > 0);
 
   const rollOptions = availableRolls.map((r) => {
-    const product = productMap.get(r.productId);
+    const product = findProduct(r.productId);
     return {
       id: r.id,
       label: `LOT ${r.lotNumber} — ${product?.name ?? 'Unknown'} (${r.remaining} m left)`,

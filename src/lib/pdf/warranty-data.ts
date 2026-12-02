@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto';
 import { siteConfig } from '@/lib/config';
 import { customerRepository } from '@/lib/db/repositories/customer.repository';
 import type { Installation } from '@/lib/db/repositories/installation.repository';
-import { productRepository } from '@/lib/db/repositories/product.repository';
 import { rollRepository } from '@/lib/db/repositories/roll.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
 import { publicEnv } from '@/lib/env.public';
+import { soldProduct } from '@/lib/products';
 import { getLogoBytes } from './logo';
 import { CARD_LAYOUT_VERSION, type WarrantyCardData } from './warranty-card';
 
@@ -17,13 +17,13 @@ export function warrantyStatus(installation: Installation, now = new Date()): Wa
 
 /**
  * Looks up everything the warranty card prints. An owner sale has no shop or roll: the business
- * is the installation shop and the LOT number is the one typed in with the sale. A customer,
- * product, shop or roll that has since been deleted prints as "—" instead of failing the download.
+ * is the installation shop and the LOT number is the one typed in with the sale. The product prints
+ * as sold (name and finish stored on the sale). A customer, shop or roll that has since been deleted
+ * prints as "—" instead of failing the download.
  */
 export async function loadWarrantyCard(installation: Installation): Promise<WarrantyCardData> {
-  const [customer, product, vendor, roll, logoBytes] = await Promise.all([
+  const [customer, vendor, roll, logoBytes] = await Promise.all([
     customerRepository.findById(installation.customerId),
-    productRepository.findById(installation.productId),
     vendorRepository.findById(installation.vendorId),
     rollRepository.findById(installation.rollId),
     getLogoBytes(),
@@ -63,7 +63,7 @@ export async function loadWarrantyCard(installation: Installation): Promise<Warr
         }
       : null,
     shop: { ...shop, installer: installation.installer },
-    product: product ? { name: product.name, finish: product.finish } : null,
+    product: soldProduct(installation),
     lotNumber: (installation.rollId ? roll?.lotNumber : installation.lotNumber) ?? '',
     hiddenTag: installation.hiddenTag ?? '',
     coverage: installation.area,

@@ -4,21 +4,23 @@ import { ownerOnlyFilter } from '@/lib/features';
 import { EXPIRING_WITHIN_DAYS, type InstallationStatus } from '@/lib/admin/installation-filters';
 import { countersCollection, installationsCollection, type InstallationDocument } from '../collections';
 
-export type Installation = Omit<InstallationDocument, '_id' | 'customerId' | 'vendorId' | 'rollId' | 'productId'> & {
+export type Installation = Omit<InstallationDocument, '_id' | 'customerId' | 'vendorId' | 'rollId'> & {
   id: string;
   customerId: string;
   /** Absent on the owner's own sales. */
   vendorId?: string;
   /** Absent on the owner's own sales. */
   rollId?: string;
-  productId: string;
 };
 
 /** A vendor installation names its shop and roll; an owner sale names neither. */
 export type InstallationInput = {
   customerId: string;
   vehicleId: string;
+  /** Product id from config/products.ts, with the name and finish it is sold under. */
   productId: string;
+  productName: string;
+  productFinish: string;
   installer: string;
   area: string;
   metresUsed: number;
@@ -54,7 +56,10 @@ function toInstallation(doc: WithId<InstallationDocument>): Installation {
     ...(doc.vendorId && { vendorId: doc.vendorId.toHexString() }),
     ...(doc.rollId && { rollId: doc.rollId.toHexString() }),
     ...(doc.lotNumber && { lotNumber: doc.lotNumber }),
-    productId: doc.productId.toHexString(),
+    // String(): records made before products moved to config/products.ts hold an ObjectId.
+    productId: String(doc.productId),
+    ...(doc.productName && { productName: doc.productName }),
+    ...(doc.productFinish && { productFinish: doc.productFinish }),
     installer: doc.installer,
     area: doc.area,
     metresUsed: doc.metresUsed,
@@ -106,7 +111,7 @@ function toQuery(filter: InstallationFilter, now = new Date()): Filter<Installat
   const query: Filter<InstallationDocument> = {};
   if (vendorId && ObjectId.isValid(vendorId)) query.vendorId = new ObjectId(vendorId);
   if (customerId && ObjectId.isValid(customerId)) query.customerId = new ObjectId(customerId);
-  if (productId && ObjectId.isValid(productId)) query.productId = new ObjectId(productId);
+  if (productId) query.productId = productId;
   if (status) Object.assign(query, statusQuery(status, now));
   // Dates are stored as midnight UTC of the calendar day, so `to` takes the whole of that day.
   if (from || to) {
@@ -143,7 +148,9 @@ export const installationRepository = {
       vehicleId: input.vehicleId,
       ...(input.vendorId && { vendorId: new ObjectId(input.vendorId), rollId: new ObjectId(input.rollId) }),
       ...(input.lotNumber && { lotNumber: input.lotNumber }),
-      productId: new ObjectId(input.productId),
+      productId: input.productId,
+      productName: input.productName,
+      productFinish: input.productFinish,
       installer: input.installer,
       area: input.area,
       metresUsed: input.metresUsed,

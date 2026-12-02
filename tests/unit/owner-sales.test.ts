@@ -4,6 +4,7 @@
  * fixes that came with it (A to G in plan.md).
  */
 import type { MongoMemoryServer } from 'mongodb-memory-server';
+import type * as ConfigModule from '@/lib/config';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +13,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
+// Two test products next to the real ones, so the tests do not depend on config/products.ts.
+vi.mock('@/lib/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof ConfigModule>();
+  const base = actual.productsConfig[0];
+  return {
+    ...actual,
+    productsConfig: [
+      ...actual.productsConfig,
+      { ...base, id: 'test-film', name: 'Test Film', finish: 'Gloss', warrantyYears: 10, onSale: true },
+      { ...base, id: 'old-film', name: 'Old Film', finish: 'Matte', warrantyYears: 5, onSale: false },
+    ],
+  };
+});
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('notFound');
@@ -40,12 +54,13 @@ let mongod: MongoMemoryServer;
 let m: Awaited<ReturnType<typeof loadModules>>;
 
 async function loadModules() {
-  const [client, collections, customers, installations, products, vendors, config, rules] = await Promise.all([
+  // First on its own: modules imported in parallel below could otherwise see the unmocked config.
+  await import('@/lib/config');
+  const [client, collections, customers, installations, vendors, config, rules] = await Promise.all([
     import('@/lib/db/client'),
     import('@/lib/db/collections'),
     import('@/lib/db/repositories/customer.repository'),
     import('@/lib/db/repositories/installation.repository'),
-    import('@/lib/db/repositories/product.repository'),
     import('@/lib/db/repositories/vendor.repository'),
     import('@/lib/config'),
     import('@/lib/warranty/rules'),
@@ -61,7 +76,6 @@ async function loadModules() {
     ...collections,
     customers: customers.customerRepository,
     installations: installations.installationRepository,
-    products: products.productRepository,
     vendors: vendors.vendorRepository,
     featuresConfig: config.featuresConfig,
     rules,
@@ -89,8 +103,8 @@ afterAll(async () => {
 const OWNER = { userId: 'owner-1', email: 'owner@example.com', name: 'Owner', role: 'owner' };
 const STAFF = { userId: 'staff-1', email: 'staff@example.com', name: 'Staff', role: 'staff' };
 
-let productId: string;
-let retiredProductId: string;
+const productId = 'test-film';
+const retiredProductId = 'old-film';
 let own: { id: string; vehicleId: string };
 let shopClient: { id: string; vehicleId: string; vendorId: string };
 
@@ -150,20 +164,6 @@ beforeEach(async () => {
   m.featuresConfig.vendorPortal = false;
   mocks.admin = OWNER;
   mocks.vendor = null;
-  ({ id: productId } = await m.products.create({
-    name: 'Fossil',
-    finish: 'Gloss',
-    warrantyYears: 10,
-    description: '',
-    active: true,
-  }));
-  ({ id: retiredProductId } = await m.products.create({
-    name: 'Old film',
-    finish: 'Matte',
-    warrantyYears: 5,
-    description: '',
-    active: false,
-  }));
   const { id: vendorId } = await m.vendors.create({
     shopName: 'Shop A',
     contactName: 'Ali',
@@ -187,6 +187,26 @@ describe('recording a sale (owner to car owner)', () => {
     expect(sale.lotNumber).toBe('LOT 2026-77');
     expect(sale.warrantyExpiresAt.getUTCFullYear()).toBe(sale.installedAt.getUTCFullYear() + 10);
     expect(await m.installations.list({}, { skip: 0, limit: 10 })).toMatchObject({ total: 1 });
+  });
+
+  it('keeps the product as sold, so later changes to config/products.ts do not alter the card', async () => {
+    const sale = (await m.installations.findById(await recordOwnSale()))!;
+    expect(sale).toMatchObject({ productId: 'test-film', productName: 'Test Film', productFinish: 'Gloss' });
+    const renamed = { ...sale, productName: 'Name at the time of sale', productFinish: 'Satin' };
+    expect((await m.loadWarrantyCard(renamed)).product).toEqual({ name: 'Name at the time of sale', finish: 'Satin' });
+    // A record without the stored name falls back to the product in config, then to nothing.
+    const bare = { ...sale };
+    delete bare.productName;
+    delete bare.productFinish;
+    expect((await m.loadWarrantyCard(bare)).product).toEqual({ name: 'Test Film', finish: 'Gloss' });
+    expect((await m.loadWarrantyCard({ ...bare, productId: 'gone' })).product).toBeNull();
+  });
+
+  it('refuses a product id that is not in config/products.ts', async () => {
+    expect(await m.recordSale(null, saleForm(own, { productId: 'no-such-film' }))).toEqual({
+      ok: false,
+      message: 'That product no longer exists.',
+    });
   });
 
   it('prints the business as the installation shop and the typed LOT number on the card', async () => {
@@ -407,6 +427,8 @@ describe('installations list filters', () => {
       customerId: own.id,
       vehicleId: own.vehicleId,
       productId,
+      productName: 'Test Film',
+      productFinish: 'Gloss',
       installer: 'Omar',
       area: 'Full front',
       metresUsed: 6,
@@ -453,13 +475,15 @@ describe('installations list filters', () => {
         status: 'deleted',
         from: '2026-02-30',
         to: '2026-04-01',
-        vendor: productId,
+        vendor: 'not-an-id',
       }),
     ).toEqual({ q: 'PPF', to: '2026-04-01' });
     const swapped = parseInstallationFilters({ from: '2026-05-01', to: '2026-04-01', status: 'expired' });
     expect(swapped).toEqual({ from: '2026-04-01', to: '2026-05-01', status: 'expired' });
     expect(filtersToSearch(swapped, 2)).toBe('status=expired&from=2026-04-01&to=2026-05-01&page=2');
-    expect(parseInstallationFilters({ vendor: productId }, { allowVendor: true })).toEqual({ vendorId: productId });
+    expect(parseInstallationFilters({ product: productId })).toEqual({ productId });
+    const vendorId = '65a1b2c3d4e5f60718293a4b';
+    expect(parseInstallationFilters({ vendor: vendorId }, { allowVendor: true })).toEqual({ vendorId });
   });
 });
 
@@ -507,7 +531,7 @@ describe('with the vendor portal switched off', () => {
       vehicleId: shopClient.vehicleId,
       vendorId: new (await import('mongodb')).ObjectId(shopClient.vendorId),
       rollId: new (await import('mongodb')).ObjectId(),
-      productId: new (await import('mongodb')).ObjectId(productId),
+      productId,
       installer: 'Ali',
       area: 'Hood',
       metresUsed: 2,

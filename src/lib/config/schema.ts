@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ICON_NAMES } from '../icons';
+import { isPdfText } from '../pdf/text';
 
 const e164 = z.string().regex(/^\+[1-9]\d{6,14}$/, 'Must be an E.164 phone number, e.g. +971500000000');
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Must be HH:mm');
@@ -89,21 +90,64 @@ export const siteConfigSchema = z
     path: ['locale', 'defaultLocale'],
   });
 
-// ---------------------------------------------------------------- catalog (numbers shared by every locale)
+// ---------------------------------------------------------------- products (config/products.ts)
+
+/** Printed on warranty cards, so limited to characters the PDF font can draw. */
+const pdfSafe = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(2)
+    .max(max)
+    .refine(isPdfText, 'Use English letters only: this is printed on the warranty card.');
+
+export const productSchema = z.object({
+  /** Permanent: stored on every sale and used as the web address /services/{id}. Never rename once sold. */
+  id: slug,
+  /** Product name in English, as printed on warranty cards and shown in the admin. */
+  name: pdfSafe(80),
+  /** For example Gloss, Matte, Ceramic. */
+  finish: pdfSafe(40),
+  /** Sets the warranty expiry on every sale of this product. Null only while it is coming soon. */
+  warrantyYears: z.number().int().min(1).max(25).nullable(),
+  /** False retires it: it leaves the website and the sale forms; past sales keep showing it. */
+  onSale: z.boolean(),
+  /** Listed on the website as coming soon, but not sold yet. Set onSale: true (and remove this) to launch it. */
+  comingSoon: z.boolean().default(false),
+  icon: z.enum(ICON_NAMES),
+  /** AED. Null hides the price on the website. */
+  priceFrom: z.number().nonnegative().nullable(),
+  turnaround: z.object({ value: z.number().positive(), unit: z.enum(['hours', 'days']) }).nullable(),
+  image: imageRefSchema,
+});
+
+export const productsConfigSchema = z
+  .array(productSchema)
+  .nonempty()
+  .superRefine((products, ctx) => {
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    products.forEach((product, index) => {
+      if (ids.has(product.id))
+        ctx.addIssue({ code: 'custom', path: [index, 'id'], message: `Duplicate id "${product.id}"` });
+      const name = product.name.toLowerCase();
+      if (names.has(name))
+        ctx.addIssue({ code: 'custom', path: [index, 'name'], message: `Duplicate name "${product.name}"` });
+      ids.add(product.id);
+      names.add(name);
+      if (product.onSale && product.comingSoon)
+        ctx.addIssue({ code: 'custom', path: [index, 'comingSoon'], message: 'A product on sale is not coming soon' });
+      if (product.onSale && product.warrantyYears === null)
+        ctx.addIssue({ code: 'custom', path: [index, 'warrantyYears'], message: 'A product on sale needs a warranty' });
+    });
+    if (!products.some((product) => product.onSale)) {
+      ctx.addIssue({ code: 'custom', message: 'At least one product must be on sale' });
+    }
+  });
+
+// ---------------------------------------------------------------- catalog (config/catalog.ts)
 
 export const catalogSchema = z.object({
-  services: z
-    .array(
-      z.object({
-        slug,
-        icon: z.enum(ICON_NAMES),
-        priceFrom: z.number().nonnegative().nullable(),
-        warrantyYears: z.number().int().positive().nullable(),
-        turnaround: z.object({ value: z.number().positive(), unit: z.enum(['hours', 'days']) }).nullable(),
-        image: imageRefSchema,
-      }),
-    )
-    .nonempty(),
   packages: z.array(
     z.object({
       id: slug,
@@ -127,6 +171,8 @@ export const navigationConfigSchema = z.object({
   footer: z.array(
     z.object({
       titleKey: z.string(),
+      /** True lists every product on sale (by its name in the page language) before `links`. */
+      products: z.boolean().optional(),
       links: z.array(z.object({ labelKey: z.string(), href: navHrefSchema })),
     }),
   ),
@@ -346,6 +392,8 @@ export const featuresConfigSchema = z.object({
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type Catalog = z.infer<typeof catalogSchema>;
+export type ProductInput = z.input<typeof productSchema>;
+export type Product = z.infer<typeof productSchema>;
 export type NavigationConfig = z.infer<typeof navigationConfigSchema>;
 export type NavHref = z.infer<typeof navHrefSchema>;
 export type SectionKey = z.infer<typeof sectionKeySchema>;

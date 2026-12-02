@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteConfig } from '@/lib/config';
+import { productsConfig, siteConfig } from '@/lib/config';
 import { getContent, getNavigation, getPageSections, getSite } from '@/lib/content';
 import { fillTokens, groupConsecutiveDays } from '@/lib/content/format';
 import { localeContentSchema } from '@/lib/content/schema';
@@ -17,8 +17,9 @@ describe.each(siteConfig.locale.locales)('content (%s)', (locale) => {
       expect(service.answer).not.toMatch(/\{\w+\}/);
       expect(service.image.alt.length).toBeGreaterThan(0);
     }
-    const apex = content.services.find((s) => s.slug === 'apex');
-    expect(apex?.warrantyLabel).toMatch(/10/);
+    const first = productsConfig.find((p) => p.onSale)!;
+    const service = content.services.find((s) => s.slug === first.id);
+    expect(service?.warrantyLabel).toMatch(String(first.warrantyYears));
   });
 
   it('builds the home page section list and navigation', async () => {
