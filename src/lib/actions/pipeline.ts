@@ -1,6 +1,6 @@
 /**
  * The one mutation pipeline. Every server action runs these steps in order:
- *   origin check -> rate limit -> honeypot + Turnstile -> Zod validation -> handler -> typed result
+ *   origin check -> rate limit -> honeypot -> Zod validation -> handler -> typed result
  * Dependencies are injected so the pipeline is unit-testable without Next.js.
  */
 import { z } from 'zod';
@@ -14,8 +14,6 @@ export type PipelineDeps = {
   getRequestMeta: () => Promise<RequestMeta>;
   isAllowedOrigin: (meta: RequestMeta) => boolean;
   rateLimit: RateLimiter;
-  /** null when Turnstile is disabled in config/integrations.ts */
-  verifyTurnstile: ((token: string | undefined, ip: string) => Promise<boolean>) | null;
 };
 
 type ActionDefinition<S extends z.ZodType, R> = {
@@ -32,7 +30,6 @@ type ActionDefinition<S extends z.ZodType, R> = {
 export const actionEnvelopeSchema = z.object({
   payload: z.unknown(),
   security: z.object({
-    turnstileToken: z.string().max(4096).optional(),
     honeypot: z.string().max(500).optional(),
   }),
 });
@@ -61,9 +58,6 @@ export function createActionPipeline(deps: PipelineDeps) {
         if (security.honeypot) {
           logger.warn('action.honeypot', { action: def.name });
           return { ok: true, data: def.decoy };
-        }
-        if (deps.verifyTurnstile && !(await deps.verifyTurnstile(security.turnstileToken, meta.ip))) {
-          return fail('BOT_CHECK_FAILED');
         }
 
         const parsed = def.schema.safeParse(payload);

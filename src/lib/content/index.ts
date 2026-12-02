@@ -21,7 +21,6 @@ import {
 import type { LeadType, NavHref, PageKey } from '@/lib/config/schema';
 import { parseOrThrow } from '@/lib/config';
 import { routing } from '@/i18n/routing';
-import { publicEnv } from '@/lib/env.public';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   fillTokens,
@@ -423,7 +422,6 @@ export async function getLeadFormProps(variant: LeadType, locale: string) {
     serviceOptions: content.services.map((s) => ({ value: s.slug, label: s.name })),
     phoneRegion: region,
     privacyHref: ROUTES.privacyPolicy,
-    turnstile: integrationsConfig.turnstile.enabled ? { siteKey: publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY } : null,
   };
 }
 export type LeadFormProps = Awaited<ReturnType<typeof getLeadFormProps>>;

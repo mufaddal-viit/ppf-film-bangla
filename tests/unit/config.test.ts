@@ -46,8 +46,6 @@ describe('environment schema', () => {
     NEXT_PUBLIC_SITE_URL: 'https://www.example.ae',
     MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net',
     LEAD_NOTIFICATION_TO: 'a@example.com, b@example.com',
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-    TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   };
 
   it('accepts a development environment and treats empty values as unset', () => {

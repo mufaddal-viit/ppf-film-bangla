@@ -14,10 +14,7 @@ const fallbacks = envFallbacks({
 export const publicEnv = z
   .object({
     NEXT_PUBLIC_SITE_URL: z.url(),
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
   })
   .parse({
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || fallbacks.NEXT_PUBLIC_SITE_URL,
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY:
-      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || fallbacks.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   });

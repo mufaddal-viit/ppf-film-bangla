@@ -4,8 +4,6 @@
  */
 import { z } from 'zod';
 
-const TURNSTILE_TEST_KEY = /^[123]x0000000000000000000/;
-
 /**
  * TEMPORARY, for the first deployments: while this is false the production-only rules are skipped
  * and envFallbacks() fills unset variables, so the site deploys with only MONGODB_URI set.
@@ -15,8 +13,7 @@ const TURNSTILE_TEST_KEY = /^[123]x0000000000000000000/;
 const ENFORCE_PRODUCTION_ENV = false;
 
 /**
- * Placeholders for unset variables: the Vercel deployment URL, a dummy notification address
- * and Cloudflare's always-pass Turnstile test keys (no bot protection).
+ * Placeholders for unset variables: the Vercel deployment URL and a dummy notification address.
  */
 export function envFallbacks(source: Record<string, string | undefined>): Record<string, string> {
   if (ENFORCE_PRODUCTION_ENV) return {};
@@ -24,8 +21,6 @@ export function envFallbacks(source: Record<string, string | undefined>): Record
   return {
     NEXT_PUBLIC_SITE_URL: vercelHost ? `https://${vercelHost}` : 'http://localhost:3000',
     LEAD_NOTIFICATION_TO: 'leads@example.com',
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-    TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   };
 }
 
@@ -52,9 +47,6 @@ const envSchema = z
     RATE_LIMIT_STORE: z.enum(['upstash', 'memory']).default('memory'),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
-
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
-    TURNSTILE_SECRET_KEY: z.string().min(1),
 
     /** Cloudflare R2, for vehicle photos and stored warranty cards. All four or none. */
     R2_ACCOUNT_ID: z
@@ -91,16 +83,6 @@ const envSchema = z
         env.RATE_LIMIT_STORE === 'upstash',
         'RATE_LIMIT_STORE',
         'must be "upstash" (memory does not work across serverless instances)',
-      );
-      prodRule(
-        !TURNSTILE_TEST_KEY.test(env.TURNSTILE_SECRET_KEY),
-        'TURNSTILE_SECRET_KEY',
-        'must not be a Cloudflare test key',
-      );
-      prodRule(
-        !TURNSTILE_TEST_KEY.test(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
-        'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
-        'must not be a Cloudflare test key',
       );
     }
   });

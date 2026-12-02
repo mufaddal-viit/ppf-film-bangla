@@ -11,7 +11,6 @@ function setup(overrides: Partial<PipelineDeps> = {}) {
     getRequestMeta: async () => meta,
     isAllowedOrigin: () => true,
     rateLimit: memoryLimiter(),
-    verifyTurnstile: async (token) => token === 'good-token',
     ...overrides,
   };
   const action = createActionPipeline(deps)({
@@ -24,7 +23,7 @@ function setup(overrides: Partial<PipelineDeps> = {}) {
   return { action, handler };
 }
 
-const envelope = (payload: unknown, security: Record<string, string> = { turnstileToken: 'good-token' }) => ({
+const envelope = (payload: unknown, security: Record<string, string> = {}) => ({
   payload,
   security,
 });
@@ -51,19 +50,9 @@ describe('action pipeline', () => {
 
   it('silently returns the decoy when the honeypot is filled', async () => {
     const { action, handler } = setup();
-    const result = await action(envelope({ name: 'Bot' }, { turnstileToken: 'good-token', honeypot: 'http://spam' }));
+    const result = await action(envelope({ name: 'Bot' }, { honeypot: 'http://spam' }));
     expect(result).toEqual({ ok: true, data: { greeting: 'decoy' } });
     expect(handler).not.toHaveBeenCalled();
-  });
-
-  it('fails the bot check without a valid Turnstile token', async () => {
-    const { action } = setup();
-    await expect(action(envelope({ name: 'Sara' }, {}))).resolves.toEqual({ ok: false, code: 'BOT_CHECK_FAILED' });
-  });
-
-  it('skips Turnstile when it is disabled in config', async () => {
-    const { action } = setup({ verifyTurnstile: null });
-    await expect(action(envelope({ name: 'Sara' }, {}))).resolves.toMatchObject({ ok: true });
   });
 
   it('returns field errors from validation', async () => {

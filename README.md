@@ -4,7 +4,7 @@ Marketing site for a UAE car care studio (paint protection film, ceramic coating
 
 This is the **architecture phase**: every section is semantic, accessible and minimally styled, and reads all content from config. Visual design comes next and only needs tokens (`config/theme.ts`) and component classes (`c-*`).
 
-**Stack:** Next.js 16 (App Router, React Server Components), TypeScript strict, Tailwind CSS 4, next-intl (English + Arabic, RTL), MongoDB (official driver), Zod, React Hook Form, TanStack Query, Resend, Upstash rate limiting, Cloudflare Turnstile, Vitest, Playwright.
+**Stack:** Next.js 16 (App Router, React Server Components), TypeScript strict, Tailwind CSS 4, next-intl (English + Arabic, RTL), MongoDB (official driver), Zod, React Hook Form, TanStack Query, Resend, Upstash rate limiting, Vitest, Playwright.
 
 ## Quick start
 
@@ -16,7 +16,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-`pnpm dev` starts a local MongoDB on `mongodb://127.0.0.1:27018/` (data kept in `.data/mongo`), creates collections and indexes, then runs Next.js at http://localhost:3000. Lead notification emails are logged to the terminal instead of sent, and Turnstile uses Cloudflare's always-pass test keys.
+`pnpm dev` starts a local MongoDB on `mongodb://127.0.0.1:27018/` (data kept in `.data/mongo`), creates collections and indexes, then runs Next.js at http://localhost:3000. Lead notification emails are logged to the terminal instead of sent.
 
 | Command                     | What it does                                                 |
 | --------------------------- | ------------------------------------------------------------ |
@@ -105,7 +105,7 @@ Routing, hreflang tags, the sitemap and the language switcher pick the new local
 
 Forms (`quote`, `contact`, `callback`) share one component and one Zod schema built from `config/forms.ts`. Every submission runs through `src/lib/actions/pipeline.ts`:
 
-origin check → rate limit (per IP, per form, limits in `config/security.ts`) → honeypot + Turnstile → Zod validation (phones normalised to E.164) → MongoDB write → email to staff (sent after the response) → typed result `{ ok: true, data }` or `{ ok: false, code, fieldErrors }`.
+origin check → rate limit (per IP, per form, limits in `config/security.ts`) → honeypot → Zod validation (phones normalised to E.164) → MongoDB write → email to staff (sent after the response) → typed result `{ ok: true, data }` or `{ ok: false, code, fieldErrors }`.
 
 The visitor's first landing page, referrer and UTM parameters are stored in the browser and attached to the lead. Consent is required and stored with the policy version. Logs never contain personal data.
 
@@ -149,15 +149,15 @@ Google Tag Manager is off until you set `gtm.enabled` and `containerId` in `conf
 ## Security
 
 - Headers on every response: CSP, HSTS (on HTTPS), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP.
-- **CSP has no nonces by design.** Nonces force every page to render per request, which disables static generation. Scripts are limited to this site plus the configured third parties (Turnstile, GTM). `'unsafe-inline'` is required for Next.js's own inline bootstrap scripts. Extra hosts go in `config/security.ts`.
-- Secrets are validated by `src/lib/env.schema.ts` and only read in `server-only` modules. Production deployments must use Resend, Upstash and real Turnstile keys, otherwise validation fails.
+- **CSP has no nonces by design.** Nonces force every page to render per request, which disables static generation. Scripts are limited to this site plus the configured third parties (GTM). `'unsafe-inline'` is required for Next.js's own inline bootstrap scripts. Extra hosts go in `config/security.ts`.
+- Secrets are validated by `src/lib/env.schema.ts` and only read in `server-only` modules. Production deployments must use Resend and Upstash, otherwise validation fails.
 - `dangerouslySetInnerHTML` is only allowed for escaped JSON-LD (ESLint enforced). MDX is compiled from the repository at build time.
 
 ## Deploy to Vercel
 
 1. Import the GitHub repository in Vercel (framework: Next.js; the `vercel-build` script runs `db:setup` and then `next build`).
 2. Add integrations from the Vercel Marketplace: **MongoDB Atlas** (sets `MONGODB_URI`) and **Upstash Redis** (sets `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
-3. Set the remaining variables from `.env.example` for Production and Preview: `NEXT_PUBLIC_SITE_URL`, `MONGODB_DB`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` (a verified Resend domain), `LEAD_NOTIFICATION_TO`, `RATE_LIMIT_STORE=upstash`, and real Turnstile keys from Cloudflare.
+3. Set the remaining variables from `.env.example` for Production and Preview: `NEXT_PUBLIC_SITE_URL`, `MONGODB_DB`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` (a verified Resend domain), `LEAD_NOTIFICATION_TO`, and `RATE_LIMIT_STORE=upstash`.
 4. For vehicle photos and stored warranty cards, create a private Cloudflare R2 bucket and an R2 API token with Object Read & Write on that bucket only, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` (all four or none). Use a separate bucket for Preview.
 5. Use a separate database (or `MONGODB_DB`) for Preview so test leads stay out of production.
 6. Point the domain at Vercel and set `NEXT_PUBLIC_SITE_URL` to the canonical `https://` origin.

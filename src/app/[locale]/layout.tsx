@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Footer } from '@/components/layout/footer';
 import { FloatingActions } from '@/components/layout/floating-actions';
+import { WhatsAppButton } from '@/components/layout/whatsapp-button';
 import { Header } from '@/components/layout/header';
 import { TopBar } from '@/components/layout/top-bar';
 import { Providers } from '@/components/providers';
@@ -147,6 +148,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
                   whatsapp: t('contact.whatsapp'),
                   region: t('a11y.quickActions'),
                 }}
+              />
+            )}
+            {layoutConfig.whatsappButton.enabled && (
+              <WhatsAppButton
+                whatsappUrl={whatsappUrl}
+                label={t('contact.whatsappChat')}
+                aboveBar={layoutConfig.floatingActions.enabled}
               />
             )}
             {integrationsConfig.gtm.enabled && (

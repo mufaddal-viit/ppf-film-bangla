@@ -6,4 +6,5 @@ export const layout = {
   header: { enabled: true, showQuoteButton: true },
   footer: { enabled: true },
   floatingActions: { enabled: true, actions: ['call', 'map'] },
+  whatsappButton: { enabled: true },
 } satisfies LayoutConfig;

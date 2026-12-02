@@ -1,5 +1,5 @@
 /** Stable error codes shared by server and client. The client maps them to messages.json "form.result". */
-export type ErrorCode = 'RATE_LIMITED' | 'BOT_CHECK_FAILED' | 'VALIDATION_FAILED' | 'FORBIDDEN' | 'INTERNAL';
+export type ErrorCode = 'RATE_LIMITED' | 'VALIDATION_FAILED' | 'FORBIDDEN' | 'INTERNAL';
 
 /** Field name -> error code (a key of messages.json "form.errors"). */
 export type FieldErrors = Record<string, string>;

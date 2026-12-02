@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { submitCallback, submitContact, submitQuote } from '@/app/actions/leads';
 import { Link } from '@/i18n/navigation';
@@ -14,7 +14,6 @@ import type { ActionResult } from '@/lib/errors';
 import { getAttribution } from '@/lib/tracking/attribution';
 import { track } from '@/lib/tracking/track';
 import { buildLeadSchema, toFieldErrorCode } from '@/lib/validation/lead';
-import { Turnstile, type TurnstileHandle } from './turnstile';
 
 const ACTIONS: Record<LeadType, (input: ActionEnvelope) => Promise<ActionResult<null>>> = {
   quote: submitQuote,
@@ -41,15 +40,12 @@ export function LeadForm({
   serviceOptions,
   phoneRegion,
   privacyHref,
-  turnstile,
   defaultService,
 }: LeadFormProps & { defaultService?: string }) {
   const t = useTranslations('form');
   const locale = useLocale();
   const id = useId();
-  const turnstileRef = useRef<TurnstileHandle>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
-  const [token, setToken] = useState<string>();
 
   const schema = useMemo(
     () => buildLeadSchema({ fields, phoneRegion, serviceSlugs: serviceOptions.map((o) => o.value) }),
@@ -70,10 +66,9 @@ export function LeadForm({
     mutationFn: (values: FormValues) =>
       ACTIONS[variant]({
         payload: { ...values, context: { locale, sourcePage: window.location.pathname, ...getAttribution() } },
-        security: { turnstileToken: token, honeypot: honeypotRef.current?.value },
+        security: { honeypot: honeypotRef.current?.value },
       }),
     onSuccess: (result) => {
-      turnstileRef.current?.reset();
       if (result.ok) {
         track({ name: 'form_submit', form: variant });
         form.reset();
@@ -83,12 +78,10 @@ export function LeadForm({
         form.setError(field as keyof FormValues, { message: code });
       }
     },
-    onError: () => turnstileRef.current?.reset(),
   });
 
   const errorText = (code: string | undefined) => (code ? t(`errors.${toFieldErrorCode(code)}`) : null);
   const result = mutation.data;
-  const awaitingToken = turnstile !== null && !token;
 
   if (result?.ok) {
     return (
@@ -184,15 +177,13 @@ export function LeadForm({
         )}
       </div>
 
-      {turnstile && <Turnstile ref={turnstileRef} siteKey={turnstile.siteKey} locale={locale} onToken={setToken} />}
-
       {result && !result.ok && (
         <p role="alert" className="c-form-error c-field-error">
           {t(`result.${result.code}`)}
         </p>
       )}
 
-      <button type="submit" className="c-button" data-variant="primary" disabled={mutation.isPending || awaitingToken}>
+      <button type="submit" className="c-button" data-variant="primary" disabled={mutation.isPending}>
         {mutation.isPending ? t('submitting') : t(`submit.${variant}`)}
       </button>
     </form>

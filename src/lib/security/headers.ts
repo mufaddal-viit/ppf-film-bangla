@@ -13,7 +13,6 @@ const GTM = {
   connect: ['https://www.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],
   img: ['https://www.google-analytics.com', 'https://www.googletagmanager.com'],
 };
-const TURNSTILE = 'https://challenges.cloudflare.com';
 const GOOGLE_MAPS = 'https://www.google.com';
 
 type HeaderOptions = { isDev: boolean; https: boolean };
@@ -21,7 +20,6 @@ type HeaderOptions = { isDev: boolean; https: boolean };
 function buildCsp({ isDev, https }: HeaderOptions): string {
   const { csp } = securityConfig;
   const gtm = integrationsConfig.gtm.enabled;
-  const turnstile = integrationsConfig.turnstile.enabled;
 
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -30,14 +28,13 @@ function buildCsp({ isDev, https }: HeaderOptions): string {
       "'unsafe-inline'",
       ...(isDev ? ["'unsafe-eval'"] : []),
       ...(gtm ? GTM.script : []),
-      ...(turnstile ? [TURNSTILE] : []),
       ...csp.extraScriptSrc,
     ],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', ...(gtm ? GTM.img : []), ...csp.extraImgSrc],
     'font-src': ["'self'"],
-    'connect-src': ["'self'", ...(gtm ? GTM.connect : []), ...(turnstile ? [TURNSTILE] : []), ...csp.extraConnectSrc],
-    'frame-src': [...(turnstile ? [TURNSTILE] : []), GOOGLE_MAPS, ...csp.extraFrameSrc],
+    'connect-src': ["'self'", ...(gtm ? GTM.connect : []), ...csp.extraConnectSrc],
+    'frame-src': [GOOGLE_MAPS, ...csp.extraFrameSrc],
     'media-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

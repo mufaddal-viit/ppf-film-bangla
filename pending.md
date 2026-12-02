@@ -81,7 +81,6 @@
 ### Contact `/contact`
 
 - [ ] Form validation UX - error messages visible on mobile
-- [ ] Turnstile widget positioning on small screens
 - [ ] Test form submission end-to-end
 
 ### Blog `/blog`
@@ -129,7 +128,6 @@
 - [ ] `config/integrations.ts` - set up real GTM container ID (currently `GTM-XXXXXXX`)
 - [ ] `config/integrations.ts` - decide on WhatsApp (currently disabled)
 - [ ] `.env` - set production MongoDB URI
-- [ ] `.env` - set real Turnstile keys (currently using test keys)
 - [ ] `.env` - set real Resend API key and sender email
 - [ ] `.env` - set `NEXT_PUBLIC_SITE_URL` to production domain
 - [ ] `config/site.ts` - currency is USD, timezone is America/Chicago - verify correct

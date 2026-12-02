@@ -34,8 +34,7 @@ test('submits the contact form end to end', async ({ page }) => {
   await form.getByRole('checkbox').check();
 
   const submit = form.getByRole('button', { name: 'Send message' });
-  // Enabled once the Turnstile widget (Cloudflare test key: always passes) returns a token.
-  await expect(submit).toBeEnabled({ timeout: 20_000 });
+  await expect(submit).toBeEnabled();
   await submit.click();
 
   await expect(page.getByRole('status')).toContainText('Thank you', { timeout: 15_000 });

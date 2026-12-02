@@ -233,6 +233,8 @@ export const layoutConfigSchema = z.object({
   header: z.object({ enabled: z.boolean(), showQuoteButton: z.boolean() }),
   footer: z.object({ enabled: z.boolean() }),
   floatingActions: z.object({ enabled: z.boolean(), actions: z.array(z.enum(['call', 'map', 'whatsapp'])).nonempty() }),
+  /** Round WhatsApp button at the bottom right of every page. */
+  whatsappButton: z.object({ enabled: z.boolean() }),
 });
 
 // ---------------------------------------------------------------- theme
@@ -320,7 +322,6 @@ export const integrationsConfigSchema = z.object({
   gtm: z.object({ enabled: z.boolean(), containerId: z.string().regex(/^GTM-[A-Z0-9]+$/) }),
   /** `enabled: false` hides every WhatsApp link (top bar, contact section). */
   whatsapp: z.object({ enabled: z.boolean(), number: e164 }),
-  turnstile: z.object({ enabled: z.boolean() }),
 });
 
 // ---------------------------------------------------------------- forms
