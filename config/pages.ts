@@ -11,11 +11,9 @@ export const pages = {
       { key: 'hero', enabled: true, contentRef: 'home-hero' },
       { key: 'showcase', enabled: true, contentRef: 'home-showcase' },
       { key: 'trustStrip', enabled: true, contentRef: 'home-trust' },
-      { key: 'servicesGrid', enabled: true, contentRef: 'home-services' },
       { key: 'climate', enabled: true, contentRef: 'home-features' },
-      { key: 'whyChooseUs', enabled: true, contentRef: 'home-why' },
+      { key: 'servicesGrid', enabled: true, contentRef: 'home-services' },
       { key: 'climate', enabled: true, contentRef: 'home-technology' },
-      { key: 'facility', enabled: true, contentRef: 'home-promise' },
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],
   },
@@ -39,9 +37,11 @@ export const pages = {
   },
   about: {
     sections: [
+      // Who we are, who leads it, how we work, what we promise, then contact.
       { key: 'story', enabled: true, contentRef: 'home-about' },
       { key: 'story', enabled: true, contentRef: 'home-founder' },
       { key: 'whyChooseUs', enabled: true, contentRef: 'home-why' },
+      { key: 'facility', enabled: true, contentRef: 'home-promise' },
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],
   },

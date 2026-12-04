@@ -68,13 +68,14 @@
     @apply mt-0 max-w-xl border-s-2 border-primary ps-5 text-base sm:text-lg lg:mb-2;
   }
 
-  /* Four open columns on one hairline; the numerals scale with the row, not with the viewport. */
+  /* Open columns on one hairline. The numerals are sized from the row: one size in every column, the
+   * largest at which the longest value ("1,000+", about 3.9em) fits its column on one line. */
   .c-trust-strip .c-stats {
     @apply gap-0 border-t border-border;
     container-type: inline-size;
   }
   .c-trust-strip .c-stat {
-    @apply relative gap-4 border-s-0 py-8 ps-0 pe-4 sm:py-10;
+    @apply relative min-w-0 gap-4 border-s-0 py-8 ps-0 pe-4 sm:py-10;
   }
   .c-trust-strip .c-stat:nth-child(even) {
     @apply border-s border-border ps-5 sm:ps-8;
@@ -98,11 +99,13 @@
     @apply leading-[0.85] font-black;
     font-family: var(--font-display);
     font-stretch: 125%;
-    font-size: clamp(3rem, 16cqi, 6rem);
+    /* (column width - 3rem of padding) / 4.1, with two columns here and four from lg. */
+    font-size: clamp(1.5rem, calc(12cqi - 0.75rem), 6rem);
+    white-space: nowrap;
   }
   @media (min-width: 64rem) {
     .c-trust-strip .c-stat-value {
-      font-size: clamp(4.5rem, 8.4cqi, 7rem);
+      font-size: clamp(2.5rem, calc(6.1cqi - 0.75rem), 6rem);
     }
   }
   .c-trust-strip .c-stat-suffix {
@@ -258,6 +261,10 @@
     }
     & .c-points {
       @apply gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8 xl:gap-x-12;
+    }
+    /* 3, 6 or 9 points: three columns, so no row is left half empty. */
+    & .c-points:has(> li:nth-child(3n):last-child) {
+      @apply lg:grid-cols-3 lg:gap-x-12 xl:gap-x-16;
     }
     & .c-points-item {
       --rule: 0.18;

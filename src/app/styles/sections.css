@@ -7,6 +7,10 @@
     @apply relative overflow-clip bg-background py-16 text-foreground sm:py-24;
     counter-increment: section;
   }
+  /* Story blocks carry their own eyebrow instead of a number, so they are not counted. */
+  .c-section[data-section='story'] {
+    counter-increment: none;
+  }
   .c-section[data-section='climate'],
   .c-section[data-section='packages'],
   .c-section[data-section='facility'],

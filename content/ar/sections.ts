@@ -234,6 +234,18 @@ export const sections: LocaleContentInput['sections'] = {
         alt: 'سيارة SUV مرسوم على هيكلها خطوط ألواح فيلم حماية الطلاء',
         width: 1200,
         height: 800,
+        comparison: {
+          before: {
+            src: '/images/facility/3.jpg',
+            alt: 'السيارة نفسها قبل الحماية، بالأبيض والأسود',
+            width: 1200,
+            height: 800,
+          },
+          beforeEffect: 'grayscale',
+          beforeLabel: 'قبل',
+          afterLabel: 'بعد',
+          handleLabel: 'اسحب للمقارنة بين قبل وبعد',
+        },
       },
     ],
     stats: [],

@@ -241,6 +241,19 @@ export const sections: LocaleContentInput['sections'] = {
         alt: 'SUV with paint protection film panel outlines traced over the bodywork',
         width: 1200,
         height: 800,
+        // Stand-in: the same photo in black and white. Swap in a real before photo and set beforeEffect: 'none'.
+        comparison: {
+          before: {
+            src: '/images/facility/3.jpg',
+            alt: 'The same SUV before protection, in black and white',
+            width: 1200,
+            height: 800,
+          },
+          beforeEffect: 'grayscale',
+          beforeLabel: 'Before',
+          afterLabel: 'After',
+          handleLabel: 'Drag to compare before and after',
+        },
       },
     ],
     stats: [],

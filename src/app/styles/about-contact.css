@@ -113,6 +113,10 @@
   .c-promise-photo:hover .c-promise-image {
     transform: scale(1.05);
   }
+  /* No hover zoom on a before/after slider: it would move under the pointer while dragging. */
+  .c-promise-photo:hover .c-comparison .c-promise-image {
+    transform: none;
+  }
 
   @keyframes c-promise-pan {
     from {

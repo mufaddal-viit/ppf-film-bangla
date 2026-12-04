@@ -28,14 +28,9 @@
       scale: 1.2;
     }
   }
-  @keyframes c-progress {
-    from {
-      scale: 0 1;
-    }
-  }
 
   /*
-   * Scroll-driven motion: reveals, image settle and the header progress line are tied
+   * Scroll-driven motion: reveals and image settle are tied
    * to the scroll position itself (no JavaScript, no layout cost). Browsers without scroll
    * timelines, and visitors who prefer reduced motion, simply get the finished layout.
    */
@@ -74,11 +69,6 @@
         animation: c-zoom-settle linear both;
         animation-timeline: view();
         animation-range: entry 0% cover 55%;
-      }
-      .c-header::after {
-        @apply fixed inset-x-0 top-0 h-0.5 origin-left bg-primary content-[''] rtl:origin-right;
-        animation: c-progress linear both;
-        animation-timeline: scroll(root);
       }
     }
   }

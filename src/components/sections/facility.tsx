@@ -1,8 +1,12 @@
 import Image from 'next/image';
+import { Comparison, ComparisonHandle, ComparisonItem } from '@/components/ui/comparison';
 import { Section } from '@/components/ui/section';
 import { formatNumber } from '@/lib/content/format';
 import type { SectionProps } from './types';
 
+const PAIR_SIZES = '(min-width: 1024px) 40vw, (min-width: 640px) 50vw, 75vw';
+
+/** Our promise: statement, a lead photo and a pair of photos; a photo with `comparison` is a before/after slider. */
 export function Facility({ section, data }: SectionProps<'facility'>) {
   const [lead, ...rest] = section.photos;
 
@@ -45,14 +49,43 @@ export function Facility({ section, data }: SectionProps<'facility'>) {
             {rest.map((photo) => (
               <li key={photo.src} className="c-promise-photo" data-reveal>
                 <div className="c-promise-frame">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    sizes="(min-width: 1024px) 40vw, (min-width: 640px) 50vw, 75vw"
-                    className="c-promise-image"
-                  />
+                  {photo.comparison ? (
+                    <Comparison>
+                      <ComparisonItem position="start" label={photo.comparison.beforeLabel}>
+                        <Image
+                          src={photo.comparison.before.src}
+                          alt={photo.comparison.before.alt}
+                          width={photo.comparison.before.width}
+                          height={photo.comparison.before.height}
+                          sizes={PAIR_SIZES}
+                          draggable={false}
+                          data-effect={photo.comparison.beforeEffect}
+                          className="c-promise-image"
+                        />
+                      </ComparisonItem>
+                      <ComparisonItem position="end" label={photo.comparison.afterLabel}>
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt}
+                          width={photo.width}
+                          height={photo.height}
+                          sizes={PAIR_SIZES}
+                          draggable={false}
+                          className="c-promise-image"
+                        />
+                      </ComparisonItem>
+                      <ComparisonHandle label={photo.comparison.handleLabel} />
+                    </Comparison>
+                  ) : (
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      width={photo.width}
+                      height={photo.height}
+                      sizes={PAIR_SIZES}
+                      className="c-promise-image"
+                    />
+                  )}
                 </div>
               </li>
             ))}

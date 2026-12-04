@@ -97,7 +97,22 @@ const sectionContentSchemas = {
   facility: z.object({
     heading: text,
     intro: text,
-    photos: z.array(imageSchema),
+    photos: z.array(
+      imageSchema.extend({
+        /** Show this photo as the "after" side of a before/after slider. */
+        comparison: z
+          .object({
+            before: imageSchema,
+            /** grayscale: the before side is this same photo in black and white (a stand-in). */
+            beforeEffect: z.enum(['none', 'grayscale']).default('none'),
+            beforeLabel: text,
+            afterLabel: text,
+            /** Accessible name of the slider handle. */
+            handleLabel: text,
+          })
+          .optional(),
+      }),
+    ),
     stats: z.array(statSchema),
   }),
   process: z.object({
