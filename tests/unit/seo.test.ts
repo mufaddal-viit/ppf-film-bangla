@@ -58,7 +58,7 @@ describe.each(siteConfig.locale.locales)('search snippets (%s)', (locale) => {
 });
 
 describe('copy', () => {
-  // Service pages are excluded until the client decides the service line-up (plan.md).
+  // Service pages are excluded until the client decides the service line-up.
   const files = [
     'config/site.ts',
     ...siteConfig.locale.locales.flatMap((l) => [

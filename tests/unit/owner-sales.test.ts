@@ -1,7 +1,7 @@
 /**
  * The normal version, against a real (in-memory) MongoDB: the owner records a sale straight to a
  * car owner and issues the warranty, with the vendor portal switched off. Also covers the security
- * fixes that came with it (A to G in plan.md).
+ * fixes that came with it (A to G).
  */
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import type * as ConfigModule from '@/lib/config';
