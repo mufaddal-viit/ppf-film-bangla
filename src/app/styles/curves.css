@@ -23,6 +23,10 @@
   .c-showcase {
     margin-top: calc(var(--curve) * -1);
   }
+  /* The reel's title starts below the hero's curve instead of under it. */
+  .c-showcase-head {
+    padding-top: calc(var(--curve) + 1.5rem);
+  }
 
   /* A light section that follows a dark band rises over it with rounded shoulders. */
   [data-tone='inverse'] + .c-section:not([data-tone='inverse']) {

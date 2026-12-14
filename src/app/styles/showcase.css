@@ -138,7 +138,8 @@
          * so the timeline's viewport is inset by the header height. On that timeline the stage is
          * pinned between cover 1/(n+1) and cover n/(n+1), where n is the number of slides.
          */
-        --header-h: 4.8125rem;
+        /* The sticky header's height plus its 1px border: 4.25rem on phones, 4.75rem from lg. */
+        --header-h: 4.3125rem;
         --stage-h: calc(100svh - var(--header-h));
         --slant: 9vw;
         --step: calc(100vw - var(--slant));
@@ -147,6 +148,11 @@
         height: calc(var(--slides) * var(--stage-h));
         view-timeline: --showcase block;
         view-timeline-inset: var(--header-h) 0px;
+      }
+      @media (min-width: 64rem) {
+        .c-showcase {
+          --header-h: 4.8125rem;
+        }
       }
       .c-showcase-pin {
         @apply sticky;

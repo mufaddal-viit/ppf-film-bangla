@@ -26,7 +26,10 @@ export function Footer({
   labels: FooterLabels;
 }) {
   return (
-    <footer data-tone="inverse" className="c-footer bg-background pb-24 text-foreground lg:pb-0">
+    <footer
+      data-tone="inverse"
+      className="c-footer bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] text-foreground lg:pb-0"
+    >
       <div className="c-footer-brand">
         <div className="c-container">
           {/* Decorative wordmark; the business name is read from the contact block below. */}

@@ -56,6 +56,8 @@ export const viewport: Viewport = {
   themeColor: themeBackground(),
   width: 'device-width',
   initialScale: 1,
+  // Lets env(safe-area-inset-*) report the notch and home indicator, which the fixed bars pad for.
+  viewportFit: 'cover',
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {

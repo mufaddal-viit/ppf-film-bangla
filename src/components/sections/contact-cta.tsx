@@ -25,6 +25,11 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
       className="c-contact-cta"
     >
       <div className="c-contact-stage" data-map={hasMap || undefined}>
+        {/* Source order is the phone order (form, map, details), so keyboard and reading order match it. */}
+        <div className="c-contact-form">
+          <LazyLeadForm {...data.leadForms[section.formVariant]} />
+        </div>
+
         {hasMap && site.mapEmbedUrl && (
           <div className="c-contact-map">
             <iframe
@@ -115,10 +120,6 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
               </TrackedLink>
             )}
           </div>
-        </div>
-
-        <div className="c-contact-form">
-          <LazyLeadForm {...data.leadForms[section.formVariant]} />
         </div>
       </div>
     </Section>

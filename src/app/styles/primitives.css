@@ -132,7 +132,7 @@
     clip-path: inset(0 calc(100% - var(--position)) 0 0);
   }
   .c-comparison-label {
-    @apply absolute top-3 rounded-full px-2.5 py-1 text-[0.6875rem] font-bold tracking-wider uppercase;
+    @apply absolute top-3 rounded-full px-2.5 py-1 text-xs font-bold tracking-wider uppercase;
     color: white;
     background: color-mix(in oklab, black 55%, transparent);
     backdrop-filter: blur(6px);
@@ -151,7 +151,7 @@
     box-shadow: 0 0 12px color-mix(in oklab, black 35%, transparent);
   }
   .c-comparison-knob {
-    @apply absolute top-1/2 left-1/2 grid size-10 place-items-center rounded-full shadow-lg;
+    @apply absolute top-1/2 left-1/2 grid size-11 place-items-center rounded-full shadow-lg;
     background: white;
     color: black;
     translate: -50% -50%;

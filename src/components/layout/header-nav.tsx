@@ -1,11 +1,13 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Phone, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { WhatsAppIcon } from '@/components/icons/brand';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { NavItem, SiteView } from '@/lib/content';
+import { HeaderLogo } from './header-logo';
 
 interface HeaderNavProps {
   items: NavItem[];
@@ -14,15 +16,43 @@ interface HeaderNavProps {
   whatsappUrl?: string;
 }
 
+/** The menu sheet is for screens below lg (1024px). */
+const DESKTOP_QUERY = '(min-width: 64rem)';
+
+const noopSubscribe = () => () => {};
+/** True once hydrated on the client, so the sheet can be portalled to <body>. */
+const useIsClient = () =>
+  useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+
+/** Three bars that fold into an X. Square, no frame: it reads as part of the header. */
+function BurgerIcon({ open }: { open: boolean }) {
+  return (
+    <span className="c-burger" data-open={open || undefined} aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
   const pathname = usePathname();
+  const isClient = useIsClient();
   const menuId = useId();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  // Close menus on route change
+  // Close menus on route change.
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
@@ -30,56 +60,250 @@ export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) 
     setProductsOpen(false);
   }
 
-  // Handle Escape key
+  // Escape closes everything.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setDrawerOpen(false);
         setProductsOpen(false);
       }
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Lock body scroll when mobile drawer is open
+  // Desktop products panel opened by click (or touch on a tablet in landscape): a tap outside closes it.
   useEffect(() => {
-    if (drawerOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (!productsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!desktopNavRef.current?.contains(e.target as Node)) setProductsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [productsOpen]);
+
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    },
+    [],
+  );
+
+  // While the sheet is open: lock page scroll, move focus into it, keep Tab inside it, and close it
+  // if the window grows to desktop width (the sheet is hidden there but the scroll lock would stay).
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const sheet = sheetRef.current;
+    const trigger = triggerRef.current;
+    const root = document.documentElement;
+    root.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus({ preventScroll: true });
+
+    const trapTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !sheet) return;
+      const focusable = sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const onBreakpoint = () => desktop.matches && setDrawerOpen(false);
+
+    document.addEventListener('keydown', trapTab);
+    desktop.addEventListener('change', onBreakpoint);
     return () => {
+      document.removeEventListener('keydown', trapTab);
+      desktop.removeEventListener('change', onBreakpoint);
+      root.style.overflow = '';
       document.body.style.overflow = '';
+      const active = document.activeElement;
+      if (!active || active === document.body || sheet?.contains(active)) trigger?.focus({ preventScroll: true });
     };
   }, [drawerOpen]);
 
-  // Desktop hover delay handlers so cursor travel doesn't glitch
+  // Desktop hover delay so cursor travel doesn't flicker the panel.
   const handleMouseEnterProducts = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setProductsOpen(true);
   };
-
   const handleMouseLeaveProducts = () => {
-    timeoutRef.current = setTimeout(() => {
-      setProductsOpen(false);
-    }, 180);
+    timeoutRef.current = setTimeout(() => setProductsOpen(false), 180);
   };
+
+  const closeDrawer = () => setDrawerOpen(false);
+
+  // Stagger index for the sheet's entrance animation.
+  let stagger = 0;
+  const nextIndex = () => stagger++;
+
+  const sheet = (
+    <>
+      <div
+        className="c-sheet-backdrop lg:hidden"
+        data-open={drawerOpen || undefined}
+        onClick={closeDrawer}
+        aria-hidden="true"
+      />
+
+      <div
+        ref={sheetRef}
+        id={menuId}
+        // Closed, the sheet only slides off-screen: inert keeps it out of the tab order and the accessibility tree.
+        inert={!drawerOpen}
+        className="c-sheet lg:hidden"
+        data-open={drawerOpen || undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-label={labels.nav}
+      >
+        {/* Same height and layout as the site header, so the brand stays put when the sheet opens. */}
+        <div className="c-sheet-top">
+          <Link
+            href="/"
+            className="flex min-h-11 min-w-0 items-center"
+            onClick={closeDrawer}
+            aria-label={site ? `${site.name}, ${labels.home ?? ''}` : labels.home}
+          >
+            <HeaderLogo alt={site?.name ?? ''} />
+          </Link>
+          <button ref={closeRef} type="button" className="c-burger-btn" aria-label={labels.close} onClick={closeDrawer}>
+            <BurgerIcon open={drawerOpen} />
+          </button>
+        </div>
+
+        <nav aria-label={labels.nav} className="c-sheet-body">
+          <ul className="c-sheet-list">
+            {items.map((item) => {
+              const current = pathname === item.href;
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+
+              if (!hasChildren) {
+                return (
+                  <li key={item.href} className="c-sheet-item" style={{ '--i': nextIndex() } as CSSProperties}>
+                    <Link
+                      href={item.href}
+                      className="c-sheet-link"
+                      aria-current={current ? 'page' : undefined}
+                      onClick={closeDrawer}
+                    >
+                      <span className="min-w-0">
+                        <span className="block">{item.label}</span>
+                        {item.href === '/about' && (
+                          <span className="c-sheet-link-note">Studio Story & Cleanroom Standards</span>
+                        )}
+                        {item.href === '/contact' && (
+                          <span className="c-sheet-link-note">Concierge, Hours & Directions</span>
+                        )}
+                      </span>
+                      <ArrowUpRight
+                        className="size-5 shrink-0 text-muted-foreground rtl:-scale-x-100"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              }
+
+              const sectionActive = current || item.children!.some((child) => pathname === child.href);
+              return (
+                <li key={item.href} className="c-sheet-item" style={{ '--i': nextIndex() } as CSSProperties}>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={item.href}
+                      className="c-sheet-link flex-1"
+                      aria-current={current ? 'page' : undefined}
+                      data-section={sectionActive || undefined}
+                      onClick={closeDrawer}
+                    >
+                      {item.label}
+                    </Link>
+                    <button
+                      type="button"
+                      className="c-sheet-toggle"
+                      aria-expanded={mobileAccordionOpen}
+                      aria-controls={`${menuId}-sub`}
+                      aria-label={item.label}
+                      onClick={() => setMobileAccordionOpen((v) => !v)}
+                    >
+                      <ChevronDown
+                        className="size-5 transition-transform duration-300"
+                        style={{ transform: mobileAccordionOpen ? 'rotate(180deg)' : undefined }}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  <div id={`${menuId}-sub`} className="c-sheet-sub" data-open={mobileAccordionOpen || undefined}>
+                    <ul className="min-h-0 overflow-hidden">
+                      {item.children!.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            className="c-sheet-sublink"
+                            aria-current={pathname === child.href ? 'page' : undefined}
+                            onClick={closeDrawer}
+                            tabIndex={mobileAccordionOpen ? undefined : -1}
+                          >
+                            <span className="truncate">{child.label}</span>
+                            {child.badge && <span className="c-badge-pill shrink-0">{child.badge}</span>}
+                            <ArrowRight
+                              className="ms-auto size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Always visible: pinned under the scrolling links, above the home indicator. */}
+        <div className="c-sheet-footer">
+          {whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="c-sheet-btn"
+              data-variant="whatsapp"
+            >
+              <WhatsAppIcon className="size-5" />
+              <span>WhatsApp</span>
+            </a>
+          )}
+          <Link href="/contact" className="c-sheet-btn" data-variant="primary" onClick={closeDrawer}>
+            <span>{labels.quote ?? 'Contact us'}</span>
+            <ArrowUpRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <>
       {/* ========================================================
           DESKTOP NAVIGATION (Screen >= lg)
-          Floating Aero-Crystal Capsule with Specular Reflections
       ======================================================== */}
-      <nav aria-label={labels.nav} className="c-desktop-nav relative hidden items-center lg:flex">
+      <nav ref={desktopNavRef} aria-label={labels.nav} className="c-desktop-nav relative hidden items-center lg:flex">
         <ul className="c-desktop-nav-list">
           {items.map((item) => {
             const current = pathname === item.href;
             const hasChildren = Boolean(item.children && item.children.length > 0);
             const inSection = current || (hasChildren && item.children!.some((child) => pathname === child.href));
 
-            // 1. PRODUCTS SUB-NAV (Mega-Menu)
             if (hasChildren) {
               // Every child is a product except the trailing "All products" link.
               const productItems = item.children!.filter((c) => c.slug);
@@ -171,7 +395,6 @@ export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) 
               );
             }
 
-            // 2. DIRECT NAV PILL (About, Contact, etc.)
             return (
               <li key={item.href}>
                 <Link
@@ -188,194 +411,23 @@ export function HeaderNav({ items, labels, site, whatsappUrl }: HeaderNavProps) 
       </nav>
 
       {/* ========================================================
-          MOBILE HAMBURGER TRIGGER BUTTON (Screen < lg)
+          MOBILE MENU (Screen < lg)
       ======================================================== */}
       <button
+        ref={triggerRef}
         type="button"
-        className="c-mobile-hamburger-btn flex size-10 items-center justify-center rounded-full border border-border/80 bg-surface/80 text-foreground shadow-xs transition-colors hover:bg-muted lg:hidden"
+        className="c-burger-btn -me-2.5 lg:hidden"
         aria-label={labels.open}
         aria-expanded={drawerOpen}
         aria-controls={menuId}
         onClick={() => setDrawerOpen(true)}
       >
-        <Menu className="size-5" aria-hidden="true" />
+        <BurgerIcon open={false} />
       </button>
 
-      {/* ========================================================
-          MOBILE DRAWER SHEET (Screen < lg)
-      ======================================================== */}
-      {/* Backdrop Overlay */}
-      <div
-        className={`c-mobile-backdrop fixed inset-0 z-50 transition-opacity duration-300 lg:hidden ${
-          drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-        onClick={() => setDrawerOpen(false)}
-        aria-hidden="true"
-      />
-
-      {/* Slide-in Sheet */}
-      <div
-        id={menuId}
-        className={`c-mobile-sheet fixed inset-y-0 end-0 z-50 flex w-full flex-col border-s border-border transition-transform duration-300 ease-out sm:max-w-md lg:hidden ${
-          drawerOpen ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'
-        }`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={labels.nav}
-      >
-        {/* Drawer Header with Logo and Circular Close Button */}
-        <div className="flex shrink-0 items-center justify-between border-b border-border/80 bg-background px-6 py-4">
-          {site && (
-            <Link
-              href="/"
-              className="flex items-center gap-2"
-              onClick={() => setDrawerOpen(false)}
-              aria-label={site.name}
-            >
-              <Image
-                src={site.logo.src}
-                alt={site.name}
-                width={site.logo.width}
-                height={site.logo.height}
-                className="h-8 w-auto"
-              />
-            </Link>
-          )}
-
-          {/* Prominent Circular Close Button */}
-          <button
-            type="button"
-            className="flex size-10 items-center justify-center rounded-full border border-border bg-muted/80 text-foreground shadow-xs transition-all hover:border-foreground/40 hover:bg-muted focus:ring-2 focus:ring-primary focus:outline-none"
-            aria-label={labels.close}
-            onClick={() => setDrawerOpen(false)}
-          >
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Drawer Body - Scrollable Navigation Links */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4 pb-12">
-          <ul className="flex flex-col divide-y divide-border/50">
-            {items.map((item) => {
-              const current = pathname === item.href;
-              const hasChildren = Boolean(item.children && item.children.length > 0);
-
-              if (!hasChildren) {
-                return (
-                  <li key={item.href} className="py-2.5">
-                    <Link
-                      href={item.href}
-                      className={`flex items-center justify-between py-1.5 text-base font-semibold transition-colors ${
-                        current ? 'text-primary' : 'text-foreground hover:text-primary'
-                      }`}
-                      aria-current={current ? 'page' : undefined}
-                      onClick={() => setDrawerOpen(false)}
-                    >
-                      <div>
-                        <span>{item.label}</span>
-                        {item.href === '/about' && (
-                          <p className="text-xs font-normal text-muted-foreground">
-                            Studio Story & Cleanroom Standards
-                          </p>
-                        )}
-                        {item.href === '/contact' && (
-                          <p className="text-xs font-normal text-muted-foreground">Concierge, Hours & Directions</p>
-                        )}
-                      </div>
-                      <ArrowUpRight className="size-4 text-muted-foreground rtl:-scale-x-100" />
-                    </Link>
-                  </li>
-                );
-              }
-
-              return (
-                <li key={item.href} className="py-2.5">
-                  <div className="flex items-center justify-between py-1.5">
-                    <Link
-                      href={item.href}
-                      className={`text-base font-semibold transition-colors ${
-                        current ? 'text-primary' : 'text-foreground hover:text-primary'
-                      }`}
-                      onClick={() => setDrawerOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
-                    <button
-                      type="button"
-                      className="flex size-9 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground transition-colors hover:text-foreground"
-                      aria-expanded={mobileAccordionOpen}
-                      aria-label={`${item.label} submenu`}
-                      onClick={() => setMobileAccordionOpen((v) => !v)}
-                    >
-                      <ChevronDown
-                        className={`size-4 transition-transform duration-200 ${
-                          mobileAccordionOpen ? 'rotate-180 text-primary' : ''
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Mobile Collapsible Submenu */}
-                  {mobileAccordionOpen && (
-                    <div className="mt-2 space-y-1.5 border-s-2 border-border/80 ps-2">
-                      {item.children!.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          className="flex items-center justify-between rounded-lg bg-surface/50 p-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-                          onClick={() => setDrawerOpen(false)}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate">{child.label}</span>
-                            {child.badge && (
-                              <span className="c-badge-pill py-0.2 px-1.5 text-[0.62rem]">{child.badge}</span>
-                            )}
-                          </div>
-                          <ArrowRight className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Drawer Footer - Contact Quick Actions */}
-        <div className="shrink-0 space-y-3 border-t border-border/80 bg-surface p-6">
-          {site?.phone && (
-            <a
-              href={`tel:${site.phone.e164}`}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface py-2.5 text-sm font-semibold text-foreground shadow-xs transition-colors hover:bg-muted"
-            >
-              <Phone className="size-4 text-primary" />
-              <span dir="ltr">{site.phone.display}</span>
-            </a>
-          )}
-
-          {whatsappUrl && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-success/30 bg-success/10 py-2.5 text-sm font-semibold text-success shadow-xs transition-colors hover:bg-success/20"
-            >
-              <WhatsAppIcon className="size-4" />
-              <span>WhatsApp Studio</span>
-            </a>
-          )}
-
-          <Link
-            href="/contact"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-md transition-colors hover:bg-primary/90"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <span>{labels.quote ?? 'Contact Us'}</span>
-            <ArrowUpRight className="size-4 rtl:-scale-x-100" />
-          </Link>
-        </div>
-      </div>
+      {/* Portalled to <body>: the header's backdrop-filter would otherwise become the containing
+          block for these fixed layers and clip them to the header's 68px. */}
+      {isClient && createPortal(sheet, document.body)}
     </>
   );
 }

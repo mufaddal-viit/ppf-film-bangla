@@ -10,6 +10,11 @@ const env = parseEnv(process.env);
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Dev only: let phones and other devices on the local network load dev assets and HMR
+  // (e.g. http://192.168.x.x:3000). Has no effect on `next build` / production.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
+  // The dev-only "N" badge sat on the mobile menu's buttons when testing on a phone. Errors still show.
+  devIndicators: false,
   experimental: {
     serverActions: {
       // Vehicle photos (max 2.5 MB, shrunk in the browser first) plus the multipart overhead.
@@ -18,6 +23,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Default list minus 3840: the widest layout is 1440px, so 2x needs at most ~2880 and 2560 is plenty.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560],
   },
   async headers() {
     return [

@@ -316,7 +316,7 @@
     @apply min-w-0;
   }
   .c-product-heading {
-    @apply mb-8 text-2xl sm:text-4xl;
+    @apply mb-8 text-2xl break-words sm:text-4xl;
   }
   /* First paragraph reads as a standfirst. */
   .c-product-copy p {
@@ -339,6 +339,7 @@
   }
   .c-product-spec dt {
     @apply text-xs font-semibold text-muted-foreground ltr:tracking-widest ltr:uppercase;
+    overflow-wrap: anywhere;
   }
   .c-product-spec dd {
     @apply font-heading text-2xl leading-none font-extrabold sm:text-4xl ltr:tracking-tight rtl:leading-snug;
@@ -394,10 +395,10 @@
     @apply border-t border-border bg-surface py-14 sm:py-20;
   }
   .c-product-related > .c-container {
-    @apply grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start lg:gap-16;
+    @apply grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start lg:gap-16;
   }
   .c-product-related-list {
-    @apply grid sm:grid-cols-2 sm:gap-x-12;
+    @apply grid grid-cols-1 sm:grid-cols-2 sm:gap-x-12;
     counter-reset: related;
   }
   .c-product-related-list li {

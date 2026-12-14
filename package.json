@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:responsive": "playwright test -c playwright.responsive.config.ts",
+    "audit:report": "tsx scripts/responsive-report.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",

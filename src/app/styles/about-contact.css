@@ -212,7 +212,7 @@
     @apply text-base leading-relaxed;
   }
   .c-contact-phone {
-    @apply font-heading text-3xl leading-none font-extrabold transition-colors duration-300 hover:text-primary sm:text-4xl;
+    @apply inline-flex min-h-11 items-center font-heading text-3xl leading-none font-extrabold transition-colors duration-300 hover:text-primary sm:text-4xl;
   }
   .c-contact-actions {
     @apply flex flex-wrap gap-2 border-t border-border pt-5;
@@ -294,19 +294,22 @@
     .c-contact-stage[data-map] .c-contact-map {
       @apply absolute inset-0 order-none h-auto rounded-[2.75rem];
     }
+    /* Details on the start side, form on the end side, as before the form moved first in the source. */
     .c-contact-stage[data-map] .c-contact-details {
-      @apply order-none mx-0 mt-0 max-w-sm;
+      @apply order-1 mx-0 mt-0 max-w-sm;
     }
     .c-contact-stage[data-map] .c-contact-form {
-      @apply order-none self-center;
+      @apply order-2 self-center;
     }
     /* Without a map the two cards simply sit side by side. */
     .c-contact-stage:not([data-map]) {
       @apply grid grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start gap-8;
     }
-    .c-contact-stage:not([data-map]) .c-contact-details,
+    .c-contact-stage:not([data-map]) .c-contact-details {
+      @apply order-1;
+    }
     .c-contact-stage:not([data-map]) .c-contact-form {
-      @apply order-none;
+      @apply order-2;
     }
   }
 

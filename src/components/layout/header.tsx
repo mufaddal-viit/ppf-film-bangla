@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
-import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import type { NavItem, SiteView } from '@/lib/content';
+import { HeaderLogo } from './header-logo';
 import { HeaderNav } from './header-nav';
 import { HeaderShell } from './header-shell';
 
@@ -21,23 +21,17 @@ export function Header({
   return (
     <HeaderShell>
       <div className="c-container flex h-full items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <Link href="/" className="c-logo flex shrink-0 items-center" aria-label={`${site.name}, ${labels.home}`}>
-          <Image
-            src={site.logo.src}
-            alt={site.name}
-            width={site.logo.width}
-            height={site.logo.height}
-            className="h-8 w-auto transition-transform hover:scale-[1.02] sm:h-9"
-            loading="eager"
-            priority
-          />
+        <Link
+          href="/"
+          className="c-logo flex min-h-11 min-w-0 shrink-0 items-center"
+          aria-label={`${site.name}, ${labels.home}`}
+        >
+          <HeaderLogo alt={site.name} className="transition-transform hover:scale-[1.02]" />
         </Link>
 
-        {/* Center / Navigation and Mobile Controls */}
         <HeaderNav items={items} labels={labels} site={site} whatsappUrl={whatsappUrl} />
 
-        {/* Desktop CTA Action Button */}
+        {/* Desktop CTA */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {showQuoteButton && (
             <Link

@@ -18,7 +18,7 @@
   }
   /* Search panel: one quiet surface, input and button the same height and corner shape. */
   .c-warranty-search {
-    @apply mx-auto mt-10 grid max-w-xl gap-3 rounded-3xl border border-border bg-background p-5 sm:p-7;
+    @apply mx-auto mt-10 grid max-w-xl grid-cols-1 gap-3 rounded-3xl border border-border bg-background p-5 sm:p-7;
     box-shadow: 0 10px 30px -18px color-mix(in oklab, var(--foreground) 35%, transparent);
   }
   .c-warranty-search label {
@@ -28,7 +28,7 @@
     @apply flex flex-col gap-3 sm:flex-row sm:items-stretch;
   }
   .c-warranty-search-row .c-input {
-    @apply min-h-14 flex-1 rounded-2xl bg-background px-5 text-center font-mono text-lg tracking-wider uppercase sm:text-start;
+    @apply min-h-14 min-w-0 flex-1 rounded-2xl bg-background px-5 text-center font-mono text-lg tracking-wider uppercase sm:text-start;
   }
   .c-warranty-search-row .c-input::placeholder {
     @apply tracking-wider text-muted-foreground/60 normal-case;

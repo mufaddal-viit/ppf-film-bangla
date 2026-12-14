@@ -50,3 +50,6 @@ next-env.d.ts
 /playwright-report
 /test-results
 /.lighthouseci
+
+# responsive audit: screenshots and raw data (the Markdown reports are kept)
+/audit/*/

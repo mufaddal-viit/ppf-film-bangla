@@ -154,15 +154,18 @@ export function LeadForm({
       </div>
 
       <div className="c-field">
-        <div className="flex items-start gap-2">
-          <input
-            id={`${id}-consent`}
-            type="checkbox"
-            className="mt-1 size-5"
-            aria-invalid={form.formState.errors.consent ? true : undefined}
-            aria-describedby={form.formState.errors.consent ? `${id}-consent-error` : undefined}
-            {...form.register('consent')}
-          />
+        <div className="flex items-start gap-1">
+          {/* A 44px box around the 20px checkbox, so the tap target is big enough on its own. */}
+          <label className="-ms-3 -mt-2.5 grid size-11 shrink-0 cursor-pointer place-items-center">
+            <input
+              id={`${id}-consent`}
+              type="checkbox"
+              className="size-5"
+              aria-invalid={form.formState.errors.consent ? true : undefined}
+              aria-describedby={form.formState.errors.consent ? `${id}-consent-error` : undefined}
+              {...form.register('consent')}
+            />
+          </label>
           <label htmlFor={`${id}-consent`}>
             {t('consent')}{' '}
             <Link href={privacyHref} className="underline">
