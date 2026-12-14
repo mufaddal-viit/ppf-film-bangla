@@ -20,7 +20,7 @@ export const sections: LocaleContentInput['sections'] = {
       { icon: 'shield-check', value: '{warrantyYearsMaxNumber} سنة', label: 'ضمان يصل إلى' },
     ],
     primaryCta: { action: 'whatsapp', label: 'اطلب عرض سعر مجاني' },
-    secondaryCta: { action: 'route', label: 'خدماتنا', href: '/services' },
+    secondaryCta: { action: 'route', label: 'منتجاتنا', href: '/services' },
     media: {
       type: 'image',
       image: {
@@ -51,7 +51,7 @@ export const sections: LocaleContentInput['sections'] = {
   },
   'home-services': {
     key: 'servicesGrid',
-    heading: 'خدماتنا',
+    heading: 'منتجاتنا',
     intro: 'حماية لطلاء سيارتك وزجاجها، يركّبها فريق Phantom في دبي.',
     serviceSlugs: [],
   },
@@ -170,49 +170,76 @@ export const sections: LocaleContentInput['sections'] = {
   'home-features': {
     key: 'climate',
     heading: 'فيلم Phantom لحماية الطلاء',
+    layout: 'stack',
     intro: 'بتوازن بين الصلابة والرقي، يحافظ فيلم Phantom لحماية الطلاء على ما يميّز سيارتك، اليوم ولسنوات قادمة.',
     points: [
       {
         icon: 'sparkles',
         title: 'وضوح فائق',
         body: 'شفافية عالية تحافظ على لمسة الطلاء الأصلية دون تشويه، وتعزز اللمعان وتحافظ على مظهر المصنع.',
+        proof: 'مظهر المصنع دون تشويه',
       },
       {
         icon: 'spray-can',
         title: 'مقاومة البقع',
         body: 'يحمي من بقع الماء وبقايا الحشرات وأوساخ الطريق والبقع الكيميائية الخفيفة لصيانة أسهل.',
+        proof: 'بقع الماء، بقايا الحشرات، أوساخ الطريق',
       },
       {
         icon: 'shield-check',
         title: 'سطح ذاتي الإصلاح',
         body: 'تختفي الخدوش البسيطة وآثار التلميع عند التعرض للحرارة، فيبقى السطح ناعماً ونظيفاً.',
+        proof: 'تتلاشى الخدوش بالحرارة',
       },
       {
         icon: 'badge-check',
         title: 'التصاق موثوق',
         body: 'مصمم لالتصاق ثابت بالأسطح المطلية، بما يضمن أداءً مستقراً وإزالة نظيفة عند الحاجة.',
+        proof: 'إزالة نظيفة عند الحاجة',
       },
     ],
   },
   'home-technology': {
     key: 'climate',
     heading: 'تقنية متقدمة',
+    layout: 'accordion',
     intro: 'حماية تعمل بهدوء في الخلفية وتدعم الحفاظ على اللمسة النهائية على المدى الطويل دون عناية مستمرة.',
     points: [
       {
         icon: 'wind',
         title: 'طبقة طاردة للماء',
-        body: 'طبقة علوية طاردة للماء تصدّ الماء والأوساخ والملوثات بزيادة زاوية تماس السطح، فيسهل التنظيف وتقل بقع الماء.',
+        body: 'طبقة علوية طاردة للماء تصدّ الماء والأوساخ، فيسهل التنظيف وتقل بقع الماء.',
+        proof: 'تنظيف أسهل · بقع ماء أقل',
+        image: {
+          src: '/images/showcase/2.jpg',
+          alt: 'حبيبات الماء على طلاء أسود لامع بجانب المصباح الأمامي',
+          width: 1920,
+          height: 1080,
+        },
       },
       {
         icon: 'shield-check',
         title: 'تقنية اللاصق',
-        body: 'لاصق أكريليك هندسي يضمن التصاقاً متجانساً دون أثر، ويقلل أخطاء التركيب وارتفاع الحواف.',
+        body: 'لاصق أكريليك هندسي يلتصق بتجانس دون أن يترك أثراً، ويمنع انفصال الحواف.',
+        proof: 'دون أثر · دون انفصال الحواف',
+        image: {
+          src: '/images/about/ppf-installation-dubai.webp',
+          alt: 'تركيب فيلم حماية الطلاء الشفاف على لوح سيارة لامع',
+          width: 1200,
+          height: 760,
+        },
       },
       {
         icon: 'sun',
         title: 'مقاومة الاصفرار',
-        body: 'مثبتات الأشعة فوق البنفسجية ومضادات الأكسدة تمنع تغيّر اللون وتحافظ على الوضوح طوال عمر المنتج.',
+        body: 'مثبتات الأشعة فوق البنفسجية ومضادات الأكسدة تمنع الاصفرار، فيبقى الفيلم شفافاً طوال عمره.',
+        proof: 'مقاوم للأشعة فوق البنفسجية · يبقى شفافاً',
+        image: {
+          src: '/images/facility/1.jpg',
+          alt: 'شيفروليه كورفيت سوداء وحمراء من الأعلى',
+          width: 1600,
+          height: 1067,
+        },
       },
     ],
   },

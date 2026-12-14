@@ -13,7 +13,11 @@ export function HeaderShell({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > FLOAT_AFTER);
+    // While the mobile menu pins the page (body position: fixed) scrollY reads 0: ignore that.
+    const onScroll = () => {
+      if (document.body.style.position === 'fixed') return;
+      setScrolled(window.scrollY > FLOAT_AFTER);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);

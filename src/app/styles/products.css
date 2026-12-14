@@ -1,7 +1,8 @@
 /*
  * Products: the numbered index list (home and /services) and the product detail page.
  * Open layouts on hairlines; the muted diagonal panel and the thin blue stripe echo the hero.
- * Product images are studio shots on white, so they are multiplied onto the page instead of framed.
+ * Product images sit in a fixed 3:2 frame with a tinted placeholder (phones); from md the photo is
+ * multiplied over the leaning panel, as before.
  */
 @layer components {
   /* ------------------------------------------------------------ shared hover behaviour (cards, galleries) */
@@ -49,17 +50,20 @@
     @apply border-b border-border;
     counter-reset: product;
   }
+  /* Phones: the number with the arrow at the end of the same line, then the photo, then name and tagline
+     at full width, then the warranty. Nothing shares a column with the text, so it never gets squeezed. */
   .c-product-row {
-    @apply relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-5 border-t border-border py-7;
+    @apply relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 border-t border-border py-8;
     grid-template-areas:
-      'num meta'
+      'num arrow'
       'media media'
-      'body arrow';
+      'body body'
+      'meta meta';
     counter-increment: product;
   }
   /* Oversized outlined index numeral. */
   .c-product-row::before {
-    @apply text-4xl leading-none text-transparent;
+    @apply text-3xl leading-none text-transparent sm:text-4xl;
     grid-area: num;
     content: counter(product, decimal-leading-zero);
     font-family: var(--font-display);
@@ -78,8 +82,13 @@
     @apply flex min-w-0 flex-col gap-2;
     grid-area: body;
   }
+  .c-product-name-text {
+    display: inline-block;
+    transition: transform 0.5s var(--ease);
+  }
   .c-product-name {
-    @apply font-heading text-3xl leading-[1.05] font-extrabold lg:text-4xl xl:text-[2.75rem] ltr:tracking-tight ltr:uppercase rtl:leading-snug;
+    @apply font-heading text-2xl leading-[1.1] font-extrabold sm:text-3xl sm:leading-[1.05] lg:text-4xl xl:text-[2.75rem] ltr:tracking-tight ltr:uppercase rtl:leading-snug;
+    overflow-wrap: break-word;
     text-wrap: balance;
     transition:
       transform 0.5s var(--ease),
@@ -90,7 +99,7 @@
     transition: transform 0.5s var(--ease) 0.04s;
   }
   .c-product-meta {
-    @apply flex flex-wrap items-baseline justify-end gap-x-2 text-sm;
+    @apply flex flex-wrap items-baseline justify-start gap-x-2 text-sm;
     grid-area: meta;
   }
   .c-product-meta-label {
@@ -102,25 +111,61 @@
   .c-product-meta-value {
     @apply font-heading text-base font-bold;
   }
+  /* The frame reserves its 3:2 box before the photo loads (no layout shift) and shows a soft tinted
+     placeholder with the hero's diagonal stripe until it does. */
+  /* Same frame as the founder photo on /about (story-section.css): rounded, with the 38 degree cut
+     on the bottom-end corner. */
   .c-product-media {
-    @apply relative isolate aspect-[3/2] overflow-hidden bg-background;
+    @apply relative isolate aspect-[3/2] overflow-hidden rounded-[var(--radius)] bg-muted;
     grid-area: media;
-  }
-  /* A leaning panel behind the car; it opens to the full frame on hover. */
-  .c-product-media::before {
-    @apply absolute inset-0 -z-10 bg-muted content-[''];
-    clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
-    transition: clip-path 0.7s var(--ease);
-  }
-  [dir='rtl'] .c-product-media::before {
-    transform: scaleX(-1);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 2.35rem) 100%, 0 100%);
+    background-image: linear-gradient(
+      115deg,
+      transparent 46%,
+      color-mix(in oklab, var(--foreground) 6%, transparent) 46% 54%,
+      transparent 54%
+    );
   }
   .c-product-image {
-    @apply size-full object-cover mix-blend-multiply;
+    @apply size-full object-cover;
     transition: transform 0.7s var(--ease);
   }
+  [dir='rtl'] .c-product-media {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 2.35rem 100%, 0 calc(100% - 3rem));
+  }
+  /* md+: the original desktop look. White frame, a leaning panel behind the photo (multiplied onto it)
+     that opens to the full frame on hover; the panel doubles as the loading placeholder. */
+  @media (min-width: 48rem) {
+    .c-product-media {
+      @apply bg-background;
+      background-image: none;
+    }
+    .c-product-media::before {
+      @apply absolute inset-0 -z-10 bg-muted content-[''];
+      clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
+      transition: clip-path 0.7s var(--ease);
+    }
+    [dir='rtl'] .c-product-media::before {
+      transform: scaleX(-1);
+    }
+    .c-product-image {
+      @apply mix-blend-multiply;
+    }
+    .c-product-row:hover .c-product-media::before,
+    .c-product-row:focus-within .c-product-media::before {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+    .c-product-badge {
+      @apply hidden;
+    }
+  }
+  /* Phones only: the product's badge (Flagship, Gloss...) on the photo. */
+  .c-product-badge {
+    @apply absolute start-3 top-3 z-[2] rounded-full px-3 py-1 text-sm font-bold text-foreground ltr:tracking-wider ltr:uppercase;
+    background: color-mix(in oklab, var(--background) 92%, transparent);
+  }
   .c-product-arrow {
-    @apply flex size-11 items-center justify-center justify-self-end rounded-full border border-border;
+    @apply flex size-11 shrink-0 items-center justify-center self-center justify-self-end rounded-full border border-border;
     grid-area: arrow;
     transition:
       background-color 0.4s var(--ease),
@@ -139,10 +184,6 @@
   .c-product-row:hover::after,
   .c-product-row:focus-within::after {
     transform: scaleX(1);
-  }
-  .c-product-row:hover .c-product-media::before,
-  .c-product-row:focus-within .c-product-media::before {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   }
   .c-product-row:hover .c-product-image,
   .c-product-row:focus-within .c-product-image {
@@ -178,15 +219,18 @@
     .c-product-row::before {
       @apply self-center text-5xl;
     }
+    .c-product-arrow {
+      @apply self-center;
+    }
     .c-product-body {
       @apply self-end;
     }
     .c-product-meta {
       @apply justify-start self-start;
     }
-    .c-product-row:hover .c-product-name,
+    .c-product-row:hover .c-product-name-text,
     .c-product-row:hover .c-product-tagline,
-    .c-product-row:focus-within .c-product-name,
+    .c-product-row:focus-within .c-product-name-text,
     .c-product-row:focus-within .c-product-tagline {
       transform: translateX(calc(0.75rem * var(--flip)));
     }
@@ -217,6 +261,225 @@
     }
     .c-product-meta-value {
       @apply text-xl;
+    }
+  }
+
+  /* ------------------------------------------------------------ product index: background art */
+  /* Behind the list: a fading dot grid (::before), a faint blueprint of a coupe with the film's edge
+     dashed in blue (::after, top end), and the hero's 38 degree stripes low on the end side. */
+  .c-services-grid {
+    background-image: linear-gradient(
+      128deg,
+      transparent 0 70%,
+      color-mix(in oklab, var(--foreground) 4%, transparent) 70% 76%,
+      transparent 76% 77.5%,
+      color-mix(in oklab, var(--primary) 35%, transparent) 77.5% 78%,
+      transparent 78%
+    );
+    background-repeat: no-repeat;
+    background-position: bottom;
+    background-size: 100% 36rem;
+  }
+  [dir='rtl'] .c-services-grid {
+    background-image: linear-gradient(
+      -128deg,
+      transparent 0 70%,
+      color-mix(in oklab, var(--foreground) 4%, transparent) 70% 76%,
+      transparent 76% 77.5%,
+      color-mix(in oklab, var(--primary) 35%, transparent) 77.5% 78%,
+      transparent 78%
+    );
+  }
+  .c-services-grid::before,
+  .c-services-grid::after {
+    @apply pointer-events-none absolute content-[''];
+  }
+  .c-services-grid::before {
+    inset: 0;
+    background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1.5px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(120% 60% at 100% 0%, black, transparent 70%);
+    mask-image: radial-gradient(120% 60% at 100% 0%, black, transparent 70%);
+  }
+  [dir='rtl'] .c-services-grid::before {
+    -webkit-mask-image: radial-gradient(120% 60% at 0% 0%, black, transparent 70%);
+    mask-image: radial-gradient(120% 60% at 0% 0%, black, transparent 70%);
+  }
+  .c-services-grid::after {
+    top: calc(var(--curve) + 0.5rem);
+    inset-inline-end: -9rem;
+    width: clamp(28rem, 72vw, 58rem);
+    aspect-ratio: 820 / 300;
+    background: url('/images/illustrations/car-blueprint.svg') center / contain no-repeat;
+  }
+  [dir='rtl'] .c-services-grid::after {
+    transform: scaleX(-1);
+  }
+  @media (min-width: 48rem) {
+    .c-services-grid::after {
+      inset-inline-end: -5rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .c-services-grid::after {
+      top: 1.5rem;
+      inset-inline-end: 1%;
+      width: clamp(36rem, 46vw, 58rem);
+    }
+  }
+  /* The blueprint drifts a little as the section scrolls past (where scroll timelines exist). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .c-services-grid::after {
+        animation: c-blueprint-drift linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 60%;
+      }
+    }
+  }
+  @keyframes c-blueprint-drift {
+    from {
+      translate: calc(4rem * var(--drift, 1)) 2rem;
+      opacity: 0.4;
+    }
+  }
+  [dir='rtl'] .c-services-grid {
+    --drift: -1;
+  }
+
+  /* ------------------------------------------------------------ product index: 3D entrance */
+  /*
+   * ProductIndexReveal sets data-animate on the list once hydrated, and data-inview on each row as it
+   * scrolls in (rows already on screen at that point get data-shown and no entrance). The row tips
+   * up out of the page, the photo swings in on its start edge, a band of
+   * light sweeps across it like film going on, then number, text and arrow follow. Every animation
+   * only fills backwards, so once played the hover transforms work as before.
+   */
+  /* Hinge for the swing-in and the hover tilt: the start edge. */
+  .c-product-media {
+    transform-origin: 0% 50%;
+  }
+  [dir='rtl'] .c-product-media {
+    transform-origin: 100% 50%;
+  }
+  .c-product-media::after {
+    @apply pointer-events-none absolute inset-y-0 z-[1] w-[60%] content-[''];
+    inset-inline-start: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      color-mix(in oklab, white 55%, transparent) 50%,
+      transparent 80%
+    );
+    translate: calc(-110% * var(--flip)) 0;
+    opacity: 0;
+  }
+  [dir='rtl'] .c-product-media::after {
+    background: linear-gradient(
+      75deg,
+      transparent 20%,
+      color-mix(in oklab, white 55%, transparent) 50%,
+      transparent 80%
+    );
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @media screen {
+      .c-product-index[data-animate] > li:not([data-inview], [data-shown]) {
+        opacity: 0;
+      }
+    }
+    .c-product-index[data-animate] > li[data-inview] {
+      transform-origin: 50% 100%;
+      animation: c-card-rise 0.9s var(--ease) backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview]::before {
+      animation: c-card-slide 0.7s var(--ease) 0.15s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-media {
+      animation: c-card-swing 1.1s var(--ease) 0.1s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-image {
+      animation: c-card-zoom 1.6s var(--ease) 0.1s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-media::after {
+      animation: c-card-sheen 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.55s;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-badge {
+      animation: c-card-pop 0.6s var(--ease) 0.7s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-name-text {
+      animation: c-card-up 0.8s var(--ease) 0.3s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-tagline {
+      animation: c-card-up 0.8s var(--ease) 0.4s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-meta {
+      animation: c-card-up 0.8s var(--ease) 0.5s backwards;
+    }
+    .c-product-index[data-animate] > li[data-inview] .c-product-arrow {
+      animation: c-card-arrow 0.8s var(--ease) 0.45s backwards;
+    }
+
+    /* Mouse hover from md: the photo tilts in 3D (not on touch tablets, where :hover sticks after a tap). */
+    @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+      .c-product-media {
+        transition: transform 0.7s var(--ease);
+      }
+      .c-product-row:hover .c-product-media,
+      .c-product-row:focus-within .c-product-media {
+        transform: perspective(900px) rotateY(calc(-9deg * var(--flip))) rotateX(4deg) scale(1.02);
+      }
+    }
+  }
+  @keyframes c-card-rise {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) translateY(4.5rem) rotateX(24deg);
+    }
+  }
+  @keyframes c-card-swing {
+    from {
+      opacity: 0;
+      transform: perspective(1000px) rotateY(calc(32deg * var(--flip))) translateZ(-140px) scale(0.9);
+    }
+  }
+  @keyframes c-card-zoom {
+    from {
+      scale: 1.35;
+    }
+  }
+  @keyframes c-card-sheen {
+    0% {
+      opacity: 1;
+      translate: calc(-110% * var(--flip)) 0;
+    }
+    100% {
+      opacity: 1;
+      translate: calc(190% * var(--flip)) 0;
+    }
+  }
+  @keyframes c-card-slide {
+    from {
+      opacity: 0;
+      transform: translateX(calc(-1.5rem * var(--flip)));
+    }
+  }
+  @keyframes c-card-up {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+  @keyframes c-card-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6) translateY(-0.5rem);
+    }
+  }
+  @keyframes c-card-arrow {
+    from {
+      opacity: 0;
+      transform: scale(0.3) rotate(calc(-140deg * var(--flip)));
     }
   }
 
@@ -451,7 +714,8 @@
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       /* Each car eases back to rest as its row scrolls into view. */
-      .c-product-image {
+      /* Not in the product index once it animates on its own (ProductIndexReveal): one zoom, not two. */
+      .c-product-image:not(.c-product-index[data-animate] .c-product-image) {
         animation: c-product-settle linear both;
         animation-timeline: view();
         animation-range: entry 0% cover 45%;

@@ -30,7 +30,15 @@ export const ctaSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('route'), label: text, href: z.string().startsWith('/') }),
 ]);
 
-const pointSchema = z.object({ icon: z.enum(ICON_NAMES), title: text, body: text, proof: text.optional() });
+const pointSchema = z.object({
+  icon: z.enum(ICON_NAMES),
+  title: text,
+  body: text,
+  /** Short facts; in the accordion layout, split on " · " into chips. */
+  proof: text.optional(),
+  /** Photo for the point (shown by the accordion layout). */
+  image: imageSchema.optional(),
+});
 
 const statSchema = z.object({
   label: text,
@@ -79,7 +87,16 @@ const sectionContentSchemas = {
     /** Empty means "all services in catalog order". */
     serviceSlugs: z.array(slug),
   }),
-  climate: z.object({ heading: text, intro: text, points: z.array(pointSchema).nonempty() }),
+  climate: z.object({
+    heading: text,
+    intro: text,
+    points: z.array(pointSchema).nonempty(),
+    /**
+     * 'stack': cards that pin and pile up while scrolling. 'accordion': a dark band with an expanding
+     * list beside a photo that changes with the open item (points need `image`). Default: numbered list.
+     */
+    layout: z.enum(['list', 'stack', 'accordion']).optional(),
+  }),
   whyChooseUs: z.object({ heading: text, intro: text.optional(), points: z.array(pointSchema).nonempty() }),
   packages: z.object({
     heading: text,

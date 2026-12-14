@@ -1,0 +1,181 @@
+/*
+ * Scroll stack (src/components/ui/scroll-stack.tsx) and the feature cards built on it
+ * (home "Phantom paint protection film": climate section with layout 'stack').
+ */
+@layer components {
+  /* ------------------------------------------------------------ stack mechanics */
+  /* Where the cards pin: just under the sticky header (68px, 76px from lg). */
+  .c-stack {
+    --stack-top: 5.5rem;
+    @apply relative w-full;
+  }
+  @media (min-width: 64rem) {
+    .c-stack {
+      --stack-top: 7rem;
+    }
+  }
+  .c-stack-inner {
+    @apply relative;
+  }
+  /* Cards only pin when the viewport is tall enough to show a whole card below the pin line;
+     otherwise (landscape phones, 200% zoom) the next card would cover the end of the one before
+     before it was ever on screen, so they just scroll as a plain column. */
+  .c-stack-slot {
+    position: relative;
+  }
+  @media (min-height: 40rem) {
+    .c-stack-slot {
+      position: sticky;
+    }
+  }
+  @media (min-width: 64rem) {
+    .c-stack-slot {
+      position: relative;
+    }
+  }
+  @media (min-width: 64rem) and (min-height: 44rem) {
+    .c-stack-slot {
+      position: sticky;
+    }
+  }
+  .c-stack-card {
+    @apply relative w-full overflow-hidden;
+    transform-origin: 50% 0;
+  }
+  /* Darkens a card as more cards pile on top (--stack-dim is set from scroll). */
+  .c-stack-card-shade {
+    @apply pointer-events-none absolute inset-0 z-[3];
+    background: black;
+    border-radius: inherit;
+    opacity: var(--stack-dim, 0);
+  }
+
+  /* ------------------------------------------------------------ feature cards */
+  .c-feature-card {
+    --card-bg: var(--foreground);
+    --card-fg: var(--background);
+    --card-accent: color-mix(in oklab, var(--primary), white 30%);
+    /* Every card is as tall as the tallest (--stack-card-h, measured by ScrollStack), so the whole
+       pile releases together at the end instead of the taller ones peeking out below. */
+    @apply isolate grid grid-rows-[auto_1fr_auto] gap-6 p-6 sm:p-9 lg:p-10;
+    min-height: max(21rem, var(--stack-card-h, 0px));
+    border-radius: 1.75rem;
+    background: var(--card-bg);
+    color: var(--card-fg);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--card-fg) 8%, transparent),
+      0 -14px 40px -18px color-mix(in oklab, black 45%, transparent),
+      0 26px 50px -28px color-mix(in oklab, black 45%, transparent);
+  }
+  @media (min-width: 40rem) {
+    .c-feature-card {
+      min-height: max(22rem, var(--stack-card-h, 0px));
+    }
+  }
+  @media (min-width: 64rem) {
+    .c-feature-card {
+      min-height: max(24rem, var(--stack-card-h, 0px));
+    }
+  }
+  /* Muted text levels per tone, kept at AA (4.5:1) on that tone's background. */
+  .c-feature-card {
+    --card-muted: color-mix(in oklab, var(--card-fg) 78%, transparent);
+    --card-faint: color-mix(in oklab, var(--card-fg) 60%, transparent);
+  }
+  .c-feature-card[data-tone='primary'] {
+    --card-bg: var(--primary);
+    --card-fg: var(--primary-foreground);
+    --card-accent: var(--primary-foreground);
+    --card-muted: color-mix(in oklab, var(--card-fg) 90%, transparent);
+    --card-faint: color-mix(in oklab, var(--card-fg) 90%, transparent);
+  }
+  .c-feature-card[data-tone='light'] {
+    --card-bg: var(--background);
+    --card-fg: var(--foreground);
+    --card-accent: var(--primary);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 -14px 40px -18px color-mix(in oklab, black 30%, transparent),
+      0 26px 50px -28px color-mix(in oklab, black 30%, transparent);
+  }
+  .c-feature-card[data-tone='deep'] {
+    --card-bg: linear-gradient(
+      150deg,
+      var(--foreground) 35%,
+      color-mix(in oklab, var(--primary) 55%, var(--foreground))
+    );
+    --card-accent: color-mix(in oklab, var(--primary), white 45%);
+  }
+  [dir='rtl'] .c-feature-card[data-tone='deep'] {
+    --card-bg: linear-gradient(
+      -150deg,
+      var(--foreground) 35%,
+      color-mix(in oklab, var(--primary) 55%, var(--foreground))
+    );
+  }
+
+  /* The hero's 38 degree stripe, faint, across the top end of every card. */
+  .c-feature-card::after {
+    @apply pointer-events-none absolute -top-8 -z-10 h-[140%] w-12 content-[''] sm:w-16;
+    inset-inline-end: 22%;
+    background: color-mix(in oklab, var(--card-fg) 7%, transparent);
+    transform: skewX(-38deg);
+  }
+  [dir='rtl'] .c-feature-card::after {
+    transform: skewX(38deg);
+  }
+
+  /* Big outlined numeral sitting in the bottom end corner, behind the text. */
+  .c-feature-card-ghost {
+    @apply pointer-events-none absolute -z-10 leading-none font-black text-transparent select-none;
+    inset-inline-end: -0.04em;
+    bottom: -0.2em;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-size: clamp(8.5rem, 34vw, 15rem);
+    -webkit-text-stroke: 1.5px color-mix(in oklab, var(--card-fg) 16%, transparent);
+  }
+
+  .c-feature-card-top {
+    @apply flex items-center justify-between gap-4;
+  }
+  .c-feature-card-count {
+    @apply font-heading text-sm font-bold ltr:tracking-[0.2em];
+    color: var(--card-faint);
+  }
+  .c-feature-card-number {
+    color: var(--card-accent);
+  }
+  .c-feature-card-icon {
+    @apply grid size-12 shrink-0 place-items-center rounded-full sm:size-14;
+    color: var(--card-accent);
+    border: 1px solid color-mix(in oklab, var(--card-fg) 20%, transparent);
+    background: color-mix(in oklab, var(--card-fg) 6%, transparent);
+  }
+
+  .c-feature-card-main {
+    @apply max-w-[34rem] self-end;
+  }
+  .c-feature-card-title {
+    @apply font-heading text-2xl leading-[1.1] font-extrabold sm:text-3xl lg:text-4xl ltr:tracking-tight ltr:uppercase rtl:leading-snug;
+    text-wrap: balance;
+  }
+  .c-feature-card-body {
+    @apply mt-3 text-base leading-relaxed sm:text-lg;
+    color: var(--card-muted);
+    text-wrap: pretty;
+  }
+  .c-feature-card-proof {
+    @apply flex items-center gap-3 border-t pt-4 text-sm font-semibold ltr:tracking-[0.14em] ltr:uppercase;
+    border-color: color-mix(in oklab, var(--card-fg) 16%, transparent);
+    color: var(--card-accent);
+  }
+  .c-feature-card-proof::before {
+    @apply h-3 w-1 shrink-0 content-[''];
+    background: currentColor;
+    transform: skewX(-38deg);
+  }
+  [dir='rtl'] .c-feature-card-proof::before {
+    transform: skewX(38deg);
+  }
+}

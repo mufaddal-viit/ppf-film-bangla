@@ -1,0 +1,214 @@
+/*
+ * "Advanced technology" (climate section, layout 'accordion'; src/components/sections/tech-accordion.tsx).
+ * A dark band (data-tone="inverse" supplies the dark tokens): numbered rows on hairlines beside one
+ * photo frame. The open row lifts with a faint panel and a blue rule, expands its explanation and
+ * chips, and the frame cross-fades to that row's photo. Phones: frame first, list below.
+ */
+@layer components {
+  .c-tech {
+    --tech-gap: 0.75rem;
+    --tech-num: 2.25rem;
+    --tech-arrow: 2.75rem;
+    --tech-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    @apply grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-14 xl:gap-20;
+  }
+  @media (min-width: 40rem) {
+    .c-tech {
+      --tech-gap: 1.25rem;
+      --tech-num: 2.75rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ photo frame */
+  .c-tech-media {
+    @apply lg:order-2;
+  }
+  /* Rounded, with the founder photo's 38 degree cut on the bottom-end corner. */
+  .c-tech-frame {
+    @apply relative isolate aspect-[4/3] w-full overflow-hidden bg-muted sm:aspect-[16/10] lg:aspect-[5/4];
+    border-radius: 1.5rem;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 2.35rem) 100%, 0 100%);
+  }
+  [dir='rtl'] .c-tech-frame {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 2.35rem 100%, 0 calc(100% - 3rem));
+  }
+  @media (min-width: 64rem) {
+    .c-tech-frame {
+      max-height: calc(100dvh - 9rem);
+    }
+  }
+  /* Shade at the foot so the caption always reads. */
+  .c-tech-frame::after {
+    @apply pointer-events-none absolute inset-0 z-[1] content-[''];
+    background: linear-gradient(to top, color-mix(in oklab, black 55%, transparent), transparent 42%);
+  }
+  .c-tech-image {
+    @apply object-cover;
+    opacity: 0;
+    scale: 1.08;
+    transition:
+      opacity 0.7s ease,
+      scale 1.4s var(--tech-ease);
+  }
+  .c-tech-image[data-active] {
+    opacity: 1;
+    scale: 1;
+  }
+  .c-tech-caption {
+    @apply absolute start-4 bottom-4 z-[2] inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold sm:start-5 sm:bottom-5 ltr:tracking-[0.14em] ltr:uppercase;
+    /* Stays clear of the cut corner at the bottom end. */
+    max-width: calc(100% - 4.5rem);
+    color: white;
+    background: color-mix(in oklab, black 60%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: c-tech-caption-in 0.5s var(--tech-ease) both;
+  }
+  .c-tech-caption-dot {
+    @apply size-1.5 shrink-0 rounded-full bg-primary;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+  @keyframes c-tech-caption-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ rows */
+  .c-tech-list {
+    @apply border-t border-border;
+  }
+  .c-tech-item {
+    @apply relative border-b border-border px-3 sm:px-4;
+    transition: background-color 0.5s var(--tech-ease);
+  }
+  /* The open row: a faint lift and a blue rule drawn across its top. */
+  .c-tech-item::before {
+    @apply pointer-events-none absolute inset-x-0 -top-px h-0.5 origin-left bg-primary content-[''] rtl:origin-right;
+    transform: scaleX(0);
+    transition: transform 0.7s var(--tech-ease);
+  }
+  .c-tech-item[data-active] {
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  }
+  .c-tech-item[data-active]::before {
+    transform: scaleX(1);
+  }
+
+  .c-tech-trigger {
+    @apply grid min-h-18 w-full cursor-pointer items-center py-5 text-start sm:py-6;
+    grid-template-columns: var(--tech-num) minmax(0, 1fr) var(--tech-arrow);
+    column-gap: var(--tech-gap);
+  }
+  .c-tech-trigger:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .c-tech-num {
+    @apply font-sans text-sm font-semibold text-muted-foreground tabular-nums ltr:tracking-[0.12em];
+    transition: color 0.4s ease;
+  }
+  .c-tech-title {
+    @apply font-heading font-extrabold ltr:tracking-tight ltr:uppercase;
+    font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+    line-height: 1.15;
+    color: color-mix(in oklab, var(--foreground) 72%, transparent);
+    transition: color 0.4s ease;
+    text-wrap: balance;
+  }
+  [dir='rtl'] .c-tech-title {
+    line-height: 1.35;
+  }
+  .c-tech-arrow {
+    @apply grid size-11 place-items-center justify-self-end rounded-full border border-border text-foreground;
+    transition:
+      background-color 0.4s var(--tech-ease),
+      border-color 0.4s var(--tech-ease),
+      color 0.4s var(--tech-ease);
+  }
+  .c-tech-item[data-active] .c-tech-title {
+    color: var(--foreground);
+  }
+  @media (hover: hover) {
+    .c-tech-trigger:hover .c-tech-title {
+      color: var(--foreground);
+    }
+    .c-tech-trigger:hover .c-tech-arrow {
+      border-color: var(--foreground);
+    }
+  }
+  .c-tech-item[data-active] .c-tech-num {
+    @apply text-primary;
+  }
+  .c-tech-item[data-active] .c-tech-arrow {
+    @apply border-foreground bg-foreground text-background;
+  }
+
+  /* Panel: opens to its natural height (grid rows 0fr -> 1fr), text indented under the title. */
+  .c-tech-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.5s var(--tech-ease);
+  }
+  .c-tech-panel[data-open] {
+    grid-template-rows: 1fr;
+  }
+  /* Phones: full row width (an indent would leave ~22 characters a line); from sm, the text hangs
+     under the title, clear of the arrow column. */
+  .c-tech-panel > .c-tech-panel-inner {
+    @apply min-h-0 overflow-hidden;
+    padding-bottom: 1.5rem;
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity 0.3s ease,
+      translate 0.5s var(--tech-ease);
+  }
+  @media (min-width: 40rem) {
+    .c-tech-panel > .c-tech-panel-inner {
+      padding-inline-start: calc(var(--tech-num) + var(--tech-gap));
+      padding-inline-end: calc(var(--tech-arrow) + var(--tech-gap));
+    }
+  }
+  .c-tech-panel[data-open] > .c-tech-panel-inner {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0.12s;
+  }
+  .c-tech-body {
+    @apply max-w-[46ch] text-base leading-relaxed text-muted-foreground;
+    text-wrap: pretty;
+  }
+  .c-tech-chips {
+    @apply mt-4 flex flex-wrap gap-2;
+  }
+  .c-tech-chip {
+    @apply inline-flex min-h-8 items-center rounded-full border border-border px-3 text-sm font-semibold ltr:tracking-[0.08em] ltr:uppercase;
+    color: color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+  .c-tech-chip[data-icon] {
+    @apply px-2 text-primary;
+  }
+
+  /* The light section after this dark band rises over it by --curve (curves.css): add that back so
+     the last row keeps a full 64px (96px from sm) of space. */
+  .c-climate-accordion {
+    padding-bottom: calc(var(--curve) + 4rem);
+  }
+  @media (min-width: 40rem) {
+    .c-climate-accordion {
+      padding-bottom: calc(var(--curve) + 6rem);
+    }
+  }
+  /* Heading start, intro end, on one baseline from lg (as in the reference). */
+  .c-climate-accordion .c-section-head {
+    @apply grid max-w-none gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end lg:gap-20;
+  }
+  .c-climate-accordion .c-section-heading {
+    @apply sm:text-6xl;
+  }
+  .c-climate-accordion .c-section-intro {
+    @apply mt-0 max-w-lg lg:justify-self-end;
+  }
+}

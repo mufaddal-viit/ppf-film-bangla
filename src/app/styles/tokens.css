@@ -52,10 +52,11 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+  /* The mobile menu (.c-menu) is exempt: it defines its own 200ms reduced-motion cross-fade. */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    *:not(.c-menu, .c-menu *),
+    *:not(.c-menu, .c-menu *)::before,
+    *:not(.c-menu, .c-menu *)::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

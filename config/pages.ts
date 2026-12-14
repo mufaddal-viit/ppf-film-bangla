@@ -11,8 +11,9 @@ export const pages = {
       { key: 'hero', enabled: true, contentRef: 'home-hero' },
       { key: 'showcase', enabled: true, contentRef: 'home-showcase' },
       { key: 'trustStrip', enabled: true, contentRef: 'home-trust' },
-      { key: 'climate', enabled: true, contentRef: 'home-features' },
+      // Products straight after the trust band (02 /), then the film itself (03 /).
       { key: 'servicesGrid', enabled: true, contentRef: 'home-services' },
+      { key: 'climate', enabled: true, contentRef: 'home-features' },
       { key: 'climate', enabled: true, contentRef: 'home-technology' },
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],

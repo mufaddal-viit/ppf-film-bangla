@@ -17,6 +17,10 @@
   .c-section[data-section='faq'] {
     @apply bg-surface;
   }
+  /* Two tinted sections in a row (home: film, then technology) get a hairline so they don't merge. */
+  .c-section[data-section='climate'] + .c-section[data-section='climate']:not([data-tone='inverse']) {
+    @apply border-t border-border;
+  }
   .c-section > .c-container {
     @apply relative z-[1];
   }

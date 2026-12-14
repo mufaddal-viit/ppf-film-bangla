@@ -36,7 +36,7 @@ export const content: LocaleContentInput = {
       },
     },
     services: {
-      title: 'Our services',
+      title: 'Our products',
       intro: 'Protection for your paint and glass, fitted by the Phantom team in Al Quoz, Dubai.',
       seo: {
         title: 'Car Protection Services in Dubai',

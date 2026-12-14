@@ -20,7 +20,7 @@ export const sections: LocaleContentInput['sections'] = {
       { icon: 'shield-check', value: '{warrantyYearsMaxNumber} yr', label: 'Warranty up to' },
     ],
     primaryCta: { action: 'whatsapp', label: 'Get a free quote' },
-    secondaryCta: { action: 'route', label: 'Our services', href: '/services' },
+    secondaryCta: { action: 'route', label: 'Our products', href: '/services' },
     media: {
       type: 'image',
       image: {
@@ -51,7 +51,7 @@ export const sections: LocaleContentInput['sections'] = {
   },
   'home-services': {
     key: 'servicesGrid',
-    heading: 'Our services',
+    heading: 'Our products',
     intro: 'Self-healing paint protection films, fitted by the Phantom team in Dubai.',
     serviceSlugs: [],
   },
@@ -159,7 +159,7 @@ export const sections: LocaleContentInput['sections'] = {
     key: 'trustStrip',
     heading: 'Built to withstand real-world abuse',
     intro:
-      'Every drive introduces wear — from impact, debris, contaminants, and constant environmental exposure. Phantom PPF acts as a high-strength defensive layer that absorbs surface stress before it reaches your paint.',
+      'Every time you drive, your car gets hit by stones, dirt, and harsh sun. Phantom PPF is a strong, clear layer that takes the hit, so your paint stays safe.',
     stats: [
       { label: 'Year maximum warranty', value: { fact: 'warrantyYearsMax' } },
       { label: 'Years of experience', value: { fact: 'yearsOfExperience' }, suffix: '+' },
@@ -170,6 +170,7 @@ export const sections: LocaleContentInput['sections'] = {
   'home-features': {
     key: 'climate',
     heading: 'Phantom paint protection film',
+    layout: 'stack',
     intro:
       'With a balance of toughness and refinement, Phantom paint protection film preserves what makes your vehicle unique — today and for years to come.',
     points: [
@@ -177,44 +178,70 @@ export const sections: LocaleContentInput['sections'] = {
         icon: 'sparkles',
         title: 'Outstanding clarity',
         body: 'High transparency that preserves the original paint finish without distortion, enhancing gloss and maintaining the vehicle’s factory appearance.',
+        proof: 'Factory finish, undistorted',
       },
       {
         icon: 'spray-can',
         title: 'Stain resistance',
         body: 'Protects against water spots, bug splatter, road grime, and light chemical stains for easier maintenance.',
+        proof: 'Water spots · bugs · road grime',
       },
       {
         icon: 'shield-check',
         title: 'Self-healing surface',
         body: 'Minor scratches and swirl marks disappear with exposure to heat, keeping the surface smooth and clean.',
+        proof: 'Swirls fade with heat',
       },
       {
         icon: 'badge-check',
         title: 'Reliable adhesion',
         body: 'Designed for consistent bonding with painted surfaces, ensuring stable performance and clean removal when required.',
+        proof: 'Clean removal when required',
       },
     ],
   },
   'home-technology': {
     key: 'climate',
     heading: 'Advanced technology',
+    layout: 'accordion',
     intro:
       'This is protection that works quietly in the background, supporting long-term finish preservation without constant upkeep.',
     points: [
       {
         icon: 'wind',
         title: 'Hydrophobic coating',
-        body: 'A hydrophobic top layer repels water, dirt, and contaminants by increasing surface contact angle, resulting in easier cleaning and reduced water spotting.',
+        body: 'A water-repelling top layer sheds water, dirt and grime, so the car cleans easier and spots less.',
+        proof: 'Easier cleaning · Fewer water spots',
+        image: {
+          src: '/images/showcase/2.jpg',
+          alt: 'Water beading on glossy black paint beside a headlight',
+          width: 1920,
+          height: 1080,
+        },
       },
       {
         icon: 'shield-check',
         title: 'Adhesive technology',
-        body: 'Engineered acrylic adhesive ensures uniform bonding without residue, reducing installation errors and edge lifting.',
+        body: 'Engineered acrylic adhesive bonds evenly, leaves no residue and keeps the edges from lifting.',
+        proof: 'No residue · No edge lifting',
+        image: {
+          src: '/images/about/ppf-installation-dubai.webp',
+          alt: 'Clear paint protection film being fitted to a glossy car panel',
+          width: 1200,
+          height: 760,
+        },
       },
       {
         icon: 'sun',
         title: 'Anti-yellowing',
-        body: 'UV stabilizers and anti-oxidation additives prevent discoloration, maintaining clarity throughout the product’s lifespan.',
+        body: 'UV stabilizers and antioxidants stop the film yellowing, so it stays clear for its whole life.',
+        proof: 'UV stabilized · Stays clear',
+        image: {
+          src: '/images/facility/1.jpg',
+          alt: 'Black and red Chevrolet Corvette seen from above',
+          width: 1600,
+          height: 1067,
+        },
       },
     ],
   },

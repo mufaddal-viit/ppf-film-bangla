@@ -36,7 +36,7 @@ export const content: LocaleContentInput = {
       },
     },
     services: {
-      title: 'خدماتنا',
+      title: 'منتجاتنا',
       intro: 'حماية لطلاء سيارتك وزجاجها، يركّبها فريق Phantom في القوز، دبي.',
       seo: {
         title: 'خدمات حماية السيارات في دبي',
