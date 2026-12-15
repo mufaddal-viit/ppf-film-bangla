@@ -26,7 +26,10 @@ describe('JSON-LD helpers', async () => {
     const data = localBusinessJsonLd(site, { ...opts, reviews: null });
     expect(data['@type']).toBe(site.schemaType);
     expect(data.telephone).toBe(site.phone.e164);
-    expect(data.address).toMatchObject({ addressLocality: site.address.city, addressCountry: site.address.country });
+    // No location is published, so none is marked up.
+    expect(data).not.toHaveProperty('address');
+    expect(data).not.toHaveProperty('geo');
+    expect(data).not.toHaveProperty('hasMap');
     expect(data.openingHoursSpecification).toHaveLength(site.openingHours.length);
     expect(data).not.toHaveProperty('aggregateRating');
     expect(data).not.toHaveProperty('review');

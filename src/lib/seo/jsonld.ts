@@ -58,23 +58,26 @@ export function localBusinessJsonLd(
     priceRange: site.priceRange,
     currenciesAccepted: site.currency,
     ...(site.foundingYear && { foundingDate: String(site.foundingYear) }),
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: [site.address.street, site.address.area].filter(Boolean).join(', '),
-      addressLocality: site.address.city,
-      addressRegion: site.address.emirate,
-      addressCountry: site.address.country,
-      ...(site.address.postalCode && { postalCode: site.address.postalCode }),
-    },
-    geo: { '@type': 'GeoCoordinates', latitude: site.geo.lat, longitude: site.geo.lng },
-    hasMap: site.mapUrl,
+    // Location facts only when config/site.ts publishes them.
+    ...(site.address && {
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: [site.address.street, site.address.area].filter(Boolean).join(', '),
+        addressLocality: site.address.city,
+        addressRegion: site.address.emirate,
+        addressCountry: site.address.country,
+        ...(site.address.postalCode && { postalCode: site.address.postalCode }),
+      },
+    }),
+    ...(site.geo && { geo: { '@type': 'GeoCoordinates', latitude: site.geo.lat, longitude: site.geo.lng } }),
+    ...(site.mapUrl && { hasMap: site.mapUrl }),
     openingHoursSpecification: site.openingHours.map((slot) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: slot.days.map((d) => `https://schema.org/${d}`),
       opens: slot.opens,
       closes: slot.closes,
     })),
-    areaServed: site.areaServedList,
+    ...(site.areaServedList && { areaServed: site.areaServedList }),
     sameAs: site.social.map((s) => s.url),
     parentOrganization: { '@id': ids(opts.siteUrl).organization },
     // Ratings and reviews only when explicitly enabled and backed by real data.
@@ -118,7 +121,7 @@ export function organizationJsonLd(site: SiteFacts, opts: { siteUrl: string; log
       telephone: site.phone.e164,
       email: site.email,
       contactType: 'customer service',
-      areaServed: site.address.country,
+      ...(site.address && { areaServed: site.address.country }),
       availableLanguage: site.locales,
     },
   };
@@ -150,7 +153,7 @@ export function serviceJsonLd(
     url: opts.pageUrl,
     image: new URL(service.image.src, opts.siteUrl).toString(),
     provider: { '@id': ids(opts.siteUrl).business },
-    areaServed: site.areaServedList,
+    ...(site.areaServedList && { areaServed: site.areaServedList }),
     ...(service.priceFrom !== null && {
       offers: {
         '@type': 'Offer',

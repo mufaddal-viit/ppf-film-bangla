@@ -16,7 +16,7 @@ export function Header({
   items: NavItem[];
   showQuoteButton: boolean;
   whatsappUrl?: string;
-  labels: { nav: string; open: string; close: string; quote: string; home: string };
+  labels: { nav: string; open: string; close: string; quote: string; home: string; notes: Record<string, string> };
 }) {
   return (
     <HeaderShell>

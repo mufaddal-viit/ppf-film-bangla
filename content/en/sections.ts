@@ -1,18 +1,19 @@
 import type { LocaleContentInput } from '../../src/lib/content/schema';
 
 /**
- * Section copy, keyed by the contentRef used in config/pages.ts. The about, founder and
- * why-choose-us text is the client's approved copy (2026-12-01); keep it word for word.
+ * Section copy, keyed by the contentRef used in config/pages.ts. The why-* entries make up the
+ * "Why choose us" page (/why-choose-us). By the client's request (2026-12-15) no copy names a
+ * founder, an address or a city: keep it that way.
  */
 export const sections: LocaleContentInput['sections'] = {
   'home-hero': {
     key: 'hero',
-    eyebrow: 'PPF & Auto Care · Dubai',
+    eyebrow: 'Paint Protection Film & Car Care',
     wordmark: 'PHANTOM',
     heading: 'Complete Car Protection, Styling & Maintenance',
     headingHighlight: 'Car Protection',
     subheading:
-      'Paint protection film, ceramic coating, window tinting, painting, detailing and oil change, all under one roof in Al Quoz, Dubai.',
+      'Paint protection film, ceramic coating, window tinting, painting, detailing and oil change, all under one roof.',
     stats: [
       { icon: 'clock', value: '{yearsOfExperience}+', label: 'Years of experience' },
       { icon: 'badge-check', value: '{jobsCompleted}+', label: 'Satisfied clients' },
@@ -32,82 +33,147 @@ export const sections: LocaleContentInput['sections'] = {
     },
     serviceChips: [],
   },
-  'home-about': {
-    key: 'story',
-    eyebrow: 'Complete automotive care',
-    heading: 'More Than PPF. Complete Care for Your Car.',
-    body: [
-      'Phantom PPF & Auto Care provides professional vehicle protection, styling, restoration and maintenance services in the UAE.',
-      'Whether you want to protect a brand-new vehicle, transform its appearance, restore damaged paint, improve cabin comfort or complete routine maintenance, Phantom provides tailored automotive solutions under one roof.',
-    ],
-    image: {
-      src: '/images/about/ppf-installation-dubai.webp',
-      alt: 'Close-up of clear paint protection film being fitted to a glossy car panel',
-      width: 1200,
-      height: 760,
-    },
-    caption: 'Founder-led. Precision detailing and care from inspection to handover.',
-    imageSide: 'start',
-  },
   'home-services': {
     key: 'servicesGrid',
     heading: 'Our products',
-    intro: 'Self-healing paint protection films, fitted by the Phantom team in Dubai.',
+    intro: 'Self-healing paint protection films, fitted by the Phantom team.',
     serviceSlugs: [],
   },
-  'home-why': {
+  'why-intro': {
+    key: 'story',
+    eyebrow: 'Why choose Phantom PPF',
+    heading: 'More Than PPF. Complete Care for Your Car.',
+    body: [
+      'Phantom PPF is a car protection and care studio. We install self-healing paint protection film (PPF), apply ceramic coating, fit window tint and handle paint correction, detailing, painting and routine maintenance, all under one roof.',
+      'With more than seven years of hands-on installation experience and over a thousand cars protected, we know how film behaves on every kind of paint, panel and edge. That experience is what turns a good film into a finish you cannot see.',
+      'Whether you want to protect a brand-new car, refresh an older one, change its look with a matte finish or keep the cabin cool, we recommend the protection that suits the car, the way you drive and your budget.',
+    ],
+    image: {
+      src: '/images/about/ppf-installation.webp',
+      alt: 'Installer fitting clear paint protection film to a glossy car panel',
+      width: 1200,
+      height: 760,
+    },
+    caption: 'Precision installation and care, from inspection to handover.',
+    imageSide: 'start',
+  },
+  'why-numbers': {
+    key: 'trustStrip',
+    heading: 'Experience you can measure',
+    intro:
+      'Years of daily installation work, a long list of protected cars and warranties backed in writing: the numbers behind every car we hand back.',
+    stats: [
+      { label: 'Years of experience', value: { fact: 'yearsOfExperience' }, suffix: '+' },
+      { label: 'Cars protected', value: { fact: 'jobsCompleted' }, suffix: '+' },
+      { label: 'Year maximum warranty', value: { fact: 'warrantyYearsMax' } },
+      { label: 'Google rating', value: { fact: 'rating' } },
+    ],
+  },
+  'why-reasons': {
     key: 'whyChooseUs',
     heading: 'Precision You Can See. Protection You Can Trust.',
+    intro: 'Six reasons drivers trust us with new cars, daily drivers and prized collections.',
     points: [
       {
         icon: 'sparkles',
         title: 'Complete Automotive Care',
-        body: 'Protection, styling, restoration and maintenance services from one professional team.',
+        body: 'Paint protection film, ceramic coating, window tinting, paint correction, detailing and maintenance from one professional team, so every job is planned together.',
       },
       {
         icon: 'badge-check',
         title: 'Precision Installation',
-        body: 'Careful surface preparation, accurate application and detailed finishing.',
+        body: 'Careful decontamination, accurate film alignment and detailed finishing on every panel, in a clean, controlled installation bay.',
       },
       {
         icon: 'shield',
         title: 'Invisible Edge Finishing',
-        body: 'PPF installations designed for clean, discreet and professional edges.',
+        body: 'Edges are wrapped wherever the panel allows and trimmed by hand where it does not, for clean, discreet lines that do not lift or collect dirt.',
       },
       {
         icon: 'star',
         title: 'Premium Materials',
-        body: 'Quality automotive films, genuine STEK USA options, coatings, paints and maintenance products.',
+        body: 'Self-healing TPU films with anti-yellowing top coats, genuine STEK USA options, professional coatings, paints and maintenance products.',
       },
       {
         icon: 'road',
         title: 'Vehicle-Specific Solutions',
-        body: 'Recommendations tailored to the vehicle, usage, condition and customer budget.',
+        body: 'Recommendations tailored to the car, its paint condition, how you drive it and your budget, never a one-size-fits-all package.',
       },
       {
         icon: 'shield-check',
-        title: 'Personally Supervised Projects',
-        body: 'Projects are monitored by the founder and experienced workshop specialists.',
+        title: 'Written Warranty',
+        body: 'Every paint protection film installation comes with a warranty card of up to 12 years that you can check online at any time with its number or QR code.',
       },
     ],
   },
-  'home-founder': {
-    key: 'story',
-    eyebrow: 'Founder and CEO',
-    heading: 'Meet Mahid',
-    body: [
-      'With over a decade of experience in prestigious UAE automotive workshops, Mahid founded Phantom PPF with one clear mission: to elevate vehicle protection into an art form.',
-      'Trusted by high-profile clients and known for his obsession with invisible edges, Mahid personally oversees every project that enters the Phantom studio.',
-      'His approach combines technical expertise, premium materials and uncompromising attention to detail to ensure every vehicle receives exceptional care.',
+  'why-process': {
+    key: 'process',
+    heading: 'How we work',
+    intro: 'The same careful process on every car, whether it is a single panel or a full-body wrap.',
+    steps: [
+      {
+        title: 'Inspection and advice',
+        body: 'We look over the paint under bright light, note chips, swirls and previous repairs, and talk through the coverage, finish and budget that suit your car.',
+      },
+      {
+        title: 'Wash and decontamination',
+        body: 'A full hand wash, iron and tar removal and a clay treatment leave the paint completely clean, so nothing is trapped under the film.',
+      },
+      {
+        title: 'Paint correction',
+        body: 'Where needed, machine polishing removes swirls and light scratches first. The film then locks in a finish that is better than before.',
+      },
+      {
+        title: 'Precision installation',
+        body: 'Film is cut to the exact pattern of your model, laid with slip solution, squeegeed out and wrapped around edges for a seamless look.',
+      },
+      {
+        title: 'Curing and quality check',
+        body: 'The car rests indoors while the adhesive sets. We then inspect every panel and edge under light before it is ready to go.',
+      },
+      {
+        title: 'Handover and aftercare',
+        body: 'You receive your warranty card and simple care advice: when to first wash the car, what to avoid and how to keep the film looking new.',
+      },
     ],
-    signature: 'Mahid - Founder, Phantom PPF',
-    image: {
-      src: '/images/about/mahid-founder-phantom-ppf.webp',
-      alt: 'Mahid, founder and CEO of Phantom PPF',
-      width: 760,
-      height: 980,
-    },
-    imageSide: 'end',
+  },
+  'why-ppf': {
+    key: 'whyChooseUs',
+    heading: 'Types of paint protection film we install',
+    intro:
+      'Clear or matte, a few panels or the whole car: choose the film and coverage that match how you use your car.',
+    points: [
+      {
+        icon: 'sparkles',
+        title: 'Gloss PPF',
+        body: 'Crystal-clear, self-healing film that keeps the factory shine and adds depth. Our Apex 8.5 mil and Opal 7.5 mil gloss films suit any paint colour.',
+      },
+      {
+        icon: 'palette',
+        title: 'Matte and satin PPF',
+        body: 'Turns gloss paint into a smooth satin-matte finish, or protects factory matte paint without changing its look. Fully reversible.',
+      },
+      {
+        icon: 'shield-check',
+        title: 'Full-body protection',
+        body: 'Every painted panel covered for the most complete protection against stone chips, scratches, bird droppings and fading.',
+      },
+      {
+        icon: 'road',
+        title: 'Front-end and high-impact areas',
+        body: 'Bumper, bonnet, wings and mirrors: the areas that take most stone chips on the highway, at a lower cost than a full wrap.',
+      },
+      {
+        icon: 'shield',
+        title: 'Partial and custom kits',
+        body: 'Door edges, door cups, sills, the boot loading edge, headlights and interior piano-black trim, protected where daily wear happens.',
+      },
+      {
+        icon: 'sun',
+        title: 'Ceramic coating over PPF',
+        body: 'A ceramic top layer on the film adds strong water repelling and makes washing faster, for protection that also stays cleaner.',
+      },
+    ],
   },
   'home-showcase': {
     key: 'showcase',
@@ -225,7 +291,7 @@ export const sections: LocaleContentInput['sections'] = {
         body: 'Engineered acrylic adhesive bonds evenly, leaves no residue and keeps the edges from lifting.',
         proof: 'No residue · No edge lifting',
         image: {
-          src: '/images/about/ppf-installation-dubai.webp',
+          src: '/images/about/ppf-installation.webp',
           alt: 'Clear paint protection film being fitted to a glossy car panel',
           width: 1200,
           height: 760,
@@ -285,19 +351,24 @@ export const sections: LocaleContentInput['sections'] = {
     ],
     stats: [],
   },
+  'why-faq': {
+    key: 'faq',
+    heading: 'Questions about paint protection film',
+    intro: 'Straight answers to what drivers ask us most before protecting their car.',
+    faqIds: [],
+  },
   'home-contact': {
     key: 'contactCta',
     heading: 'Get a free quote',
-    intro:
-      'Tell us about your car and we will get back to you by phone or WhatsApp. Open every day, 9 AM to 9 PM, in Al Quoz, Dubai.',
+    intro: 'Tell us about your car and we will get back to you by phone or WhatsApp. Open every day, 9 AM to 9 PM.',
     formVariant: 'contact',
-    showMap: true,
+    showMap: false,
   },
   'contact-form': {
     key: 'contactCta',
     heading: 'Send us a message',
     intro: 'Call, WhatsApp, email or use the form below.',
     formVariant: 'contact',
-    showMap: true,
+    showMap: false,
   },
 };

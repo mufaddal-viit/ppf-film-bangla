@@ -5,7 +5,7 @@ import type { LocaleContentInput } from '../../src/lib/content/schema';
  * Same `slug` as the product's `id`.
  *
  * - highlights: "التسمية: القيمة" is shown as a specification; other lines as feature sentences.
- * - Tokens in curly braces are filled from config: {businessName} {warrantyYears} {city}
+ * - Tokens in curly braces are filled from config: {businessName} {warrantyYears}
  */
 
 const FEATURES = [
@@ -37,7 +37,7 @@ export const products: LocaleContentInput['services'] = [
     answer:
       'فيلم Phantom Apex بسماكة 8.5 ميل فيلم حماية طلاء عالي الجودة من البولي يوريثين الحراري (TPU)، يحمي الطلاء من الرمال وضربات الحصى والأشعة فوق البنفسجية والخدوش، ويصلح نفسه بالحرارة، مع ضمان {warrantyYears}.',
     body: [
-      'Apex هو فيلمنا اللامع الأفضل، صُمم لحرارة وشمس ورمال الإمارات. طبقة TPU بسماكة 175 ميكرون هي الأسمك في مجموعتنا، لأقوى حماية من ضربات الحصى على الطرق السريعة.',
+      'Apex هو فيلمنا اللامع الأفضل، صُمم للحرارة الشديدة والشمس القوية والرمال. طبقة TPU بسماكة 175 ميكرون هي الأسمك في مجموعتنا، لأقوى حماية من ضربات الحصى على الطرق السريعة.',
       'طبقته العلوية عالية اللمعان (أكثر من 95 وحدة لمعان) تحمي الطلاء وتُبرز لونه الأصلي، وسطحه الطارد للماء يجعل الماء ينزلق عنه فتبقى السيارة نظيفة لفترة أطول.',
     ],
     highlights: [
@@ -55,10 +55,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'قطرات ماء على طلاء أسود لامع بجانب المصباح الأمامي، محمي بفيلم حماية لامع',
     seo: {
-      title: 'فيلم حماية Apex لامع 8.5 ميل في دبي',
+      title: 'فيلم حماية الطلاء Apex لامع 8.5 ميل',
       description:
-        'فيلم Phantom Apex اللامع بسماكة 8.5 ميل: طبقة TPU سميكة ذاتية الإصلاح ولمعان عالٍ ومقاومة للاصفرار، يُركّب في دبي مع ضمان 12 سنة.',
-      keywords: ['فيلم حماية الطلاء دبي', 'PPF لامع', 'فيلم Apex', 'حماية السيارة دبي'],
+        'فيلم Phantom Apex اللامع بسماكة 8.5 ميل: طبقة TPU سميكة ذاتية الإصلاح ولمعان عالٍ ومقاومة للاصفرار، يُركّب باحتراف مع ضمان 12 سنة.',
+      keywords: ['فيلم حماية الطلاء', 'PPF لامع', 'فيلم Apex', 'PPF ذاتي الإصلاح'],
     },
   },
   {
@@ -86,10 +86,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'سيارة سيدان سوداء بلمعان عميق ونوافذ جانبية مظللة داكنة',
     seo: {
-      title: 'فيلم حماية Opal لامع 7.5 ميل في دبي',
+      title: 'فيلم حماية الطلاء Opal لامع 7.5 ميل',
       description:
-        'فيلم Phantom Opal اللامع بسماكة 7.5 ميل: فيلم TPU ذاتي الإصلاح بلمعان عالٍ ومقاومة للاصفرار، يُركّب في دبي مع ضمان 5 سنوات.',
-      keywords: ['فيلم Opal', 'PPF لامع دبي', 'سعر فيلم حماية الطلاء', 'حماية الطلاء دبي'],
+        'فيلم Phantom Opal اللامع بسماكة 7.5 ميل: فيلم TPU ذاتي الإصلاح بلمعان عالٍ ومقاومة للاصفرار، يُركّب باحتراف مع ضمان 5 سنوات.',
+      keywords: ['فيلم Opal', 'PPF لامع', 'سعر فيلم حماية الطلاء', 'حماية الطلاء'],
     },
   },
   {
@@ -116,10 +116,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'مطر على الزجاج الأمامي وغطاء محرك سيارة كلاسيكية',
     seo: {
-      title: 'فيلم حماية Opal مطفي 7.5 ميل في دبي',
+      title: 'فيلم حماية الطلاء Opal مطفي 7.5 ميل',
       description:
-        'فيلم Phantom Opal المطفي بسماكة 7.5 ميل: مظهر مطفي ناعم مع حماية TPU ذاتية الإصلاح، يُركّب في دبي مع ضمان 5 سنوات.',
-      keywords: ['فيلم مطفي دبي', 'PPF مطفي', 'حماية الطلاء المطفي', 'فيلم Opal مطفي'],
+        'فيلم Phantom Opal المطفي بسماكة 7.5 ميل: مظهر مطفي ناعم مع حماية TPU ذاتية الإصلاح، يُركّب باحتراف مع ضمان 5 سنوات.',
+      keywords: ['فيلم مطفي', 'PPF مطفي', 'حماية الطلاء المطفي', 'فيلم Opal مطفي'],
     },
   },
   {
@@ -128,9 +128,9 @@ export const products: LocaleContentInput['services'] = [
     badge: 'قريباً',
     shortDescription: 'حماية TPU من الجيل الجديد في الطريق إليك. التفاصيل الكاملة قريباً.',
     answer:
-      'Phantom TPU Lifetime Protection and PCU خط حماية جديد من Phantom PPF يُطلق قريباً في دبي. سيتم الإعلان عن المواصفات الكاملة وتفاصيل الضمان قريباً.',
+      'Phantom TPU Lifetime Protection and PCU خط حماية جديد من Phantom PPF يُطلق قريباً. سيتم الإعلان عن المواصفات الكاملة وتفاصيل الضمان قريباً.',
     body: [
-      'يسعدنا أن نقدم لك شيئاً جديداً. Phantom TPU Lifetime Protection and PCU هو الخطوة التالية في مجموعتنا، صُمم لمن يريد حماية تدوم في مناخ الإمارات.',
+      'يسعدنا أن نقدم لك شيئاً جديداً. Phantom TPU Lifetime Protection and PCU هو الخطوة التالية في مجموعتنا، صُمم لمن يريد حماية تدوم في الأجواء الحارة والمشمسة.',
       'المواصفات والتشطيبات وتفاصيل الضمان قريباً. راسلنا عبر واتساب لتكون أول من يعرف عند الإطلاق.',
     ],
     highlights: [],
@@ -138,8 +138,8 @@ export const products: LocaleContentInput['services'] = [
     seo: {
       title: 'حماية TPU مدى الحياة: قريباً',
       description:
-        'Phantom TPU Lifetime Protection and PCU يُطلق قريباً في دبي. التفاصيل الكاملة في الطريق: تواصل معنا لتكون أول من يعرف عند الإطلاق.',
-      keywords: ['Phantom TPU', 'حماية TPU دبي', 'فيلم حماية جديد دبي', 'حماية الطلاء دبي'],
+        'Phantom TPU Lifetime Protection and PCU يُطلق قريباً. التفاصيل الكاملة في الطريق: تواصل معنا لتكون أول من يعرف عند الإطلاق.',
+      keywords: ['Phantom TPU', 'حماية TPU', 'فيلم حماية جديد', 'حماية الطلاء'],
     },
   },
 ];

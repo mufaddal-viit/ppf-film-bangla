@@ -6,7 +6,7 @@ export const ROUTES = [
   { name: 'home', path: '' },
   { name: 'services', path: '/services' },
   { name: 'service-detail', path: '/services/apex-gloss-ppf' },
-  { name: 'about', path: '/about' },
+  { name: 'why-choose-us', path: '/why-choose-us' },
   { name: 'blog', path: '/blog' },
   { name: 'blog-post', path: '/blog/ppf-vs-ceramic-coating' },
   { name: 'contact', path: '/contact' },

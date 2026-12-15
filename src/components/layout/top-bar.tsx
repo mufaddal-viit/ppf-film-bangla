@@ -4,7 +4,7 @@ import { TrackedLink } from '@/components/ui/tracked-link';
 import type { SiteView } from '@/lib/content';
 import { LanguageSwitcher } from './language-switcher';
 
-type TopBarLabels = { whatsapp: string; areaServed: string; language: string };
+type TopBarLabels = { whatsapp: string; areaServed: string | null; language: string };
 
 export function TopBar({
   site,
@@ -49,10 +49,12 @@ export function TopBar({
               {site.hours[0].days} <span dir="ltr">{site.hours[0].time}</span>
             </li>
           )}
-          <li className="hidden items-center gap-1.5 lg:inline-flex">
-            <MapPin aria-hidden="true" className="size-4" />
-            {labels.areaServed}
-          </li>
+          {labels.areaServed && (
+            <li className="hidden items-center gap-1.5 lg:inline-flex">
+              <MapPin aria-hidden="true" className="size-4" />
+              {labels.areaServed}
+            </li>
+          )}
         </ul>
         <LanguageSwitcher current={site.locale} locales={locales} label={labels.language} />
       </div>

@@ -1,6 +1,7 @@
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { siteConfig } from './src/lib/config';
 import { parseEnv } from './src/lib/env.schema';
 import { securityHeaders } from './src/lib/security/headers';
 
@@ -20,6 +21,17 @@ const nextConfig: NextConfig = {
       // Vehicle photos (max 2.5 MB, shrunk in the browser first) plus the multipart overhead.
       bodySizeLimit: '3mb',
     },
+  },
+  // The About page became "Why choose us": keep old links and search results working.
+  async redirects() {
+    return [
+      { source: '/about', destination: '/why-choose-us', permanent: true },
+      {
+        source: `/:locale(${siteConfig.locale.locales.join('|')})/about`,
+        destination: '/:locale/why-choose-us',
+        permanent: true,
+      },
+    ];
   },
   images: {
     formats: ['image/avif', 'image/webp'],

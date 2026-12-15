@@ -10,7 +10,7 @@ import { MobileMenu } from './mobile-menu';
 
 interface HeaderNavProps {
   items: NavItem[];
-  labels: { nav: string; open: string; close: string; quote?: string; home?: string };
+  labels: { nav: string; open: string; close: string; quote?: string; home?: string; notes?: Record<string, string> };
   site?: SiteView;
   whatsappUrl?: string;
 }

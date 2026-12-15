@@ -4,7 +4,7 @@ import type { NavigationConfig } from '../src/lib/config/schema';
 export const navigation = {
   header: [
     { labelKey: 'services', href: { servicesMenu: true } },
-    { labelKey: 'about', href: { route: '/about' } },
+    { labelKey: 'about', href: { route: '/why-choose-us' } },
     { labelKey: 'blog', href: { route: '/blog' } },
     { labelKey: 'contact', href: { route: '/contact' } },
   ],
@@ -14,7 +14,7 @@ export const navigation = {
     {
       titleKey: 'company',
       links: [
-        { labelKey: 'about', href: { route: '/about' } },
+        { labelKey: 'about', href: { route: '/why-choose-us' } },
         { labelKey: 'allServices', href: { route: '/services' } },
         { labelKey: 'blog', href: { route: '/blog' } },
         { labelKey: 'contact', href: { route: '/contact' } },

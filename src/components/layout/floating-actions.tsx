@@ -24,8 +24,9 @@ export function FloatingActions({
       event: 'call_click' as const,
       external: false,
     },
+    // Dropped below when no map link is published.
     map: {
-      href: site.mapUrl,
+      href: site.mapUrl ?? '',
       icon: <MapPin aria-hidden="true" className="size-5" />,
       event: 'directions_click' as const,
       external: true,
@@ -37,13 +38,15 @@ export function FloatingActions({
       external: true,
     },
   };
+  const shown = actions.filter((action) => action !== 'map' || site.mapUrl);
+  if (shown.length === 0) return null;
   return (
     <nav
       aria-label={labels.region}
       className="c-floating-actions fixed inset-x-0 bottom-0 z-30 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
-        {actions.map((action) => {
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+        {shown.map((action) => {
           const item = items[action];
           return (
             <li key={action}>

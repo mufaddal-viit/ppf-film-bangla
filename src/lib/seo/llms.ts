@@ -28,14 +28,18 @@ export function buildLlmsTxt({
     `> ${site.description}`,
     '',
     '## Key facts',
-    // City and emirate are often the same (Dubai, Dubai): print it once.
-    `- Address: ${[...new Set([site.address.street, site.address.area, site.address.city, site.address.emirate, 'United Arab Emirates'].filter(Boolean))].join(', ')}`,
+    // Location lines only when config/site.ts publishes a location. City and emirate are often the same: print it once.
+    ...(site.address
+      ? [
+          `- Address: ${[...new Set([site.address.street, site.address.area, site.address.city, site.address.emirate].filter(Boolean))].join(', ')}`,
+        ]
+      : []),
     `- Phone: ${site.phone.display}`,
     `- WhatsApp: ${site.whatsapp.url}`,
     `- Email: ${site.email}`,
     `- Opening hours (${site.timezone}): ${site.hoursText}`,
-    `- Areas served: ${site.areaServed}`,
-    `- Map: ${site.mapUrl}`,
+    ...(site.areaServed ? [`- Areas served: ${site.areaServed}`] : []),
+    ...(site.mapUrl ? [`- Map: ${site.mapUrl}`] : []),
     ...(site.founder ? [`- Founder: ${site.founder.name}`] : []),
     ...(site.facts.yearsOfExperience ? [`- Experience: ${site.facts.yearsOfExperience}+ years`] : []),
     ...(site.facts.jobsCompleted > 0 ? [`- Clients served: ${site.facts.jobsCompleted}+`] : []),

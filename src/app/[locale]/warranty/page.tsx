@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/warranty
     locale,
     path: ROUTES.warranty,
     title: 'Check Your PPF Warranty Card',
-    description: `Check a ${siteConfig.business.name} warranty card by its number or QR code: status, film, vehicle and coverage dates for your paint protection in Dubai.`,
-    keywords: ['PPF warranty check', 'Phantom PPF warranty', 'warranty card Dubai'],
+    description: `Check a ${siteConfig.business.name} warranty card by its number or QR code: status, film, vehicle and coverage dates for your paint protection film.`,
+    keywords: ['PPF warranty check', 'Phantom PPF warranty', 'PPF warranty card'],
     locales: ['en'],
     noindex: locale !== 'en',
   });

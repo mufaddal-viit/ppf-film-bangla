@@ -29,10 +29,13 @@ export async function loadWarrantyCard(installation: Installation): Promise<Warr
     getLogoBytes(),
   ]);
 
-  const { contact, business, locale } = siteConfig;
-  const businessAddress = [contact.address.street, contact.address.area, contact.address.city, contact.address.emirate]
-    .filter(Boolean)
-    .join(', ');
+  const { contact, business, locale, warrantyCard } = siteConfig;
+  // The cards keep an address even though the website publishes none (config/site.ts warrantyCard).
+  const businessAddress =
+    warrantyCard?.address ??
+    [contact.address?.street, contact.address?.area, contact.address?.city, contact.address?.emirate]
+      .filter(Boolean)
+      .join(', ');
   const vehicle = customer?.vehicles.find((v) => v.id === installation.vehicleId);
   const shop = installation.vendorId
     ? {

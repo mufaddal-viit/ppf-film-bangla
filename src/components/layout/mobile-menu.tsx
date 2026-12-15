@@ -66,7 +66,15 @@ function BurgerIcon({ open }: { open: boolean }) {
   );
 }
 
-type Labels = { nav: string; open: string; close: string; quote?: string; home?: string };
+/** `notes`: a short line under a menu link, keyed by its href (translated in messages.json, nav.notes). */
+type Labels = {
+  nav: string;
+  open: string;
+  close: string;
+  quote?: string;
+  home?: string;
+  notes?: Record<string, string>;
+};
 
 export function MobileMenu({
   items,
@@ -516,11 +524,8 @@ export function MobileMenu({
                     >
                       <span className="min-w-0">
                         <span className="block">{item.label}</span>
-                        {item.href === '/about' && (
-                          <span className="c-menu-link-note">Studio Story & Cleanroom Standards</span>
-                        )}
-                        {item.href === '/contact' && (
-                          <span className="c-menu-link-note">Concierge, Hours & Directions</span>
+                        {labels.notes?.[item.href] && (
+                          <span className="c-menu-link-note">{labels.notes[item.href]}</span>
                         )}
                       </span>
                       <ArrowUpRight className="c-menu-link-icon rtl:-scale-x-100" aria-hidden="true" />

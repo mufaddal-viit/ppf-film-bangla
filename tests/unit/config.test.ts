@@ -8,7 +8,8 @@ describe('site config', () => {
     expect(siteConfig.locale.currency).toBe('AED');
     expect(siteConfig.locale.timezone).toBe('Asia/Dubai');
     expect(siteConfig.contact.phone).toMatch(/^\+971/);
-    expect(siteConfig.contact.address.country).toBe('AE');
+    // The site publishes no location (config/site.ts).
+    expect(siteConfig.contact.address).toBeUndefined();
     expect(pagesConfig.home.sections[0]?.key).toBe('hero');
   });
 

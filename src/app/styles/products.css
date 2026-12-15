@@ -113,7 +113,7 @@
   }
   /* The frame reserves its 3:2 box before the photo loads (no layout shift) and shows a soft tinted
      placeholder with the hero's diagonal stripe until it does. */
-  /* Same frame as the founder photo on /about (story-section.css): rounded, with the 38 degree cut
+  /* Same frame as the story photo on /why-choose-us (story-section.css): rounded, with the 38 degree cut
      on the bottom-end corner. */
   .c-product-media {
     @apply relative isolate aspect-[3/2] overflow-hidden rounded-[var(--radius)] bg-muted;

@@ -150,12 +150,12 @@ const sectionContentSchemas = {
     formVariant: leadTypeSchema,
     showMap: z.boolean(),
   }),
-  /** Text beside one photo: about blocks, the founder. */
+  /** Text beside one photo. */
   story: z.object({
     eyebrow: text.optional(),
     heading: text,
     body: z.array(text).nonempty(),
-    /** Name line under the text, e.g. "Mahid – Founder, Phantom PPF". */
+    /** Name line under the text, e.g. "The Phantom PPF team". */
     signature: text.optional(),
     image: imageSchema.extend({ alt: text }),
     caption: text.optional(),
@@ -236,9 +236,12 @@ export const localeContentSchema = z.object({
     /** Used for meta descriptions, LocalBusiness JSON-LD and llms.txt. */
     businessDescription: text.max(300),
     whatsappMessage: text,
-    /** Visible, translated address lines and area served. JSON-LD keeps the English values in config/site.ts. */
-    addressLines: z.array(text).nonempty(),
-    areaServed: text,
+    /**
+     * Visible, translated address lines and area served. JSON-LD keeps the English values in config/site.ts.
+     * Leave both out to publish no location (config/site.ts then has no contact.address either).
+     */
+    addressLines: z.array(text).optional(),
+    areaServed: text.optional(),
   }),
   pages: z.object({
     home: pageCopySchema,

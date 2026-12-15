@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { LazyLeadForm } from '@/components/forms/lazy-lead-form';
 import { WhatsAppIcon } from '@/components/icons/brand';
@@ -7,8 +7,10 @@ import { TrackedLink } from '@/components/ui/tracked-link';
 import type { SectionProps } from './types';
 
 /**
- * Contact stage: the map fills a large rounded stage; the form floats over it as a white card
- * and the contact details as a dark glass card. On small screens the three stack.
+ * Contact stage. With a map (showMap and a map in config/site.ts), the map fills a large rounded
+ * stage, the form floats over it as a white card and the contact details as a dark glass card.
+ * Without one the form and details cards sit side by side. On small screens they stack. The
+ * address and directions are left out when no address is published.
  */
 export async function ContactCta({ section, data }: SectionProps<'contactCta'>) {
   const t = await getTranslations({ locale: data.locale, namespace: 'contact' });
@@ -60,20 +62,33 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
                 </TrackedLink>
               </dd>
             </div>
+            {site.addressLines.length > 0 && (
+              <div>
+                <dt>
+                  <MapPin aria-hidden="true" className="size-4" />
+                  {t('address')}
+                </dt>
+                <dd>
+                  <address className="not-italic">
+                    {site.name}
+                    {site.addressLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </address>
+                </dd>
+              </div>
+            )}
             <div>
               <dt>
-                <MapPin aria-hidden="true" className="size-4" />
-                {t('address')}
+                <Mail aria-hidden="true" className="size-4" />
+                {t('email')}
               </dt>
               <dd>
-                <address className="not-italic">
-                  {site.name}
-                  {site.addressLines.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
-                </address>
+                <a href={`mailto:${site.email}`} dir="ltr" className="inline-flex min-h-11 items-center break-all">
+                  {site.email}
+                </a>
               </dd>
             </div>
             {site.hours.length > 0 && (
@@ -96,16 +111,18 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
           </dl>
 
           <div className="c-contact-actions">
-            <TrackedLink
-              href={site.mapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="c-contact-link"
-              event={{ name: 'directions_click', location: 'contact-section' }}
-            >
-              {t('directions')}
-              <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-            </TrackedLink>
+            {site.mapUrl && (
+              <TrackedLink
+                href={site.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="c-contact-link"
+                event={{ name: 'directions_click', location: 'contact-section' }}
+              >
+                {t('directions')}
+                <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+              </TrackedLink>
+            )}
             {site.whatsapp.enabled && (
               <TrackedLink
                 href={data.whatsappUrl}

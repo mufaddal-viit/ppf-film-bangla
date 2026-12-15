@@ -117,12 +117,13 @@
   }
 
   .c-hero-copy {
-    @apply relative z-[5] mx-auto flex max-w-3xl flex-col items-center text-center;
+    /* Wider from lg so the four stats fit one even row; the heading and subheading keep their own measure. */
+    @apply relative z-[5] mx-auto flex max-w-3xl flex-col items-center text-center lg:max-w-5xl;
     /* Overlaps the bottom of the scene, where only the car's reflection fades out. */
     margin-top: calc(var(--scene-w) * -0.03);
   }
   .c-hero-heading {
-    @apply font-extrabold text-balance ltr:tracking-tight ltr:uppercase;
+    @apply max-w-3xl font-extrabold text-balance ltr:tracking-tight ltr:uppercase;
     /* 32px on phones to 42px on desktop (smaller on short screens): the wordmark is the image, this the statement. */
     font-size: clamp(2rem, min(0.95rem + 1.9vw, 0.6rem + 3.6svh), 2.625rem);
     line-height: 1.08;
@@ -131,11 +132,17 @@
     @apply mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:mt-5 sm:text-lg;
   }
   .c-hero-stats {
-    /* Two by two on phones and tablets, one row on desktop. */
-    @apply mt-10 grid w-full grid-cols-[repeat(2,minmax(0,max-content))] justify-center gap-x-6 gap-y-5 border-t border-border/70 pt-6 sm:mt-12 sm:gap-x-16 sm:pt-8 lg:flex lg:flex-wrap lg:items-center lg:gap-x-14;
+    /*
+     * Two by two on phones and tablets (columns sized to their content, so the icons line up), then
+     * one row of equal columns on desktop (however many stats there are), each stat centred in its column with a hairline between them.
+     */
+    @apply mt-10 grid w-full grid-cols-[repeat(2,minmax(0,max-content))] justify-center gap-x-6 gap-y-5 border-t border-border/70 pt-6 sm:mt-12 sm:gap-x-16 sm:pt-8 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-x-0;
   }
   .c-hero-stat {
-    @apply flex min-w-0 items-center gap-2.5;
+    @apply flex min-w-0 items-center gap-2.5 lg:justify-center lg:px-2 xl:px-4;
+  }
+  .c-hero-stat + .c-hero-stat {
+    @apply lg:border-s lg:border-border/70;
   }
   .c-hero-stat-value {
     @apply font-heading text-lg leading-tight font-bold sm:text-xl;

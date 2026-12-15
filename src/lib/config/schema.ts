@@ -47,20 +47,39 @@ export const siteConfigSchema = z
       phone: e164,
       whatsapp: e164,
       email: z.email(),
-      address: z.object({
-        /** Building and street. Optional while only the area is known. */
-        street: z.string().min(1).optional(),
-        area: z.string().min(1),
-        city: z.string().min(1),
-        emirate: z.string().min(1),
-        country: z.string().length(2),
-        postalCode: z.string().optional(),
-      }),
-      geo: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
-      mapUrl: z.url(),
+      /**
+       * Optional: leave out to publish no location at all. Without it the site shows no address,
+       * map, directions or service area, and the business is marked up without a PostalAddress.
+       */
+      address: z
+        .object({
+          /** Building and street. Optional while only the area is known. */
+          street: z.string().min(1).optional(),
+          area: z.string().min(1),
+          city: z.string().min(1),
+          emirate: z.string().min(1),
+          country: z.string().length(2),
+          postalCode: z.string().optional(),
+        })
+        .optional(),
+      geo: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
+      mapUrl: z.url().optional(),
       mapEmbedUrl: z.url().optional(),
-      areaServed: z.array(z.string().min(1)).nonempty(),
+      areaServed: z.array(z.string().min(1)).optional(),
     }),
+    /**
+     * Printed on the owner's own warranty cards (PDF and the online card check) and nowhere else, so
+     * the cards keep an address while the website publishes none. Falls back to contact.address.
+     */
+    warrantyCard: z
+      .object({
+        address: z
+          .string()
+          .trim()
+          .min(1)
+          .refine(isPdfText, 'Use English letters only: this is printed on the warranty card.'),
+      })
+      .optional(),
     hours: z.array(z.object({ days: z.array(weekdaySchema).nonempty(), opens: hhmm, closes: hhmm })),
     social: z.array(
       z.object({

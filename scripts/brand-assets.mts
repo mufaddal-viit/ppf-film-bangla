@@ -10,7 +10,7 @@
  *   public/brand/icon-192.png      web manifest
  *   public/brand/icon-512.png      web manifest
  *   public/brand/icon-maskable-512.png  Android adaptive icon (logo inside the safe zone)
- *   public/og/phantom-ppf-dubai.jpg     1200x630, Open Graph / X / WhatsApp previews
+ *   public/og/phantom-ppf.jpg           1200x630, Open Graph / X / WhatsApp previews
  * The tagline and contact line on the share image are read from config and content.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -19,6 +19,7 @@ import sharp from 'sharp';
 import { content } from '../content/en/index.ts';
 import { seo } from '../config/seo.ts';
 import { site } from '../config/site.ts';
+import type { SiteConfig } from '../src/lib/config/schema.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const LOGO = path.join(root, 'public/brand/logo-phantom.png');
@@ -67,6 +68,9 @@ async function shareImage(): Promise<Buffer> {
   const domain = new URL(process.env.OG_DOMAIN ?? 'https://phantom-ppf.com').host;
   const phone = site.contact.phone.replace(/^\+971(\d{2})(\d{3})(\d{4})$/, '+971 $1 $2 $3');
   const font = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+  // The city is added only when config/site.ts publishes an address.
+  const { address }: SiteConfig['contact'] = site.contact;
+  const services = ['PPF', 'Ceramic Coating', 'Window Tinting', 'Detailing', address?.city].filter(Boolean).join(' · ');
   const text = `
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -79,7 +83,7 @@ async function shareImage(): Promise<Buffer> {
       <rect x="0" y="${height - 96}" width="${width}" height="96" fill="${INK}"/>
       <rect x="0" y="${height - 100}" width="${width}" height="4" fill="${BLUE}"/>
       <text x="${width / 2}" y="372" text-anchor="middle" font-family="${font}" font-size="44" font-weight="700" fill="${INK}">${escapeXml(content.common.tagline)}</text>
-      <text x="${width / 2}" y="430" text-anchor="middle" font-family="${font}" font-size="28" fill="#4a5160">PPF · Ceramic Coating · Window Tinting · Detailing · ${escapeXml(site.contact.address.city)}, UAE</text>
+      <text x="${width / 2}" y="430" text-anchor="middle" font-family="${font}" font-size="28" fill="#4a5160">${escapeXml(services)}</text>
       <text x="64" y="${height - 36}" font-family="${font}" font-size="30" font-weight="700" fill="#ffffff">${escapeXml(domain)}</text>
       <text x="${width - 64}" y="${height - 36}" text-anchor="end" font-family="${font}" font-size="30" fill="#ffffff">${escapeXml(phone)}</text>
     </svg>`;

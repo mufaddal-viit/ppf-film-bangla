@@ -26,7 +26,7 @@
   .c-tech-media {
     @apply hidden lg:order-2 lg:block;
   }
-  /* Rounded, with the founder photo's 38 degree cut on the bottom-end corner. */
+  /* Rounded, with the story photo's 38 degree cut on the bottom-end corner. */
   .c-tech-frame,
   .c-tech-inline {
     @apply relative isolate w-full overflow-hidden bg-muted;

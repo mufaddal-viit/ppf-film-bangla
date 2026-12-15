@@ -7,7 +7,7 @@ import type { LocaleContentInput } from '../../src/lib/content/schema';
  *
  * - highlights: a line written as "Label: value" is shown as a specification; any other line is
  *   shown as a feature sentence.
- * - Tokens in curly braces are filled from config: {businessName} {warrantyYears} {city}
+ * - Tokens in curly braces are filled from config: {businessName} {warrantyYears}
  * - seo.title is followed by " | Phantom PPF": keep it under about 45 characters.
  */
 
@@ -42,7 +42,7 @@ export const products: LocaleContentInput['services'] = [
     answer:
       'Phantom Apex 8.5 mil is a high-grade thermoplastic polyurethane (TPU) paint protection film that shields your paint from sand, stone chips, UV rays and scratches, heals itself with heat, and carries a {warrantyYears} warranty.',
     body: [
-      'Apex is our premium gloss film, built for the heat, sun and sand of the UAE. Its 175 µm TPU layer is the thickest in our range, for the strongest defense against stone chips and gravel on the highway.',
+      'Apex is our premium gloss film, built for intense heat, strong sun and sand. Its 175 µm TPU layer is the thickest in our range, for the strongest defense against stone chips and gravel on the highway.',
       'The high-gloss top coat (over 95 GU) protects while magnifying the original colour of your paint, and its hydrophobic surface makes water bead and roll off, so the car stays cleaner for longer.',
     ],
     highlights: [
@@ -60,10 +60,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'Water beading on glossy black paint beside a headlight, protected with gloss paint protection film',
     seo: {
-      title: 'Apex 8.5 mil Gloss PPF in Dubai',
+      title: 'Apex 8.5 mil Gloss Paint Protection Film',
       description:
-        'Phantom Apex 8.5 mil gloss PPF: thick self-healing TPU, over 95 GU gloss and anti-yellowing, fitted in Dubai with a 12 year warranty.',
-      keywords: ['apex ppf dubai', '8.5 mil ppf', 'gloss paint protection film', 'self healing ppf dubai'],
+        'Phantom Apex 8.5 mil gloss PPF: thick self-healing TPU, over 95 GU gloss and anti-yellowing, professionally fitted with a 12 year warranty.',
+      keywords: ['apex ppf', '8.5 mil ppf', 'gloss paint protection film', 'self healing ppf'],
     },
   },
   {
@@ -91,10 +91,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'Black saloon with a deep gloss finish and dark tinted side windows',
     seo: {
-      title: 'Opal 7.5 mil Gloss PPF in Dubai',
+      title: 'Opal 7.5 mil Gloss Paint Protection Film',
       description:
-        'Phantom Opal 7.5 mil gloss PPF: self-healing TPU film with over 95 GU gloss and anti-yellowing, fitted in Dubai with a 5 year warranty.',
-      keywords: ['opal ppf dubai', '7.5 mil ppf', 'gloss ppf dubai', 'paint protection film price dubai'],
+        'Phantom Opal 7.5 mil gloss PPF: self-healing TPU film with over 95 GU gloss and anti-yellowing, professionally fitted with a 5 year warranty.',
+      keywords: ['opal ppf', '7.5 mil ppf', 'gloss ppf', 'paint protection film price'],
     },
   },
   {
@@ -121,10 +121,10 @@ export const products: LocaleContentInput['services'] = [
     ],
     imageAlt: 'Rain on the windscreen and bonnet of a classic car',
     seo: {
-      title: 'Opal 7.5 mil Matte PPF in Dubai',
+      title: 'Opal 7.5 mil Matte Paint Protection Film',
       description:
-        'Phantom Opal 7.5 mil matte PPF: a satin-matte look with self-healing TPU protection, fitted in Dubai with a 5 year warranty.',
-      keywords: ['matte ppf dubai', 'matte paint protection film', 'satin ppf dubai', 'opal matte ppf'],
+        'Phantom Opal 7.5 mil matte PPF: a satin-matte look with self-healing TPU protection, professionally fitted with a 5 year warranty.',
+      keywords: ['matte ppf', 'matte paint protection film', 'satin ppf', 'opal matte ppf'],
     },
   },
   {
@@ -133,9 +133,9 @@ export const products: LocaleContentInput['services'] = [
     badge: 'Coming soon',
     shortDescription: 'Our next-generation TPU protection is on its way. Full details coming soon.',
     answer:
-      'Phantom TPU Lifetime Protection and PCU is a new protection line from Phantom PPF, launching soon in Dubai. Full specifications and warranty details will be announced shortly.',
+      'Phantom TPU Lifetime Protection and PCU is a new protection line from Phantom PPF, launching soon. Full specifications and warranty details will be announced shortly.',
     body: [
-      'We are excited to bring you something new. Phantom TPU Lifetime Protection and PCU is the next step in our range, built for drivers who want lasting protection in the UAE climate.',
+      'We are excited to bring you something new. Phantom TPU Lifetime Protection and PCU is the next step in our range, built for drivers who want lasting protection in hot, sunny climates.',
       'Specifications, finishes and warranty details are coming soon. Message us on WhatsApp to be the first to know when it launches.',
     ],
     highlights: [],
@@ -143,8 +143,8 @@ export const products: LocaleContentInput['services'] = [
     seo: {
       title: 'TPU Lifetime Protection: Coming Soon',
       description:
-        'Phantom TPU Lifetime Protection and PCU is launching soon in Dubai. Full details are on the way: contact us to be the first to know.',
-      keywords: ['phantom tpu', 'lifetime ppf dubai', 'tpu protection dubai', 'new ppf dubai'],
+        'Phantom TPU Lifetime Protection and PCU is launching soon. Full details are on the way: contact us to be the first to know.',
+      keywords: ['phantom tpu', 'lifetime ppf', 'tpu paint protection', 'new ppf film'],
     },
   },
 ];

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { SectionProps } from './types';
 
-/** Text beside one photo (about blocks, the founder). The heading is the section's <h2>. */
+/** Text beside one photo. The heading is the section's <h2>. */
 export function Story({ section }: SectionProps<'story'>) {
   const headingId = `${section.id}-heading`;
   const { image } = section;

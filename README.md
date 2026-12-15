@@ -129,7 +129,7 @@ Google Tag Manager is off until you set `gtm.enabled` and `containerId` in `conf
   - a description is outside 100–160 characters;
   - an image has no alt text;
   - the template brand's copy comes back.
-- **Icons and share image:** `pnpm assets:brand` rebuilds the favicon set, the manifest icons and the 1200×630 share image (`public/og/phantom-ppf-dubai.jpg`) from `public/brand/logo-phantom.png`.
+- **Icons and share image:** `pnpm assets:brand` rebuilds the favicon set, the manifest icons and the 1200×630 share image (`public/og/phantom-ppf.jpg`) from `public/brand/logo-phantom.png`.
 
 ### Launch checklist (phantom-ppf.com)
 

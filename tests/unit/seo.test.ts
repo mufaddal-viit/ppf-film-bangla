@@ -74,19 +74,25 @@ describe('copy', () => {
   it.each(files)('%s has no copy left over from the template brand', (file) => {
     expect(readFileSync(path.join(root, file), 'utf8')).not.toMatch(/fossil|abilene|texas/i);
   });
+
+  // By the client's request the site publishes no address and no founder. config/site.ts is left
+  // out: it keeps the address for the warranty cards only (warrantyCard.address).
+  it.each(files.filter((file) => file !== 'config/site.ts'))('%s names no address or founder', (file) => {
+    expect(readFileSync(path.join(root, file), 'utf8')).not.toMatch(/al quoz|القوز|mahid|founder-led|بإشراف المؤسس/i);
+  });
 });
 
 describe('page metadata', () => {
   it('sets canonical, hreflang, keywords and share images', () => {
     const meta = buildMetadata({
       locale: 'en',
-      path: '/about',
-      title: 'About',
-      description: 'About us.',
+      path: '/why-choose-us',
+      title: 'Why choose us',
+      description: 'Why choose us.',
       keywords: ['PPF Dubai'],
     });
     expect(meta.keywords).toEqual(['PPF Dubai']);
-    expect(String(meta.alternates?.canonical)).toMatch(/\/en\/about$/);
+    expect(String(meta.alternates?.canonical)).toMatch(/\/en\/why-choose-us$/);
     expect(Object.keys(meta.alternates?.languages ?? {})).toEqual(['en', 'ar', 'x-default']);
     expect(JSON.stringify(meta.openGraph)).toContain(seoConfig.defaultOgImage.src);
     expect(meta.robots).toBeUndefined();
@@ -101,8 +107,8 @@ describe('page metadata', () => {
 describe('sitemap', () => {
   it('lists every indexable page in both languages and leaves noindex pages out', async () => {
     const urls = (await sitemap()).map((entry) => new URL(entry.url).pathname);
-    expect(urls).toContain('/en/about');
-    expect(urls).toContain('/ar/about');
+    expect(urls).toContain('/en/why-choose-us');
+    expect(urls).toContain('/ar/why-choose-us');
     expect(urls).toContain('/en/warranty');
     expect(urls).not.toContain('/ar/warranty');
     for (const page of ['gallery', 'prices'] as const) {
@@ -116,14 +122,13 @@ describe('structured data and llms.txt', async () => {
   const site = await getSite('en');
   const opts = { siteUrl: 'https://phantom-ppf.com', pageUrl: 'https://phantom-ppf.com/en', image: 'x', logo: 'y' };
 
-  it('marks up the real business: address, geo, hours, profiles, founder', () => {
+  it('marks up the real business without location or founder: hours, profiles', () => {
     const business = localBusinessJsonLd(site, { ...opts, reviews: null });
-    expect(business.address).toMatchObject({ streetAddress: siteConfig.contact.address.area, addressCountry: 'AE' });
-    expect(business.geo).toMatchObject({ latitude: siteConfig.contact.geo.lat });
+    for (const key of ['address', 'geo', 'hasMap', 'areaServed']) expect(business).not.toHaveProperty(key);
     expect(business.sameAs).toEqual(siteConfig.social.map((s) => s.url));
-    expect(business.areaServed).toEqual(siteConfig.contact.areaServed);
     const org = organizationJsonLd(site, opts);
-    expect(org.founder).toEqual({ '@type': 'Person', name: siteConfig.business.founder?.name });
+    expect(org).not.toHaveProperty('founder');
+    expect(org.contactPoint).not.toHaveProperty('areaServed');
   });
 
   it('leaves out AggregateRating while the review count is unknown', () => {
@@ -135,7 +140,7 @@ describe('structured data and llms.txt', async () => {
   it('gives AI assistants the key facts and only indexable pages', async () => {
     const content = await getContent('en');
     const text = buildLlmsTxt({ site, content, url: (p) => `https://phantom-ppf.com/en${p}`, otherLocales: [] });
-    expect(text).toContain(`Founder: ${siteConfig.business.founder?.name}`);
+    expect(text).not.toMatch(/Founder:|Address:|Map:|Areas served:/);
     expect(text).toContain('Rating: 4.9/5 on Google');
     expect(text).toContain(site.phone.display);
     if (pagesConfig.gallery.noindex) expect(text).not.toContain(ROUTES.gallery);

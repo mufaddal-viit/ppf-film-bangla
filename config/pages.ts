@@ -36,13 +36,17 @@ export const pages = {
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],
   },
+  // "Why choose us", served at /why-choose-us (the page key stays "about"). Written for search and
+  // AI answers: what we do, the numbers, why us, how we work, film types, our promise, FAQs, contact.
   about: {
     sections: [
-      // Who we are, who leads it, how we work, what we promise, then contact.
-      { key: 'story', enabled: true, contentRef: 'home-about' },
-      { key: 'story', enabled: true, contentRef: 'home-founder' },
-      { key: 'whyChooseUs', enabled: true, contentRef: 'home-why' },
+      { key: 'story', enabled: true, contentRef: 'why-intro' },
+      { key: 'trustStrip', enabled: true, contentRef: 'why-numbers' },
+      { key: 'whyChooseUs', enabled: true, contentRef: 'why-reasons' },
+      { key: 'process', enabled: true, contentRef: 'why-process' },
+      { key: 'whyChooseUs', enabled: true, contentRef: 'why-ppf' },
       { key: 'facility', enabled: true, contentRef: 'home-promise' },
+      { key: 'faq', enabled: true, contentRef: 'why-faq' },
       { key: 'contactCta', enabled: true, contentRef: 'home-contact' },
     ],
   },

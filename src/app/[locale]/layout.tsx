@@ -101,7 +101,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
                 locales={locales}
                 labels={{
                   whatsapp: t('contact.whatsapp'),
-                  areaServed: t('contact.areaServed', { areas: site.areaServed }),
+                  areaServed: site.areaServed && t('contact.areaServed', { areas: site.areaServed }),
                   language: t('locale.switchLabel'),
                 }}
               />
@@ -118,6 +118,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
                   close: t('a11y.closeMenu'),
                   quote: t('contact.getQuote'),
                   home: t('nav.home'),
+                  notes: { '/why-choose-us': t('nav.notes.about'), '/contact': t('nav.notes.contact') },
                 }}
               />
             )}
