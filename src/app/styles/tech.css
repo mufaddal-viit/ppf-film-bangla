@@ -2,13 +2,14 @@
  * "Advanced technology" (climate section, layout 'accordion'; src/components/sections/tech-accordion.tsx).
  * A dark band (data-tone="inverse" supplies the dark tokens): numbered rows on hairlines beside one
  * photo frame. The open row lifts with a faint panel and a blue rule, expands its explanation and
- * chips, and the frame cross-fades to that row's photo. Phones: frame first, list below.
+ * chips, and the frame cross-fades to that row's photo. Below lg the side frame is not shown: each
+ * open row shows its own photo inline, above its explanation.
  */
 @layer components {
   .c-tech {
     --tech-gap: 0.75rem;
-    --tech-num: 2.25rem;
-    --tech-arrow: 2.75rem;
+    --tech-num: 1.75rem;
+    --tech-arrow: 2.5rem;
     --tech-ease: cubic-bezier(0.16, 1, 0.3, 1);
     @apply grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-14 xl:gap-20;
   }
@@ -16,21 +17,43 @@
     .c-tech {
       --tech-gap: 1.25rem;
       --tech-num: 2.75rem;
+      --tech-arrow: 2.75rem;
     }
   }
 
   /* ------------------------------------------------------------ photo frame */
+  /* Desktop only: below lg each row carries its own photo (.c-tech-inline). */
   .c-tech-media {
-    @apply lg:order-2;
+    @apply hidden lg:order-2 lg:block;
   }
   /* Rounded, with the founder photo's 38 degree cut on the bottom-end corner. */
-  .c-tech-frame {
-    @apply relative isolate aspect-[4/3] w-full overflow-hidden bg-muted sm:aspect-[16/10] lg:aspect-[5/4];
+  .c-tech-frame,
+  .c-tech-inline {
+    @apply relative isolate w-full overflow-hidden bg-muted;
     border-radius: 1.5rem;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 2.35rem) 100%, 0 100%);
   }
-  [dir='rtl'] .c-tech-frame {
+  [dir='rtl'] :is(.c-tech-frame, .c-tech-inline) {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 2.35rem 100%, 0 calc(100% - 3rem));
+  }
+  .c-tech-frame {
+    @apply aspect-[5/4];
+  }
+  /* The in-row photo (below lg): a smaller cut and radius to suit its size. */
+  .c-tech-inline {
+    @apply mb-5 aspect-[16/10] lg:hidden;
+    border-radius: 1rem;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2rem), calc(100% - 1.55rem) 100%, 0 100%);
+  }
+  [dir='rtl'] .c-tech-inline {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 1.55rem 100%, 0 calc(100% - 2rem));
+  }
+  .c-tech-inline img {
+    scale: 1.06;
+    transition: scale 1.2s var(--tech-ease);
+  }
+  .c-tech-panel[data-open] .c-tech-inline img {
+    scale: 1;
   }
   @media (min-width: 64rem) {
     .c-tech-frame {
@@ -78,6 +101,9 @@
   /* ------------------------------------------------------------ rows */
   .c-tech-list {
     @apply border-t border-border;
+    /* Opening a row scrolls it into view by hand (tech-accordion.tsx); keep the browser's own
+       scroll anchoring from correcting for the same collapse a second time. */
+    overflow-anchor: none;
   }
   .c-tech-item {
     @apply relative border-b border-border px-3 sm:px-4;
@@ -97,7 +123,7 @@
   }
 
   .c-tech-trigger {
-    @apply grid min-h-18 w-full cursor-pointer items-center py-5 text-start sm:py-6;
+    @apply grid min-h-16 w-full cursor-pointer items-center py-4 text-start sm:min-h-18 sm:py-6;
     grid-template-columns: var(--tech-num) minmax(0, 1fr) var(--tech-arrow);
     column-gap: var(--tech-gap);
   }
@@ -111,7 +137,7 @@
   }
   .c-tech-title {
     @apply font-heading font-extrabold ltr:tracking-tight ltr:uppercase;
-    font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+    font-size: clamp(1.125rem, 0.9rem + 1.1vw, 1.75rem);
     line-height: 1.15;
     color: color-mix(in oklab, var(--foreground) 72%, transparent);
     transition: color 0.4s ease;
@@ -121,7 +147,7 @@
     line-height: 1.35;
   }
   .c-tech-arrow {
-    @apply grid size-11 place-items-center justify-self-end rounded-full border border-border text-foreground;
+    @apply grid size-10 place-items-center justify-self-end rounded-full border border-border text-foreground sm:size-11;
     transition:
       background-color 0.4s var(--tech-ease),
       border-color 0.4s var(--tech-ease),
@@ -158,7 +184,7 @@
      under the title, clear of the arrow column. */
   .c-tech-panel > .c-tech-panel-inner {
     @apply min-h-0 overflow-hidden;
-    padding-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
     opacity: 0;
     translate: 0 0.5rem;
     transition:
