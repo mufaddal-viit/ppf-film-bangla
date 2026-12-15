@@ -118,7 +118,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
                   close: t('a11y.closeMenu'),
                   quote: t('contact.getQuote'),
                   home: t('nav.home'),
-                  notes: { '/why-choose-us': t('nav.notes.about'), '/contact': t('nav.notes.contact') },
+                  notes: { '/why-choose-us': t('navNotes.about'), '/contact': t('navNotes.contact') },
                 }}
               />
             )}

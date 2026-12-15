@@ -18,16 +18,16 @@
     "prices": "Prices",
     "gallery": "Gallery",
     "about": "Why choose us",
-    "notes": {
-      "about": "How we work, experience and PPF options",
-      "contact": "Call, WhatsApp, email and hours"
-    },
     "blog": "Blog",
     "contact": "Contact",
     "company": "Company",
     "privacy": "Privacy policy",
     "terms": "Terms and conditions",
     "account": "My account"
+  },
+  "navNotes": {
+    "about": "How we work, experience and PPF options",
+    "contact": "Call, WhatsApp, email and hours"
   },
   "locale": {
     "switchLabel": "Language",

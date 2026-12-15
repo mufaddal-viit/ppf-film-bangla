@@ -66,7 +66,7 @@ function BurgerIcon({ open }: { open: boolean }) {
   );
 }
 
-/** `notes`: a short line under a menu link, keyed by its href (translated in messages.json, nav.notes). */
+/** `notes`: a short line under a menu link, keyed by its href (translated in messages.json, navNotes). */
 type Labels = {
   nav: string;
   open: string;
