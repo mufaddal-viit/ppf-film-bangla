@@ -31,6 +31,7 @@ type BuildOptions = {
   fields: readonly LeadFieldConfig[];
   phoneRegion: string;
   serviceSlugs: readonly string[];
+  consentCheckbox?: boolean;
 };
 
 /** Normalises any common UAE or international format to E.164, or returns null. */
@@ -39,11 +40,21 @@ export function normalizePhone(input: string, region: string): string | null {
   return parsed?.isValid() ? parsed.number : null;
 }
 
+/** The number as people write it ("+971 50 123 4567"), for showing it back to the visitor. */
+export function formatPhone(input: string, region: string): string {
+  return parsePhoneNumberFromString(input, region as CountryCode)?.formatInternational() ?? input.trim();
+}
+
+/** One line of text: line breaks and other control characters become spaces (names end up in email subjects). */
+const toSingleLine = (value: string) => value.replace(/[\p{Cc}\s]+/gu, ' ');
+/** Free text keeps its line breaks and tabs only. */
+const toPlainText = (value: string) => value.replace(/[^\P{Cc}\n\t]/gu, '');
+
 const emptyToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 
-function fieldSchemas({ phoneRegion, serviceSlugs }: Omit<BuildOptions, 'fields'>) {
-  const text = (max: number, min = 1) =>
-    z.string({ error: 'required' }).trim().min(min, 'too_short').max(max, 'too_long');
+function fieldSchemas({ phoneRegion, serviceSlugs }: Pick<BuildOptions, 'phoneRegion' | 'serviceSlugs'>) {
+  const text = (max: number, min = 1, clean = toSingleLine) =>
+    z.string({ error: 'required' }).transform(clean).pipe(z.string().trim().min(min, 'too_short').max(max, 'too_long'));
   const maxYear = new Date().getFullYear() + 1;
 
   return {
@@ -70,11 +81,11 @@ function fieldSchemas({ phoneRegion, serviceSlugs }: Omit<BuildOptions, 'fields'
       .max(maxYear, 'invalid_year'),
     service: z.enum(serviceSlugs as [string, ...string[]], { error: 'invalid_option' }),
     preferredTime: text(100),
-    message: text(2000),
+    message: text(2000, 1, toPlainText),
   } satisfies Record<LeadFieldName, z.ZodType>;
 }
 
-export function buildLeadSchema({ fields, ...options }: BuildOptions) {
+export function buildLeadSchema({ fields, consentCheckbox = true, ...options }: BuildOptions) {
   const schemas = fieldSchemas(options);
   const shape: Record<string, z.ZodType> = {};
   for (const field of fields) {
@@ -83,7 +94,7 @@ export function buildLeadSchema({ fields, ...options }: BuildOptions) {
   }
   return z.object({
     ...shape,
-    consent: z.literal(true, { error: 'consent_required' }),
+    ...(consentCheckbox && { consent: z.literal(true, { error: 'consent_required' }) }),
   });
 }
 
@@ -98,23 +109,27 @@ export type ParsedLeadValues = Partial<{
   service: string;
   preferredTime: string;
   message: string;
-}> & { consent: true };
+}> & { consent?: true };
+
+/** Tracking data is optional: a malformed value is dropped, it never blocks the lead. */
+const tracked = (max: number) => z.string().max(max).optional().catch(undefined);
 
 /** Attribution captured in the browser and sent with every lead. */
 export const leadContextSchema = z.object({
   locale: z.string().min(2).max(8),
   sourcePage: z.string().startsWith('/').max(500),
-  landingPage: z.string().max(500).optional(),
-  referrer: z.string().max(500).optional(),
+  landingPage: tracked(500),
+  referrer: tracked(500),
   utm: z
     .object({
-      source: z.string().max(100).optional(),
-      medium: z.string().max(100).optional(),
-      campaign: z.string().max(100).optional(),
-      term: z.string().max(100).optional(),
-      content: z.string().max(100).optional(),
+      source: tracked(100),
+      medium: tracked(100),
+      campaign: tracked(100),
+      term: tracked(100),
+      content: tracked(100),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
 });
 export type LeadContext = z.infer<typeof leadContextSchema>;
 

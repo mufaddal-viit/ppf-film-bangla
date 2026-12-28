@@ -1,25 +1,14 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
-import { useId, useMemo, useRef } from 'react';
+import { useTranslations } from 'next-intl';
+import { useId, useMemo } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
-import { submitCallback, submitContact, submitQuote } from '@/app/actions/leads';
-import { Link } from '@/i18n/navigation';
-import type { ActionEnvelope } from '@/lib/actions/pipeline';
-import type { LeadFieldName, LeadType } from '@/lib/config/schema';
+import type { LeadFieldName } from '@/lib/config/schema';
 import type { LeadFormProps } from '@/lib/content';
-import type { ActionResult } from '@/lib/errors';
-import { getAttribution } from '@/lib/tracking/attribution';
-import { track } from '@/lib/tracking/track';
 import { buildLeadSchema, toFieldErrorCode } from '@/lib/validation/lead';
-
-const ACTIONS: Record<LeadType, (input: ActionEnvelope) => Promise<ActionResult<null>>> = {
-  quote: submitQuote,
-  contact: submitContact,
-  callback: submitCallback,
-};
+import { ConsentField, Honeypot } from './lead-form-parts';
+import { useLeadSubmit } from './use-lead-submit';
 
 type FormValues = Partial<Record<LeadFieldName, string>> & { consent: boolean };
 
@@ -33,7 +22,7 @@ const INPUT_PROPS: Partial<Record<LeadFieldName, React.InputHTMLAttributes<HTMLI
   preferredTime: { type: 'text' },
 };
 
-/** One lead form for every variant; which fields appear comes from config/forms.ts. */
+/** Single-page lead form (the callback variant uses StepLeadForm); which fields appear comes from config/forms.ts. */
 export function LeadForm({
   variant,
   fields,
@@ -43,9 +32,7 @@ export function LeadForm({
   defaultService,
 }: LeadFormProps & { defaultService?: string }) {
   const t = useTranslations('form');
-  const locale = useLocale();
   const id = useId();
-  const honeypotRef = useRef<HTMLInputElement>(null);
 
   const schema = useMemo(
     () => buildLeadSchema({ fields, phoneRegion, serviceSlugs: serviceOptions.map((o) => o.value) }),
@@ -62,26 +49,14 @@ export function LeadForm({
     },
   });
 
-  const mutation = useMutation({
-    mutationFn: (values: FormValues) =>
-      ACTIONS[variant]({
-        payload: { ...values, context: { locale, sourcePage: window.location.pathname, ...getAttribution() } },
-        security: { honeypot: honeypotRef.current?.value },
-      }),
-    onSuccess: (result) => {
-      if (result.ok) {
-        track({ name: 'form_submit', form: variant });
-        form.reset();
-        return;
-      }
-      for (const [field, code] of Object.entries(result.fieldErrors ?? {})) {
-        form.setError(field as keyof FormValues, { message: code });
-      }
-    },
+  const { honeypotRef, submit, isPending, result } = useLeadSubmit<FormValues>(variant, (result) => {
+    if (result.ok) return form.reset();
+    for (const [field, code] of Object.entries(result.fieldErrors ?? {})) {
+      form.setError(field as keyof FormValues, { message: code });
+    }
   });
 
   const errorText = (code: string | undefined) => (code ? t(`errors.${toFieldErrorCode(code)}`) : null);
-  const result = mutation.data;
 
   if (result?.ok) {
     return (
@@ -92,12 +67,7 @@ export function LeadForm({
   }
 
   return (
-    <form
-      className="c-lead-form"
-      aria-labelledby={`${id}-title`}
-      noValidate
-      onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-    >
+    <form className="c-lead-form" aria-labelledby={`${id}-title`} noValidate onSubmit={form.handleSubmit(submit)}>
       <h3 id={`${id}-title`} className="text-lg font-semibold">
         {t(`title.${variant}`)}
       </h3>
@@ -147,38 +117,14 @@ export function LeadForm({
         );
       })}
 
-      {/* Honeypot: hidden from people and assistive tech, filled in by naive bots. */}
-      <div aria-hidden="true" className="absolute -start-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor={`${id}-website`}>{t('honeypotLabel')}</label>
-        <input ref={honeypotRef} id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
-      </div>
+      <Honeypot id={`${id}-extra`} ref={honeypotRef} />
 
-      <div className="c-field">
-        <div className="flex items-start gap-1">
-          {/* A 44px box around the 20px checkbox, so the tap target is big enough on its own. */}
-          <label className="-ms-3 -mt-2.5 grid size-11 shrink-0 cursor-pointer place-items-center">
-            <input
-              id={`${id}-consent`}
-              type="checkbox"
-              className="size-5"
-              aria-invalid={form.formState.errors.consent ? true : undefined}
-              aria-describedby={form.formState.errors.consent ? `${id}-consent-error` : undefined}
-              {...form.register('consent')}
-            />
-          </label>
-          <label htmlFor={`${id}-consent`}>
-            {t('consent')}{' '}
-            <Link href={privacyHref} className="underline">
-              {t('consentLink')}
-            </Link>
-          </label>
-        </div>
-        {form.formState.errors.consent && (
-          <p id={`${id}-consent-error`} className="c-field-error">
-            {errorText(form.formState.errors.consent.message)}
-          </p>
-        )}
-      </div>
+      <ConsentField
+        id={`${id}-consent`}
+        privacyHref={privacyHref}
+        error={errorText(form.formState.errors.consent?.message)}
+        {...form.register('consent')}
+      />
 
       {result && !result.ok && (
         <p role="alert" className="c-form-error c-field-error">
@@ -186,8 +132,8 @@ export function LeadForm({
         </p>
       )}
 
-      <button type="submit" className="c-button" data-variant="primary" disabled={mutation.isPending}>
-        {mutation.isPending ? t('submitting') : t(`submit.${variant}`)}
+      <button type="submit" className="c-button" data-variant="primary" disabled={isPending}>
+        {isPending ? t('submitting') : t(`submit.${variant}`)}
       </button>
     </form>
   );

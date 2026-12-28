@@ -30,7 +30,8 @@ export type LeadDocument = {
   landingPage?: string;
   referrer?: string;
   utm?: { source?: string; medium?: string; campaign?: string; term?: string; content?: string };
-  consent: { given: true; at: Date; policyVersion: string };
+  /** basis 'request': asked to be contacted on a form without a privacy checkbox. Absent: ticked the checkbox. */
+  consent: { given: true; at: Date; policyVersion: string; basis?: 'request' };
   /** Staff notes, oldest first. Added from the admin panel. */
   notes?: LeadNote[];
   followUpAt?: Date;

@@ -85,6 +85,20 @@
     @apply border-primary bg-background outline-none;
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
   }
+  /* Lead forms: an outline that is clearly visible (3:1), and red when the answer needs fixing. */
+  :is(.c-lead-form, .c-step-form) .c-input:not(:focus) {
+    border-color: color-mix(in oklab, var(--foreground) 50%, var(--background));
+  }
+  :is(.c-lead-form, .c-step-form) .c-input:not(:focus):hover {
+    border-color: var(--foreground);
+  }
+  :is(.c-lead-form, .c-step-form) .c-input[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  :is(.c-lead-form, .c-step-form) .c-input::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
   .c-field-error {
     @apply text-sm text-danger;
   }

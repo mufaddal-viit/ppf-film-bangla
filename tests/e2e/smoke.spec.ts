@@ -24,28 +24,23 @@ test.describe('homepage', () => {
   });
 });
 
-test('submits the contact form end to end', async ({ page }) => {
-  await page.goto('/en/contact');
-  const form = page.locator('form.c-lead-form');
+test.describe('product enquiry form', () => {
+  test('submits end to end', async ({ page }) => {
+    await page.goto('/en');
+    await page.goto((await page.locator('a[href*="/services/"]').first().getAttribute('href'))!);
+    await page.locator('.c-product-enquiry').scrollIntoViewIfNeeded();
+    const form = page.locator('form.c-lead-form');
+    await form.getByLabel('Phone number').fill('123');
+    await form.getByLabel('Full name').fill('Playwright Test');
+    await expect(form.getByText('Enter a valid phone number.')).toBeVisible();
 
-  await form.getByLabel('Full name').fill('Playwright Test');
-  await form.getByLabel('Mobile number').fill('050 123 4567');
-  await form.getByLabel('Message').fill('Smoke test enquiry, please ignore.');
-  await form.getByRole('checkbox').check();
-
-  const submit = form.getByRole('button', { name: 'Send message' });
-  await expect(submit).toBeEnabled();
-  await submit.click();
-
-  await expect(page.getByRole('status')).toContainText('Thank you', { timeout: 15_000 });
-});
-
-test('shows field errors without submitting invalid data', async ({ page }) => {
-  await page.goto('/en/contact');
-  const form = page.locator('form.c-lead-form');
-  await form.getByLabel('Mobile number').fill('123');
-  await form.getByLabel('Full name').click();
-  await expect(form.getByText('Enter a valid phone number.')).toBeVisible();
+    await form.getByLabel('Phone number').fill('050 123 4567');
+    await form.getByLabel('Car make').fill('Toyota');
+    await form.getByLabel('Car model').fill('Camry');
+    await form.getByRole('checkbox').check();
+    await form.getByRole('button', { name: 'Get my quote' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Thank you' })).toBeVisible({ timeout: 15_000 });
+  });
 });
 
 test.describe('admin panel', () => {

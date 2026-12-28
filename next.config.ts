@@ -11,6 +11,8 @@ const env = parseEnv(process.env);
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Set only by scripts/preview.mts (`pnpm preview`); every other build type-checks.
+  typescript: { ignoreBuildErrors: process.env.PREVIEW_BUILD === '1' },
   // Dev only: let phones and other devices on the local network load dev assets and HMR
   // (e.g. http://192.168.x.x:3000). Has no effect on `next build` / production.
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],

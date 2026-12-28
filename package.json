@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx --conditions=react-server scripts/dev.mts",
     "build": "next build",
+    "preview": "tsx scripts/preview.mts",
     "vercel-build": "tsx --conditions=react-server scripts/db-setup.mts && next build",
     "start": "next start",
     "lint": "eslint .",

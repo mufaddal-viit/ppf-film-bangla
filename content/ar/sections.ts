@@ -351,14 +351,14 @@ export const sections: LocaleContentInput['sections'] = {
     key: 'contactCta',
     heading: 'اطلب عرض سعر مجاني',
     intro: 'أخبرنا عن سيارتك وسنتواصل معك عبر الهاتف أو واتساب. نعمل يوميًا من 9 صباحًا حتى 9 مساءً.',
-    formVariant: 'contact',
+    formVariant: 'callback',
     showMap: false,
   },
   'contact-form': {
     key: 'contactCta',
     heading: 'أرسل لنا رسالة',
     intro: 'اتصل بنا أو راسلنا عبر واتساب أو البريد الإلكتروني أو استخدم النموذج أدناه.',
-    formVariant: 'contact',
+    formVariant: 'callback',
     showMap: false,
   },
 };

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 3000;
+// Not 3000: a server already running there may be using the live database from .env.local.
+const PORT = 3100;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -19,6 +20,12 @@ export default defineConfig({
   // `pnpm dev` starts its own local MongoDB, so the lead form can be submitted end to end.
   webServer: {
     command: `pnpm dev --port ${PORT}`,
+    // Tests submit real forms: never against the database or mail provider set in .env.local.
+    env: {
+      MONGODB_URI: 'mongodb://127.0.0.1:27018/',
+      EMAIL_PROVIDER: 'console',
+      RATE_LIMIT_STORE: 'memory',
+    },
     url: `http://localhost:${PORT}/en`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

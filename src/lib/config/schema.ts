@@ -367,6 +367,8 @@ export const formsConfigSchema = z.object({
     z
       .object({
         fields: z.array(z.object({ name: leadFieldNameSchema, required: z.boolean() })).nonempty(),
+        /** False: no privacy checkbox, and leads are stored as a contact request, not as policy consent. Default true. */
+        consentCheckbox: z.boolean().optional(),
       })
       .refine((v) => ['name', 'phone'].every((n) => v.fields.some((f) => f.name === n && f.required)), {
         message: 'Every form variant must include required "name" and "phone" fields',

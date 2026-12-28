@@ -35,6 +35,10 @@ describe('site config', () => {
     expect(pagesConfigSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('keeps the callback fields in line with the steps of StepLeadForm', () => {
+    expect(formsConfig.variants.callback.fields.map((f) => f.name)).toEqual(['name', 'phone']);
+  });
+
   it('requires name and phone in every form variant', () => {
     const bad = structuredClone(formsConfig);
     bad.variants.callback.fields = [{ name: 'name', required: true }];

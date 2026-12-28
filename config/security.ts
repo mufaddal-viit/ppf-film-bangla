@@ -5,7 +5,7 @@ export const security = {
   rateLimits: {
     quote: { requests: 5, windowSeconds: 600 },
     contact: { requests: 5, windowSeconds: 600 },
-    callback: { requests: 3, windowSeconds: 600 },
+    callback: { requests: 5, windowSeconds: 600 },
     /** Admin sign-in attempts, counted per IP and per email address. */
     adminLogin: { requests: 8, windowSeconds: 600 },
   },

@@ -133,6 +133,20 @@
       "contact": "Send message",
       "callback": "Call me back"
     },
+    "steps": {
+      "placeholders": {
+        "name": "Enter your full name",
+        "phone": "e.g. 050 123 4567"
+      },
+      "next": "Continue",
+      "back": "Back",
+      "questions": {
+        "name": "What is your name?",
+        "phone": "What is your phone number?"
+      },
+      "thanks": "Thank you, {name}",
+      "thanksBody": "We have your request and will contact you shortly on <phone></phone>."
+    },
     "submitting": "Sending…",
     "success": "Thank you. We have your request and will contact you shortly.",
     "orWhatsapp": "Prefer WhatsApp?",

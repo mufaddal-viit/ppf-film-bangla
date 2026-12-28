@@ -421,6 +421,7 @@ export async function getLeadFormProps(variant: LeadType, locale: string) {
   return {
     variant,
     fields: formsConfig.variants[variant].fields,
+    consentCheckbox: formsConfig.variants[variant].consentCheckbox ?? true,
     serviceOptions: content.services.map((s) => ({ value: s.slug, label: s.name })),
     phoneRegion: region,
     privacyHref: ROUTES.privacyPolicy,

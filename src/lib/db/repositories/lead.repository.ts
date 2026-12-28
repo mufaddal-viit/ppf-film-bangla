@@ -22,6 +22,8 @@ type LeadStats = {
 /** Storage-agnostic contract. A DynamoDB or SQL implementation only needs to satisfy this. */
 interface LeadRepository {
   create(lead: NewLead): Promise<{ id: string }>;
+  /** True when the same person sent the same enquiry since `since` (a resend after a lost connection). */
+  existsSince(lead: NewLead, since: Date): Promise<boolean>;
   list(filter: LeadFilter, page: { skip: number; limit: number }): Promise<{ items: Lead[]; total: number }>;
   findById(id: string): Promise<Lead | null>;
   /** Each returns false when the lead does not exist. */
@@ -71,6 +73,29 @@ export const leadRepository: LeadRepository = {
       await leadsCollection()
     ).insertOne({ ...lead, status: 'new', createdAt: now, updatedAt: now });
     return { id: result.insertedId.toHexString() };
+  },
+
+  async existsSince({ type, name, phone, email, service, message, preferredTime, vehicle }, since) {
+    // null matches a missing field, so an enquiry with anything added counts as a new one.
+    const match = await (
+      await leadsCollection()
+    ).findOne(
+      {
+        type,
+        name,
+        phone,
+        email: email ?? null,
+        service: service ?? null,
+        message: message ?? null,
+        preferredTime: preferredTime ?? null,
+        'vehicle.make': vehicle?.make ?? null,
+        'vehicle.model': vehicle?.model ?? null,
+        'vehicle.year': vehicle?.year ?? null,
+        createdAt: { $gte: since },
+      } as Filter<LeadDocument>,
+      { projection: { _id: 1 } },
+    );
+    return match !== null;
   },
 
   async list(filter, { skip, limit }) {

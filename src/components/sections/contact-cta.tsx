@@ -86,7 +86,11 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
                 {t('email')}
               </dt>
               <dd>
-                <a href={`mailto:${site.email}`} dir="ltr" className="inline-flex min-h-11 items-center break-all">
+                <a
+                  href={`mailto:${site.email}`}
+                  dir="ltr"
+                  className="-my-2 inline-flex min-h-11 items-center break-all"
+                >
                   {site.email}
                 </a>
               </dd>

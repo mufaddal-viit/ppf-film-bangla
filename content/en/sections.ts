@@ -360,15 +360,15 @@ export const sections: LocaleContentInput['sections'] = {
   'home-contact': {
     key: 'contactCta',
     heading: 'Get a free quote',
-    intro: 'Tell us about your car and we will get back to you by phone or WhatsApp. Open every day, 9 AM to 9 PM.',
-    formVariant: 'contact',
+    intro: "Let's get your car protected. Leave your number and we'll call or WhatsApp you.",
+    formVariant: 'callback',
     showMap: false,
   },
   'contact-form': {
     key: 'contactCta',
     heading: 'Send us a message',
     intro: 'Call, WhatsApp, email or use the form below.',
-    formVariant: 'contact',
+    formVariant: 'callback',
     showMap: false,
   },
 };

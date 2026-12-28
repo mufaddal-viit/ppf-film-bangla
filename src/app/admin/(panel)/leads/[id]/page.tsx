@@ -155,7 +155,10 @@ export default async function AdminLeadPage({ params }: PageProps<'/admin/leads/
 
           <Panel title="Consent">
             <p className="c-admin-muted">
-              Agreed to the privacy policy (version {lead.consent.policyVersion}) on {format.dateTime(lead.consent.at)}.
+              {lead.consent.basis === 'request'
+                ? 'Asked to be contacted (form without a privacy checkbox)'
+                : `Agreed to the privacy policy (version ${lead.consent.policyVersion})`}{' '}
+              on {format.dateTime(lead.consent.at)}.
             </p>
           </Panel>
         </div>

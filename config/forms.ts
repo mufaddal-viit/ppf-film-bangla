@@ -24,11 +24,12 @@ export const forms = {
         { name: 'message', required: true },
       ],
     },
+    /** Shown one question at a time by StepLeadForm, which has exactly these two steps. */
     callback: {
+      consentCheckbox: false,
       fields: [
         { name: 'name', required: true },
         { name: 'phone', required: true },
-        { name: 'preferredTime', required: false },
       ],
     },
   },

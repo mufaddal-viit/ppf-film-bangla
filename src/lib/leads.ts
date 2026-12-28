@@ -15,6 +15,7 @@ function leadSchema(type: LeadType) {
     fields: formsConfig.variants[type].fields,
     phoneRegion: siteConfig.locale.phoneRegion,
     serviceSlugs: catalogConfig.services.map((s) => s.slug),
+    consentCheckbox: formsConfig.variants[type].consentCheckbox,
   }).extend({ context: leadContextSchema });
 }
 
@@ -34,9 +35,18 @@ function toNewLead(type: LeadType, values: ParsedLeadValues, context: LeadContex
     ...(context.landingPage && { landingPage: context.landingPage }),
     ...(context.referrer && { referrer: context.referrer }),
     ...(context.utm && { utm: context.utm }),
-    consent: { given: true, at: new Date(), policyVersion: formsConfig.privacyPolicyVersion },
+    consent: {
+      given: true,
+      at: new Date(),
+      policyVersion: formsConfig.privacyPolicyVersion,
+      // Without a checkbox the visitor asked to be contacted but did not accept the policy: record just that.
+      ...(!values.consent && { basis: 'request' as const }),
+    },
   };
 }
+
+/** An identical enquiry inside this window is a resend, not a new lead. */
+const RESEND_WINDOW_MS = 2 * 60_000;
 
 /** Builds the server action for one lead form variant. */
 export function leadAction(type: LeadType) {
@@ -48,6 +58,10 @@ export function leadAction(type: LeadType) {
     async handler({ context, ...values }) {
       // The schema shape comes from config, so its output is typed loosely; fields match ParsedLeadValues.
       const lead = toNewLead(type, values as ParsedLeadValues, context);
+      if (await leadRepository.existsSince(lead, new Date(Date.now() - RESEND_WINDOW_MS))) {
+        logger.info('lead.duplicate_ignored', { type });
+        return null;
+      }
       const { id } = await leadRepository.create(lead);
       logger.info('lead.created', { leadId: id, type, locale: lead.locale, service: lead.service });
 
