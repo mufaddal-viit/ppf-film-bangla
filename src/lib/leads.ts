@@ -1,7 +1,7 @@
 import 'server-only';
 import { after } from 'next/server';
 import { catalogConfig, formsConfig, securityConfig, siteConfig } from '@/lib/config';
-import type { LeadType } from '@/lib/config/schema';
+import type { FormVariant } from '@/lib/config/schema';
 import { leadRepository, type NewLead } from '@/lib/db/repositories/lead.repository';
 import { emailProvider } from '@/lib/email';
 import { leadNotificationEmail } from '@/lib/email/lead-notification';
@@ -10,16 +10,15 @@ import { logger } from '@/lib/logger';
 import { buildLeadSchema, leadContextSchema, type LeadContext, type ParsedLeadValues } from '@/lib/validation/lead';
 import { defineAction } from './actions/define';
 
-function leadSchema(type: LeadType) {
+function leadSchema(type: FormVariant) {
   return buildLeadSchema({
     fields: formsConfig.variants[type].fields,
     phoneRegion: siteConfig.locale.phoneRegion,
     serviceSlugs: catalogConfig.services.map((s) => s.slug),
-    consentCheckbox: formsConfig.variants[type].consentCheckbox,
   }).extend({ context: leadContextSchema });
 }
 
-function toNewLead(type: LeadType, values: ParsedLeadValues, context: LeadContext): NewLead {
+function toNewLead(type: FormVariant, values: ParsedLeadValues, context: LeadContext): NewLead {
   const { vehicleMake: make, vehicleModel: model, vehicleYear: year } = values;
   return {
     type,
@@ -39,8 +38,8 @@ function toNewLead(type: LeadType, values: ParsedLeadValues, context: LeadContex
       given: true,
       at: new Date(),
       policyVersion: formsConfig.privacyPolicyVersion,
-      // Without a checkbox the visitor asked to be contacted but did not accept the policy: record just that.
-      ...(!values.consent && { basis: 'request' as const }),
+      // The forms have no checkbox: the visitor asked to be contacted but did not accept the policy. Record just that.
+      basis: 'request',
     },
   };
 }
@@ -49,7 +48,7 @@ function toNewLead(type: LeadType, values: ParsedLeadValues, context: LeadContex
 const RESEND_WINDOW_MS = 2 * 60_000;
 
 /** Builds the server action for one lead form variant. */
-export function leadAction(type: LeadType) {
+export function leadAction(type: FormVariant) {
   return defineAction({
     name: `lead:${type}`,
     rateLimit: securityConfig.rateLimits[type],

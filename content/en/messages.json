@@ -107,30 +107,10 @@
   "form": {
     "title": {
       "quote": "Request a quote",
-      "contact": "Contact form",
       "callback": "Request a callback"
     },
-    "fields": {
-      "name": "Full name",
-      "phone": "Phone number",
-      "email": "Email",
-      "vehicleMake": "Car make",
-      "vehicleModel": "Car model",
-      "vehicleYear": "Year",
-      "service": "Product",
-      "preferredTime": "Best time to call",
-      "message": "Message"
-    },
-    "placeholders": {
-      "phone": "050 123 4567",
-      "servicePrompt": "Choose a product"
-    },
-    "optional": "(optional)",
-    "consent": "I agree to be contacted about my enquiry and accept the privacy policy.",
-    "consentLink": "Read the privacy policy",
     "submit": {
       "quote": "Get my quote",
-      "contact": "Send message",
       "callback": "Call me back"
     },
     "steps": {
@@ -145,10 +125,11 @@
         "phone": "What is your phone number?"
       },
       "thanks": "Thank you, {name}",
-      "thanksBody": "We have your request and will contact you shortly on <phone></phone>."
+      "thanksBody": "We have your request and will contact you shortly on <phone></phone>.",
+      "product": "Product:",
+      "thanksBodyProduct": "We have your request about {product} and will contact you shortly on <phone></phone>."
     },
     "submitting": "Sending…",
-    "success": "Thank you. We have your request and will contact you shortly.",
     "orWhatsapp": "Prefer WhatsApp?",
     "honeypotLabel": "Leave this field empty",
     "errors": {
@@ -159,7 +140,6 @@
       "too_short": "This is too short.",
       "invalid_year": "Enter a valid year.",
       "invalid_option": "Choose an option from the list.",
-      "consent_required": "Please accept to continue.",
       "invalid": "Check this field."
     },
     "result": {

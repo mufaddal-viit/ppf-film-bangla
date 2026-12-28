@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { WhatsAppIcon } from '@/components/icons/brand';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { NavItem, SiteView } from '@/lib/content';
-import { MobileMenu } from './mobile-menu';
+import { MobileMenu } from './mobile-menu/panel';
 
 interface HeaderNavProps {
   items: NavItem[];

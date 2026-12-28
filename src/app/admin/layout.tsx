@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { siteConfig } from '@/lib/config';
 import { buildThemeCss, themeAttributes, themeBackground } from '@/lib/theme';
 import '../globals.css';
+import '../styles/admin.css';
 
 /** Root layout for the admin panel: English only, outside the locale routes, never indexed. */
 export const metadata: Metadata = {

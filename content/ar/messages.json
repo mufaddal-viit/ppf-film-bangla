@@ -107,30 +107,10 @@
   "form": {
     "title": {
       "quote": "اطلب عرض سعر",
-      "contact": "نموذج التواصل",
       "callback": "اطلب معاودة الاتصال"
     },
-    "fields": {
-      "name": "الاسم الكامل",
-      "phone": "رقم الهاتف",
-      "email": "البريد الإلكتروني",
-      "vehicleMake": "الشركة المصنعة",
-      "vehicleModel": "الطراز",
-      "vehicleYear": "سنة الصنع",
-      "service": "المنتج",
-      "preferredTime": "أفضل وقت للاتصال",
-      "message": "الرسالة"
-    },
-    "placeholders": {
-      "phone": "050 123 4567",
-      "servicePrompt": "اختر منتجاً"
-    },
-    "optional": "(اختياري)",
-    "consent": "أوافق على التواصل معي بخصوص طلبي وأقبل سياسة الخصوصية.",
-    "consentLink": "اقرأ سياسة الخصوصية",
     "submit": {
       "quote": "احصل على عرض السعر",
-      "contact": "أرسل الرسالة",
       "callback": "اتصلوا بي"
     },
     "steps": {
@@ -145,10 +125,11 @@
         "phone": "ما رقم هاتفك؟"
       },
       "thanks": "شكراً لك، {name}",
-      "thanksBody": "استلمنا طلبك وسنتواصل معك قريباً على الرقم <phone></phone>."
+      "thanksBody": "استلمنا طلبك وسنتواصل معك قريباً على الرقم <phone></phone>.",
+      "product": "المنتج:",
+      "thanksBodyProduct": "استلمنا طلبك بخصوص {product} وسنتواصل معك قريباً على الرقم <phone></phone>."
     },
     "submitting": "جارٍ الإرسال…",
-    "success": "شكراً لك. استلمنا طلبك وسنتواصل معك قريباً.",
     "orWhatsapp": "تفضّل واتساب؟",
     "honeypotLabel": "اترك هذا الحقل فارغاً",
     "errors": {
@@ -159,7 +140,6 @@
       "too_short": "النص قصير جداً.",
       "invalid_year": "أدخل سنة صحيحة.",
       "invalid_option": "اختر خياراً من القائمة.",
-      "consent_required": "يرجى الموافقة للمتابعة.",
       "invalid": "تحقق من هذا الحقل."
     },
     "result": {

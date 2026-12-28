@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { siteConfig } from '@/lib/config';
-import { normalizePhone } from './lead';
+import { normalizePhone } from './lead-fields';
 
 /**
  * A customer's phone number from a form, stored as E.164 (+971501234567). Local numbers are read

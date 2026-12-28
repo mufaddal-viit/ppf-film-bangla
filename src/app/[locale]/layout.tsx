@@ -7,9 +7,9 @@ import { FloatingActions } from '@/components/layout/floating-actions';
 import { WhatsAppButton } from '@/components/layout/whatsapp-button';
 import { Header } from '@/components/layout/header';
 import { TopBar } from '@/components/layout/top-bar';
-import { Providers } from '@/components/providers';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Analytics } from '@/components/tracking/analytics';
+import { AttributionCapture } from '@/components/tracking/attribution-capture';
 import { routing } from '@/i18n/routing';
 import { integrationsConfig, layoutConfig, seoConfig, siteConfig } from '@/lib/config';
 import { getNavigation, getSite, getWhatsAppUrl, ROUTES } from '@/lib/content';
@@ -87,93 +87,92 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       </head>
       <body className="min-h-dvh">
         <NextIntlClientProvider>
-          <Providers>
-            <a
-              href="#main"
-              className="c-skip-link c-button sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50"
-            >
-              {t('a11y.skipToContent')}
-            </a>
-            {layoutConfig.topBar.enabled && (
-              <TopBar
-                site={site}
-                whatsappUrl={whatsappUrl}
-                locales={locales}
-                labels={{
-                  whatsapp: t('contact.whatsapp'),
-                  areaServed: site.areaServed && t('contact.areaServed', { areas: site.areaServed }),
-                  language: t('locale.switchLabel'),
-                }}
-              />
-            )}
-            {layoutConfig.header.enabled && (
-              <Header
-                site={site}
-                items={navigation.header}
-                showQuoteButton={layoutConfig.header.showQuoteButton}
-                whatsappUrl={whatsappUrl}
-                labels={{
-                  nav: t('a11y.mainNav'),
-                  open: t('a11y.openMenu'),
-                  close: t('a11y.closeMenu'),
-                  quote: t('contact.getQuote'),
-                  home: t('nav.home'),
-                  notes: { '/why-choose-us': t('navNotes.about'), '/contact': t('navNotes.contact') },
-                }}
-              />
-            )}
-            <main id="main" tabIndex={-1}>
-              {children}
-            </main>
-            {layoutConfig.footer.enabled && (
-              <Footer
-                site={site}
-                navigation={navigation}
-                labels={{
-                  nav: t('a11y.footerNav'),
-                  contact: t('nav.contact'),
-                  hours: t('contact.hours'),
-                  follow: t('footer.follow'),
-                  payments: t('footer.payments'),
-                  rights: t('footer.rights', { year: new Date().getFullYear(), name: site.legalName }),
-                  newTab: t('a11y.opensInNewTab'),
-                }}
-              />
-            )}
-            {layoutConfig.floatingActions.enabled && (
-              <FloatingActions
-                site={site}
-                whatsappUrl={whatsappUrl}
-                actions={layoutConfig.floatingActions.actions}
-                labels={{
-                  call: t('contact.call'),
-                  map: t('contact.directions'),
-                  whatsapp: t('contact.whatsapp'),
-                  region: t('a11y.quickActions'),
-                }}
-              />
-            )}
-            {layoutConfig.whatsappButton.enabled && (
-              <WhatsAppButton
-                whatsappUrl={whatsappUrl}
-                label={t('contact.whatsappChat')}
-                aboveBar={layoutConfig.floatingActions.enabled}
-              />
-            )}
-            {integrationsConfig.gtm.enabled && (
-              <Analytics
-                gtmId={integrationsConfig.gtm.containerId}
-                privacyHref={ROUTES.privacyPolicy}
-                labels={{
-                  message: t('consent.message'),
-                  accept: t('consent.accept'),
-                  reject: t('consent.reject'),
-                  learnMore: t('consent.learnMore'),
-                  region: t('a11y.cookiePreferences'),
-                }}
-              />
-            )}
-          </Providers>
+          <AttributionCapture />
+          <a
+            href="#main"
+            className="c-skip-link c-button sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50"
+          >
+            {t('a11y.skipToContent')}
+          </a>
+          {layoutConfig.topBar.enabled && (
+            <TopBar
+              site={site}
+              whatsappUrl={whatsappUrl}
+              locales={locales}
+              labels={{
+                whatsapp: t('contact.whatsapp'),
+                areaServed: site.areaServed && t('contact.areaServed', { areas: site.areaServed }),
+                language: t('locale.switchLabel'),
+              }}
+            />
+          )}
+          {layoutConfig.header.enabled && (
+            <Header
+              site={site}
+              items={navigation.header}
+              showQuoteButton={layoutConfig.header.showQuoteButton}
+              whatsappUrl={whatsappUrl}
+              labels={{
+                nav: t('a11y.mainNav'),
+                open: t('a11y.openMenu'),
+                close: t('a11y.closeMenu'),
+                quote: t('contact.getQuote'),
+                home: t('nav.home'),
+                notes: { '/why-choose-us': t('navNotes.about'), '/contact': t('navNotes.contact') },
+              }}
+            />
+          )}
+          <main id="main" tabIndex={-1}>
+            {children}
+          </main>
+          {layoutConfig.footer.enabled && (
+            <Footer
+              site={site}
+              navigation={navigation}
+              labels={{
+                nav: t('a11y.footerNav'),
+                contact: t('nav.contact'),
+                hours: t('contact.hours'),
+                follow: t('footer.follow'),
+                payments: t('footer.payments'),
+                rights: t('footer.rights', { year: new Date().getFullYear(), name: site.legalName }),
+                newTab: t('a11y.opensInNewTab'),
+              }}
+            />
+          )}
+          {layoutConfig.floatingActions.enabled && (
+            <FloatingActions
+              site={site}
+              whatsappUrl={whatsappUrl}
+              actions={layoutConfig.floatingActions.actions}
+              labels={{
+                call: t('contact.call'),
+                map: t('contact.directions'),
+                whatsapp: t('contact.whatsapp'),
+                region: t('a11y.quickActions'),
+              }}
+            />
+          )}
+          {layoutConfig.whatsappButton.enabled && (
+            <WhatsAppButton
+              whatsappUrl={whatsappUrl}
+              label={t('contact.whatsappChat')}
+              aboveBar={layoutConfig.floatingActions.enabled}
+            />
+          )}
+          {integrationsConfig.gtm.enabled && (
+            <Analytics
+              gtmId={integrationsConfig.gtm.containerId}
+              privacyHref={ROUTES.privacyPolicy}
+              labels={{
+                message: t('consent.message'),
+                accept: t('consent.accept'),
+                reject: t('consent.reject'),
+                learnMore: t('consent.learnMore'),
+                region: t('a11y.cookiePreferences'),
+              }}
+            />
+          )}
         </NextIntlClientProvider>
         <JsonLd data={organizationJsonLd(site, { siteUrl: SITE_URL, logo })} />
         <JsonLd data={websiteJsonLd(site, { siteUrl: SITE_URL, locale })} />

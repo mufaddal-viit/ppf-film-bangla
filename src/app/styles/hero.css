@@ -87,7 +87,14 @@
   }
   .c-hero-car-body {
     @apply relative;
+    /* Same file as the <picture> shows at each width, so it is downloaded once. */
+    --car: var(--car-phone);
     animation: c-hero-drive 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  }
+  @media (min-width: 48rem) {
+    .c-hero-car-body {
+      --car: var(--car-full);
+    }
   }
   .c-hero-shadow {
     @apply absolute top-[86%] right-[2%] left-[2%] h-[22%];

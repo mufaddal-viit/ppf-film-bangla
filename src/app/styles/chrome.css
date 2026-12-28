@@ -360,7 +360,7 @@
     transform: rotate(-45deg);
   }
 
-  /* ------------------------------------------------------------ full-screen menu (mobile-menu.tsx)
+  /* ------------------------------------------------------------ full-screen menu (mobile-menu/)
    * A disc grows out of the hamburger to cover the screen (transform: scale only), then the content
    * comes in. Geometry (--menu-x/y/r/min/row-top) and drag state (--menu-scale/shift/fade) are set
    * from JS; everything else is here. All motion is transitions, so it reverses mid-way. */

@@ -1,52 +1,21 @@
 /**
- * Lead form schema, shared by the browser (React Hook Form) and the server action.
+ * Lead form schema for the server action. The browser uses the small checks in lead-fields.ts
+ * instead, so Zod is never sent to visitors: do not import this file from a client component.
  * Built from the field config for a form variant so config decides which fields exist
  * and which are required. Error messages are codes from messages.json "form.errors".
  */
-import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/min';
 import { z } from 'zod';
 import type { LeadFieldName } from '@/lib/config/schema';
+import { NAME_LENGTH, normalizePhone, PHONE_MAX_LENGTH, toSingleLine } from './lead-fields';
 
 type LeadFieldConfig = { name: LeadFieldName; required: boolean };
-
-/** Every error code the schema can produce. Each must exist in messages.json "form.errors". */
-const FIELD_ERROR_CODES = [
-  'required',
-  'invalid_phone',
-  'invalid_email',
-  'too_long',
-  'too_short',
-  'invalid_year',
-  'invalid_option',
-  'consent_required',
-  'invalid',
-] as const;
-type FieldErrorCode = (typeof FIELD_ERROR_CODES)[number];
-
-export function toFieldErrorCode(code: string | undefined): FieldErrorCode {
-  return (FIELD_ERROR_CODES as readonly string[]).includes(code ?? '') ? (code as FieldErrorCode) : 'invalid';
-}
 
 type BuildOptions = {
   fields: readonly LeadFieldConfig[];
   phoneRegion: string;
   serviceSlugs: readonly string[];
-  consentCheckbox?: boolean;
 };
 
-/** Normalises any common UAE or international format to E.164, or returns null. */
-export function normalizePhone(input: string, region: string): string | null {
-  const parsed = parsePhoneNumberFromString(input, region as CountryCode);
-  return parsed?.isValid() ? parsed.number : null;
-}
-
-/** The number as people write it ("+971 50 123 4567"), for showing it back to the visitor. */
-export function formatPhone(input: string, region: string): string {
-  return parsePhoneNumberFromString(input, region as CountryCode)?.formatInternational() ?? input.trim();
-}
-
-/** One line of text: line breaks and other control characters become spaces (names end up in email subjects). */
-const toSingleLine = (value: string) => value.replace(/[\p{Cc}\s]+/gu, ' ');
 /** Free text keeps its line breaks and tabs only. */
 const toPlainText = (value: string) => value.replace(/[^\P{Cc}\n\t]/gu, '');
 
@@ -58,11 +27,11 @@ function fieldSchemas({ phoneRegion, serviceSlugs }: Pick<BuildOptions, 'phoneRe
   const maxYear = new Date().getFullYear() + 1;
 
   return {
-    name: text(100, 2),
+    name: text(NAME_LENGTH.max, NAME_LENGTH.min),
     phone: z
       .string({ error: 'required' })
       .trim()
-      .max(30, 'too_long')
+      .max(PHONE_MAX_LENGTH, 'too_long')
       .transform((value, ctx) => {
         const e164 = normalizePhone(value, phoneRegion);
         if (!e164) {
@@ -85,17 +54,15 @@ function fieldSchemas({ phoneRegion, serviceSlugs }: Pick<BuildOptions, 'phoneRe
   } satisfies Record<LeadFieldName, z.ZodType>;
 }
 
-export function buildLeadSchema({ fields, consentCheckbox = true, ...options }: BuildOptions) {
+export function buildLeadSchema({ fields, ...options }: BuildOptions) {
   const schemas = fieldSchemas(options);
   const shape: Record<string, z.ZodType> = {};
   for (const field of fields) {
     const base = schemas[field.name];
     shape[field.name] = z.preprocess(emptyToUndefined, field.required ? base : base.optional());
   }
-  return z.object({
-    ...shape,
-    ...(consentCheckbox && { consent: z.literal(true, { error: 'consent_required' }) }),
-  });
+  // The fields come from config, so only the caller knows them (ParsedLeadValues).
+  return z.object(shape as Record<never, z.ZodType>);
 }
 
 /** Typed view of a parsed lead; only fields enabled for the variant are present. */
@@ -109,7 +76,7 @@ export type ParsedLeadValues = Partial<{
   service: string;
   preferredTime: string;
   message: string;
-}> & { consent?: true };
+}>;
 
 /** Tracking data is optional: a malformed value is dropped, it never blocks the lead. */
 const tracked = (max: number) => z.string().max(max).optional().catch(undefined);

@@ -2,33 +2,53 @@
 
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { LeadFormProps } from '@/lib/content';
-import { buildLeadSchema, formatPhone, toFieldErrorCode, toFieldErrors } from '@/lib/validation/lead';
-import { Honeypot } from './lead-form-parts';
+import {
+  checkLeadStep,
+  formatPhone,
+  LEAD_STEPS as STEPS,
+  NAME_LENGTH,
+  PHONE_MAX_LENGTH,
+  toFieldErrorCode,
+  type LeadStep as Step,
+} from '@/lib/validation/lead-fields';
+import { Honeypot } from './honeypot';
 import { useLeadSubmit } from './use-lead-submit';
 
-const STEPS = ['name', 'phone'] as const;
-type Step = (typeof STEPS)[number];
 type Values = Record<Step, string>;
 type Errors = Partial<Values>;
 
 const INPUT_PROPS: Record<Step, React.InputHTMLAttributes<HTMLInputElement>> = {
-  name: { type: 'text', autoComplete: 'name', autoCapitalize: 'words', enterKeyHint: 'next', maxLength: 100 },
-  phone: { type: 'tel', autoComplete: 'tel', inputMode: 'tel', dir: 'ltr', enterKeyHint: 'send', maxLength: 30 },
+  name: {
+    type: 'text',
+    autoComplete: 'name',
+    autoCapitalize: 'words',
+    enterKeyHint: 'next',
+    maxLength: NAME_LENGTH.max,
+  },
+  phone: {
+    type: 'tel',
+    autoComplete: 'tel',
+    inputMode: 'tel',
+    dir: 'ltr',
+    enterKeyHint: 'send',
+    maxLength: PHONE_MAX_LENGTH,
+  },
 };
 
 /** Ignores the second half of a double click or double Enter, which would land on the new step's button. */
 const STEP_COOLDOWN_MS = 350;
 
 /**
- * Conversational lead form for the "callback" variant: name, then phone, then a thank-you screen.
- * Steps are checked in the browser with the same schema the server action uses; the server
- * checks everything again. Validation is synchronous so the next input can take focus inside
+ * The site's lead form, one question at a time: name, then phone, then a thank-you screen. On a
+ * product page the product is shown above the question and saved with the lead.
+ * Steps are checked in the browser with small rules (lead-fields.ts); the server checks
+ * everything again with Zod. Validation is synchronous so the next input can take focus inside
  * the tap itself, which iOS needs to keep the keyboard open.
  */
-export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, consentCheckbox }: LeadFormProps) {
+export function StepLeadForm({ variant, phoneRegion, product }: LeadFormProps) {
   const t = useTranslations('form');
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -38,14 +58,12 @@ export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, con
   const [values, setValues] = useState<Values>({ name: '', phone: '' });
   const [errors, setErrors] = useState<Errors>({});
 
-  const schema = useMemo(
-    () => buildLeadSchema({ fields, phoneRegion, serviceSlugs: serviceOptions.map((o) => o.value), consentCheckbox }),
-    [fields, phoneRegion, serviceOptions, consentCheckbox],
+  const { honeypotRef, submit, isPending, result, reset } = useLeadSubmit<Values & { service?: string }>(
+    variant,
+    (result) => {
+      if (!result.ok && result.fieldErrors) showErrors(result.fieldErrors);
+    },
   );
-
-  const { honeypotRef, submit, isPending, result, reset } = useLeadSubmit<Values>(variant, (result) => {
-    if (!result.ok && result.fieldErrors) showErrors(result.fieldErrors);
-  });
 
   const field = STEPS[step]!;
   const isLast = step === STEPS.length - 1;
@@ -82,16 +100,15 @@ export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, con
       inputRef.current?.focus(); // the stray click moved focus to the button
       return;
     }
-    const parsed = schema.safeParse(values);
-    const found: Errors = parsed.success ? {} : toFieldErrors(parsed.error);
-    if (!isLast) {
-      if (found[field]) showErrors({ [field]: found[field] });
-      else goTo(step + 1);
-    } else if (parsed.success) {
-      submit(values);
-    } else {
-      showErrors(found);
+    // Every answer given so far, so an earlier step is checked again before sending.
+    const found: Errors = {};
+    for (const name of STEPS.slice(0, step + 1)) {
+      const code = checkLeadStep(name, values[name], phoneRegion);
+      if (code) found[name] = code;
     }
+    if (Object.keys(found).length > 0) showErrors(found);
+    else if (!isLast) goTo(step + 1);
+    else void submit({ ...values, ...(product && { service: product.slug }) });
   }
 
   function onBack() {
@@ -100,7 +117,11 @@ export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, con
     goTo(step - 1);
   }
 
-  if (result?.ok) return <ThanksScreen name={values.name.trim()} phone={formatPhone(values.phone, phoneRegion)} />;
+  if (result?.ok) {
+    return (
+      <ThanksScreen name={values.name.trim()} phone={formatPhone(values.phone, phoneRegion)} product={product?.name} />
+    );
+  }
 
   const errorText = (code: string | undefined) => (code ? t(`errors.${toFieldErrorCode(code)}`) : null);
   const inputId = `${id}-${field}`;
@@ -119,6 +140,12 @@ export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, con
     >
       <div className="c-step-head">
         <h3 id={`${id}-title`}>{t(`title.${variant}`)}</h3>
+        {product && (
+          <p className="c-step-product">
+            <span className="sr-only">{t('steps.product')} </span>
+            {product.name}
+          </p>
+        )}
         <div aria-hidden="true" className="c-step-bar">
           {STEPS.map((name, index) => (
             <span key={name} data-done={index <= step || undefined} />
@@ -178,7 +205,7 @@ export function StepLeadForm({ variant, fields, serviceOptions, phoneRegion, con
 }
 
 /** Final screen. It takes focus, so screen readers announce it and keyboard users are not lost. */
-function ThanksScreen({ name, phone }: { name: string; phone: string }) {
+function ThanksScreen({ name, phone, product }: { name: string; phone: string; product: string | undefined }) {
   const t = useTranslations('form');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -189,7 +216,8 @@ function ThanksScreen({ name, phone }: { name: string; phone: string }) {
       </span>
       <h3 id="lead-thanks">{t('steps.thanks', { name })}</h3>
       <p>
-        {t.rich('steps.thanksBody', {
+        {t.rich(product ? 'steps.thanksBodyProduct' : 'steps.thanksBody', {
+          product: product ?? '',
           phone: () => (
             <bdi dir="ltr" className="whitespace-nowrap">
               {phone}

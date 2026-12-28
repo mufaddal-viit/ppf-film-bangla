@@ -26,6 +26,7 @@ export const sections: LocaleContentInput['sections'] = {
       type: 'image',
       image: {
         src: '/images/hero/car-blue.webp',
+        phoneSrc: '/images/hero/car-blue-phone.webp',
         alt: 'White sports coupe protected with clear paint protection film, side view',
         width: 2049,
         height: 606,

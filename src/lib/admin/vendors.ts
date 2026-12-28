@@ -9,7 +9,7 @@ import { portalUserRepository } from '@/lib/db/repositories/portal-user.reposito
 import { sessionRepository } from '@/lib/db/repositories/session.repository';
 import { isDuplicateKeyError } from '@/lib/db/repositories/user.repository';
 import { vendorRepository } from '@/lib/db/repositories/vendor.repository';
-import { normalizePhone } from '@/lib/validation/lead';
+import { normalizePhone } from '@/lib/validation/lead-fields';
 import { ActionError, adminAction } from './action';
 import { ADMIN_ROUTES } from './constants';
 import { isPdfText, PDF_TEXT_MESSAGE, pdfText } from '@/lib/pdf/text';

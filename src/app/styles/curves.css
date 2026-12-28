@@ -58,9 +58,6 @@
   }
 
   /* Panels and frames. */
-  .c-product-enquiry {
-    @apply overflow-hidden rounded-[2rem];
-  }
   .c-promise-frame {
     @apply rounded-[1.75rem];
   }

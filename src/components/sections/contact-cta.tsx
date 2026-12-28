@@ -4,6 +4,7 @@ import { LazyLeadForm } from '@/components/forms/lazy-lead-form';
 import { WhatsAppIcon } from '@/components/icons/brand';
 import { Section } from '@/components/ui/section';
 import { TrackedLink } from '@/components/ui/tracked-link';
+import { getLeadFormProps } from '@/lib/content';
 import type { SectionProps } from './types';
 
 /**
@@ -29,7 +30,7 @@ export async function ContactCta({ section, data }: SectionProps<'contactCta'>) 
       <div className="c-contact-stage" data-map={hasMap || undefined}>
         {/* Source order is the phone order (form, map, details), so keyboard and reading order match it. */}
         <div className="c-contact-form">
-          <LazyLeadForm {...data.leadForms[section.formVariant]} />
+          <LazyLeadForm {...getLeadFormProps(section.formVariant)} />
         </div>
 
         {hasMap && site.mapEmbedUrl && (

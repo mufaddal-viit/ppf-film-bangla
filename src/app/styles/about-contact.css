@@ -260,56 +260,22 @@
     @apply pointer-events-none absolute inset-x-10 -top-px h-px content-[''];
     background: linear-gradient(to right, transparent, var(--primary), transparent);
   }
-  .c-contact-form .c-lead-form-slot {
-    @apply min-h-[28rem];
-  }
-  .c-contact-form .c-lead-form {
-    @apply grid grid-cols-2 gap-x-4 gap-y-5;
-  }
-  .c-contact-form .c-lead-form > * {
-    @apply col-span-2;
-  }
-  /* Name and phone share a row once there is room. */
-  @media (min-width: 30rem) {
-    .c-contact-form .c-lead-form > .c-field:has(> input[autocomplete='name']),
-    .c-contact-form .c-lead-form > .c-field:has(> input[type='tel']) {
-      @apply col-span-1;
-    }
-  }
-  .c-contact-form .c-lead-form h3 {
-    @apply font-heading leading-tight font-extrabold ltr:tracking-tight ltr:uppercase;
-    /* Important: the shared form sets a text-lg utility on its title. */
-    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem) !important;
-  }
-  .c-contact-form .c-field label {
-    @apply text-sm font-semibold text-muted-foreground ltr:tracking-wider ltr:uppercase;
-  }
-  .c-contact-form .c-field:has(input[type='checkbox']) label {
-    @apply text-sm font-normal normal-case ltr:tracking-normal;
-  }
-  .c-contact-form .c-input {
-    @apply min-h-13 rounded-2xl bg-background px-4;
-  }
-  .c-contact-form .c-input:focus {
-    @apply border-primary;
-  }
-  .c-contact-form textarea.c-input {
-    @apply min-h-32 py-3.5;
-  }
-  .c-contact-form button[type='submit'] {
-    @apply min-h-13 w-full text-base;
+  .c-contact-form {
+    @apply flex flex-col;
   }
 
   /* ------------------------------------------------------------ step form (one question at a time) */
-  .c-contact-form,
-  .c-contact-form .c-lead-form-slot {
-    @apply flex flex-col;
+  /* The slot fills its card and is the ruler for the form's type, so the form fits a narrow card
+     (product page) and a wide one (contact) alike. */
+  .c-lead-form-slot {
+    @apply flex min-h-[22rem] w-full flex-1 flex-col;
+    container: lead-form / inline-size;
   }
-  .c-contact-form .c-lead-form-slot > * {
+  .c-contact-form .c-lead-form-slot {
+    @apply min-h-[28rem];
+  }
+  .c-lead-form-slot > * {
     @apply w-full flex-1;
-  }
-  .c-contact-form .c-lead-form-slot {
-    @apply flex-1;
   }
   .c-step-form {
     @apply flex flex-col gap-6;
@@ -320,6 +286,11 @@
   .c-step-head h3 {
     @apply leading-tight font-extrabold ltr:tracking-tight ltr:uppercase;
     font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  }
+  /* The product the enquiry is about (product pages). */
+  .c-step-product {
+    @apply -mt-2 text-base font-semibold text-primary;
+    overflow-wrap: break-word;
   }
   .c-step-bar {
     @apply flex gap-2;
@@ -343,10 +314,10 @@
   }
   .c-step-question {
     @apply font-heading leading-tight font-extrabold;
-    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+    font-size: clamp(1.5rem, 1.1rem + 4cqi, 2.25rem);
   }
-  .c-contact-form .c-step-input {
-    @apply min-h-14 w-full text-lg;
+  .c-step-input {
+    @apply min-h-14 w-full bg-background text-lg;
   }
   .c-step-actions {
     @apply flex gap-3;
@@ -368,7 +339,7 @@
   }
   .c-step-thanks h3 {
     @apply max-w-full leading-tight font-extrabold wrap-anywhere;
-    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+    font-size: clamp(1.5rem, 1.1rem + 4cqi, 2.25rem);
   }
   .c-step-thanks p {
     @apply max-w-md leading-relaxed text-muted-foreground;

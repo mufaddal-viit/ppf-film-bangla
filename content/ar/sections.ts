@@ -25,6 +25,7 @@ export const sections: LocaleContentInput['sections'] = {
       type: 'image',
       image: {
         src: '/images/hero/car-blue.webp',
+        phoneSrc: '/images/hero/car-blue-phone.webp',
         alt: 'سيارة كوبيه رياضية بيضاء محمية بفيلم حماية طلاء شفاف، منظر جانبي',
         width: 2049,
         height: 606,

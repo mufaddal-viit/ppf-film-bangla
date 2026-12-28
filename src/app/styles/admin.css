@@ -1,7 +1,13 @@
 /*
  * Admin panel (/admin): a white sidebar, a soft grey canvas and rounded white cards with one blue accent.
+ * Imported by the admin and vendor layouts after globals.css, so visitors never download it.
  * English and left-to-right only, so physical properties are fine here.
  */
+@reference '../globals.css';
+
+/* This file is its own stylesheet: repeat Tailwind's layer order so it holds whichever loads first. */
+@layer theme, base, components, utilities;
+
 @layer components {
   /* ------------------------------------------------------------ skin */
   /*

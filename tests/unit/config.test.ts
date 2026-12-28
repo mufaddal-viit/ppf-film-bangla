@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formsConfig, pagesConfig, siteConfig, themeConfig } from '@/lib/config';
 import { formsConfigSchema, pagesConfigSchema, siteConfigSchema, themeConfigSchema } from '@/lib/config/schema';
 import { parseEnv } from '@/lib/env.schema';
+import { LEAD_STEPS } from '@/lib/validation/lead-fields';
 
 describe('site config', () => {
   it('loads and validates every config file', () => {
@@ -35,8 +36,9 @@ describe('site config', () => {
     expect(pagesConfigSchema.safeParse(bad).success).toBe(false);
   });
 
-  it('keeps the callback fields in line with the steps of StepLeadForm', () => {
-    expect(formsConfig.variants.callback.fields.map((f) => f.name)).toEqual(['name', 'phone']);
+  it('asks for exactly what StepLeadForm sends', () => {
+    expect(formsConfig.variants.callback.fields.map((f) => f.name)).toEqual([...LEAD_STEPS]);
+    expect(formsConfig.variants.quote.fields.map((f) => f.name)).toEqual([...LEAD_STEPS, 'service']);
   });
 
   it('requires name and phone in every form variant', () => {

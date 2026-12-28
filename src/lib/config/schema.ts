@@ -359,16 +359,16 @@ const LEAD_FIELD_NAMES = [
 export const leadFieldNameSchema = z.enum(LEAD_FIELD_NAMES);
 const LEAD_TYPES = ['quote', 'contact', 'callback'] as const;
 export const leadTypeSchema = z.enum(LEAD_TYPES);
+/** The forms on the site. Lead types also include "contact": older enquiries are stored with it. */
+export const formVariantSchema = leadTypeSchema.extract(['quote', 'callback']);
 
 export const formsConfigSchema = z.object({
   privacyPolicyVersion: z.string().min(1),
   variants: z.record(
-    leadTypeSchema,
+    formVariantSchema,
     z
       .object({
         fields: z.array(z.object({ name: leadFieldNameSchema, required: z.boolean() })).nonempty(),
-        /** False: no privacy checkbox, and leads are stored as a contact request, not as policy consent. Default true. */
-        consentCheckbox: z.boolean().optional(),
       })
       .refine((v) => ['name', 'phone'].every((n) => v.fields.some((f) => f.name === n && f.required)), {
         message: 'Every form variant must include required "name" and "phone" fields',
@@ -386,7 +386,6 @@ const rateLimitSchema = z.object({
 export const securityConfigSchema = z.object({
   rateLimits: z.object({
     quote: rateLimitSchema,
-    contact: rateLimitSchema,
     callback: rateLimitSchema,
     adminLogin: rateLimitSchema,
   }),
@@ -430,6 +429,7 @@ export type IntegrationsConfig = z.infer<typeof integrationsConfigSchema>;
 export type FormsConfig = z.infer<typeof formsConfigSchema>;
 export type LeadFieldName = z.infer<typeof leadFieldNameSchema>;
 export type LeadType = z.infer<typeof leadTypeSchema>;
+export type FormVariant = z.infer<typeof formVariantSchema>;
 export type SecurityConfig = z.infer<typeof securityConfigSchema>;
 export type FeaturesConfig = z.infer<typeof featuresConfigSchema>;
 export type Weekday = z.infer<typeof weekdaySchema>;

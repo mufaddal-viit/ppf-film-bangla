@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildLeadSchema,
-  formatPhone,
-  leadContextSchema,
-  normalizePhone,
-  toFieldErrors,
-  type ParsedLeadValues,
-} from '@/lib/validation/lead';
+import { buildLeadSchema, leadContextSchema, toFieldErrors, type ParsedLeadValues } from '@/lib/validation/lead';
+import { checkLeadStep, formatPhone, LEAD_STEPS, normalizePhone } from '@/lib/validation/lead-fields';
 
 const schema = buildLeadSchema({
   fields: [
@@ -21,7 +15,7 @@ const schema = buildLeadSchema({
   serviceSlugs: ['ceramic-coating'],
 });
 
-const valid = { name: 'Sara Ahmed', phone: '050 123 4567', service: 'ceramic-coating', consent: true };
+const valid = { name: 'Sara Ahmed', phone: '050 123 4567', service: 'ceramic-coating' };
 
 describe('normalizePhone', () => {
   it.each([
@@ -55,7 +49,7 @@ describe('lead schema', () => {
   });
 
   it('returns stable error codes per field', () => {
-    const result = schema.safeParse({ name: '', phone: '123', email: 'nope', service: 'other', consent: false });
+    const result = schema.safeParse({ name: '', phone: '123', email: 'nope', service: 'other' });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(toFieldErrors(result.error)).toEqual({
@@ -63,7 +57,6 @@ describe('lead schema', () => {
       phone: 'invalid_phone',
       email: 'invalid_email',
       service: 'invalid_option',
-      consent: 'consent_required',
     });
   });
 
@@ -73,10 +66,18 @@ describe('lead schema', () => {
     expect(result.message).toBe('one\ntwo');
   });
 
-  it('asks for consent only on forms that show the checkbox', () => {
-    const options = { fields: [{ name: 'name' as const, required: true }], phoneRegion: 'AE', serviceSlugs: ['x'] };
-    expect(buildLeadSchema(options).safeParse({ name: 'Sara' }).success).toBe(false);
-    expect(buildLeadSchema({ ...options, consentCheckbox: false }).safeParse({ name: 'Sara' }).success).toBe(true);
+  it('gives the same verdict in the browser as on the server', () => {
+    const samples = {
+      name: ['', '  ', 'S', ' S ', 'Sa', 'Sara\r\nAhmed', '\0', 'x'.repeat(100), 'x'.repeat(101), 'سارة'],
+      phone: ['', ' ', '123', 'abc', '050 123 4567', ' 0501234567 ', '+44 20 7946 0958', '0'.repeat(31), '04 200 0000'],
+    };
+    for (const step of LEAD_STEPS) {
+      for (const value of samples[step]) {
+        const result = schema.safeParse({ ...valid, [step]: value });
+        const server = result.success ? null : (toFieldErrors(result.error)[step] ?? null);
+        expect(checkLeadStep(step, value, 'AE'), `${step}: ${JSON.stringify(value)}`).toBe(server);
+      }
+    }
   });
 
   it('refuses query operators in place of text', () => {

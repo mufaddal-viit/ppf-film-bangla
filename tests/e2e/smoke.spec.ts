@@ -24,25 +24,6 @@ test.describe('homepage', () => {
   });
 });
 
-test.describe('product enquiry form', () => {
-  test('submits end to end', async ({ page }) => {
-    await page.goto('/en');
-    await page.goto((await page.locator('a[href*="/services/"]').first().getAttribute('href'))!);
-    await page.locator('.c-product-enquiry').scrollIntoViewIfNeeded();
-    const form = page.locator('form.c-lead-form');
-    await form.getByLabel('Phone number').fill('123');
-    await form.getByLabel('Full name').fill('Playwright Test');
-    await expect(form.getByText('Enter a valid phone number.')).toBeVisible();
-
-    await form.getByLabel('Phone number').fill('050 123 4567');
-    await form.getByLabel('Car make').fill('Toyota');
-    await form.getByLabel('Car model').fill('Camry');
-    await form.getByRole('checkbox').check();
-    await form.getByRole('button', { name: 'Get my quote' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Thank you' })).toBeVisible({ timeout: 15_000 });
-  });
-});
-
 test.describe('admin panel', () => {
   test('sends signed-out visitors to the sign-in page', async ({ page }) => {
     for (const path of ['/admin', '/admin/leads', '/admin/users', '/admin/leads/export']) {

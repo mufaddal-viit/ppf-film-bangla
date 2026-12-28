@@ -104,11 +104,11 @@ Routing, hreflang tags, the sitemap and the language switcher pick the new local
 
 ## Lead pipeline
 
-Forms (`quote`, `contact`, `callback`) share one Zod schema built from `config/forms.ts`. `callback` asks one question at a time (`step-lead-form.tsx`: name, phone, thank you); the others are single-page (`lead-form.tsx`). Every submission runs through `src/lib/actions/pipeline.ts`:
+Both forms, `callback` (contact section) and `quote` (product pages), are the same step form (`step-lead-form.tsx`: name, phone, thank you); `quote` also sends the product. The server validates with a Zod schema built from `config/forms.ts`; the browser uses the small checks in `src/lib/validation/lead-fields.ts`, so Zod is never sent to visitors. Every submission runs through `src/lib/actions/pipeline.ts`:
 
 origin check → rate limit (per IP, per form, limits in `config/security.ts`) → honeypot → Zod validation (phones normalised to E.164) → duplicate check (an identical enquiry within two minutes is ignored) → MongoDB write → email to staff (sent after the response) → typed result `{ ok: true, data }` or `{ ok: false, code, fieldErrors }`.
 
-The visitor's first landing page, referrer and UTM parameters are stored in the browser and attached to the lead. Consent is required and stored with the policy version, except on forms with `consentCheckbox: false` (`callback`), whose leads are stored as a contact request. Logs never contain personal data.
+The visitor's first landing page, referrer and UTM parameters are stored in the browser and attached to the lead. The forms have no consent checkbox: leads are stored as a contact request (`consent.basis: 'request'`) with the policy version. Logs never contain personal data.
 
 ## Analytics
 

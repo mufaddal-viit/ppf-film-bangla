@@ -36,16 +36,15 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/services
   });
 }
 
-/** Service detail: direct answer first (AEO), then key facts from config, detail, FAQs and a quote form. */
+/** Service detail: direct answer first (AEO), then key facts from config, detail and FAQs, with the quote form beside them. */
 export default async function ServicePage({ params }: PageProps<'/[locale]/services/[slug]'>) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const [service, content, site, servicesCopy, form, t] = await Promise.all([
+  const [service, content, site, servicesCopy, t] = await Promise.all([
     getService(locale, slug),
     getContent(locale),
     getSite(locale),
     getPageCopy('services', locale),
-    getLeadFormProps('quote', locale),
     getTranslations({ locale }),
   ]);
   const faqs = content.faqs.filter((f) => f.serviceSlug === slug);
@@ -63,7 +62,9 @@ export default async function ServicePage({ params }: PageProps<'/[locale]/servi
       const value = h.slice(at + 2);
       // Short values are set as large figures, long ones as full-width table rows.
       return { label: h.slice(0, at), value, wide: value.length > 12 };
-    });
+    })
+    // Figures first, then the rows, so a row never leaves a hole in the two-column grid.
+    .sort((a, b) => Number(a.wide) - Number(b.wide));
   const features = service.highlights.filter((h) => !h.includes(': '));
 
   return (
@@ -84,15 +85,17 @@ export default async function ServicePage({ params }: PageProps<'/[locale]/servi
         })}
       />
 
-      <div className="c-product-stage">
-        <div className="c-container">
+      {/* Source order is the phone order: photo and key facts, enquiry form, then the details.
+          From lg the form sits beside both and stays in view. */}
+      <div className="c-container c-product-layout">
+        <div className="c-product-overview">
           <div className="c-product-visual">
             <Image
               src={service.image.src}
               alt={service.image.alt}
               width={service.image.width}
               height={service.image.height}
-              sizes="(min-width: 1280px) 46rem, (min-width: 1024px) 60vw, 100vw"
+              sizes="(min-width: 80rem) 44rem, (min-width: 64rem) calc(100vw - 30rem), 100vw"
               fetchPriority="high"
               loading="eager"
               className="c-product-visual-image"
@@ -101,8 +104,8 @@ export default async function ServicePage({ params }: PageProps<'/[locale]/servi
 
           <div className="c-product-summary">
             {facts.length > 0 && (
-              <section aria-labelledby="facts-heading" className="c-product-facts">
-                <h2 id="facts-heading" className="c-product-kicker">
+              <section aria-labelledby="facts-heading">
+                <h2 id="facts-heading" className="sr-only">
                   {t('service.facts')}
                 </h2>
                 <dl className="c-product-stats">
@@ -118,9 +121,13 @@ export default async function ServicePage({ params }: PageProps<'/[locale]/servi
             <p className="c-product-lead">{service.shortDescription}</p>
           </div>
         </div>
-      </div>
 
-      <div className="c-container c-product-layout">
+        <aside className="c-product-aside">
+          <div className="c-product-enquiry">
+            <LazyLeadForm key={service.slug} {...getLeadFormProps('quote', service)} />
+          </div>
+        </aside>
+
         <article className="c-product-detail">
           <div className="c-prose c-product-copy" data-reveal>
             {service.body.map((paragraph) => (
@@ -169,12 +176,6 @@ export default async function ServicePage({ params }: PageProps<'/[locale]/servi
             </section>
           )}
         </article>
-
-        <aside className="c-product-aside">
-          <div className="c-product-enquiry">
-            <LazyLeadForm {...form} defaultService={service.slug} />
-          </div>
-        </aside>
       </div>
 
       <nav aria-labelledby="related-heading" className="c-product-related">

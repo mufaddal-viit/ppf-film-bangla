@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { SectionKey } from '@/lib/config/schema';
-import { leadTypeSchema } from '@/lib/config/schema';
+import { formVariantSchema } from '@/lib/config/schema';
 import { ICON_NAMES } from '@/lib/icons';
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -66,7 +66,13 @@ const sectionContentSchemas = {
     secondaryCta: ctaSchema,
     media: z
       .discriminatedUnion('type', [
-        z.object({ type: z.literal('image'), image: imageSchema }),
+        z.object({
+          type: z.literal('image'),
+          image: imageSchema.extend({
+            /** The same picture at about 1100px wide, for phones. */
+            phoneSrc: z.string().startsWith('/'),
+          }),
+        }),
         z.object({ type: z.literal('video'), src: z.string().startsWith('/'), poster: imageSchema }),
       ])
       .nullable(),
@@ -147,7 +153,7 @@ const sectionContentSchemas = {
   contactCta: z.object({
     heading: text,
     intro: text,
-    formVariant: leadTypeSchema,
+    formVariant: formVariantSchema,
     showMap: z.boolean(),
   }),
   /** Text beside one photo. */

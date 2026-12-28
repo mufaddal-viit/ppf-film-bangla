@@ -11,14 +11,13 @@ import {
   catalogConfig,
   productsConfig,
   featuresConfig,
-  formsConfig,
   integrationsConfig,
   navigationConfig,
   pagesConfig,
   siteConfig,
   themeConfig,
 } from '@/lib/config';
-import type { LeadType, NavHref, PageKey } from '@/lib/config/schema';
+import type { FormVariant, NavHref, PageKey } from '@/lib/config/schema';
 import { parseOrThrow } from '@/lib/config';
 import { routing } from '@/i18n/routing';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -416,29 +415,24 @@ export type NavigationView = Awaited<ReturnType<typeof getNavigation>>;
 
 // ---------------------------------------------------------------- lead form
 
-export async function getLeadFormProps(variant: LeadType, locale: string) {
-  const content = await getContent(locale);
-  return {
-    variant,
-    fields: formsConfig.variants[variant].fields,
-    consentCheckbox: formsConfig.variants[variant].consentCheckbox ?? true,
-    serviceOptions: content.services.map((s) => ({ value: s.slug, label: s.name })),
-    phoneRegion: region,
-    privacyHref: ROUTES.privacyPolicy,
-  };
+export type LeadFormProps = {
+  variant: FormVariant;
+  phoneRegion: string;
+  /** The product the enquiry is about: shown in the form and saved with the lead. */
+  product?: { slug: string; name: string };
+};
+
+export function getLeadFormProps(variant: FormVariant, product?: LeadFormProps['product']): LeadFormProps {
+  return { variant, phoneRegion: region, ...(product && { product: { slug: product.slug, name: product.name } }) };
 }
-export type LeadFormProps = Awaited<ReturnType<typeof getLeadFormProps>>;
 
 // ---------------------------------------------------------------- everything a section may need
 
 export async function getSectionData(locale: string, page?: PageCopyKey) {
-  const [site, content, whatsappUrl, quote, contact, callback] = await Promise.all([
+  const [site, content, whatsappUrl] = await Promise.all([
     getSite(locale),
     getContent(locale),
     getWhatsAppUrl(locale, page),
-    getLeadFormProps('quote', locale),
-    getLeadFormProps('contact', locale),
-    getLeadFormProps('callback', locale),
   ]);
   return {
     locale,
@@ -446,7 +440,6 @@ export async function getSectionData(locale: string, page?: PageCopyKey) {
     content,
     whatsappUrl,
     theme: { name: themeConfig.active, heroMode: themeConfig.heroMode ?? themeConfig.mode },
-    leadForms: { quote, contact, callback },
     /** Review and AggregateRating JSON-LD only when enabled and the rating is real. */
     reviewStructuredData: featuresConfig.reviewStructuredData,
   };

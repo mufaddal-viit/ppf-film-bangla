@@ -79,24 +79,31 @@ export function Hero({ section, data }: SectionProps<'hero'>) {
 
             {car && (
               <div className="c-hero-layer c-hero-car" style={vars({ '--dx': 14, '--dy': 4, '--ds': -24 })}>
-                <div className="c-hero-car-body" style={vars({ '--car': `url(${car.src})` })}>
+                <div
+                  className="c-hero-car-body"
+                  style={vars({ '--car-phone': `url(${car.phoneSrc})`, '--car-full': `url(${car.src})` })}
+                >
                   <span aria-hidden="true" className="c-hero-shadow" />
                   <span
                     aria-hidden="true"
                     className="c-hero-reflection"
                     style={{ aspectRatio: `${car.width} / ${car.height}` }}
                   />
-                  {/* One unoptimised file on purpose: the same URL is reused as the reflection and the sweep mask. */}
-                  <Image
-                    src={car.src}
-                    alt={car.alt}
-                    width={car.width}
-                    height={car.height}
-                    unoptimized
-                    fetchPriority="high"
-                    loading="eager"
-                    className="relative h-auto w-full"
-                  />
+                  {/* Unoptimised on purpose: the same URL is reused as the reflection and the sweep mask, so it
+                      downloads once. The breakpoint must match --car in hero.css. */}
+                  <picture className="contents">
+                    <source media="(min-width: 48rem)" srcSet={car.src} />
+                    <Image
+                      src={car.phoneSrc}
+                      alt={car.alt}
+                      width={car.width}
+                      height={car.height}
+                      unoptimized
+                      fetchPriority="high"
+                      loading="eager"
+                      className="relative h-auto w-full"
+                    />
+                  </picture>
                   <span aria-hidden="true" className="c-hero-sweep" />
                 </div>
               </div>

@@ -18,7 +18,7 @@ loadEnv();
 const apply = process.argv.includes('--apply');
 const { getDb, closeDb } = await import('../src/lib/db/client');
 const { siteConfig } = await import('../src/lib/config');
-const { normalizePhone } = await import('../src/lib/validation/lead');
+const { normalizePhone } = await import('../src/lib/validation/lead-fields');
 
 type Row = { _id: ObjectId; name: string; phone: string; vendorId?: ObjectId };
 

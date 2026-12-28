@@ -120,3 +120,30 @@ test('works in Arabic', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(form.getByLabel('ما رقم هاتفك؟')).toBeFocused();
 });
+
+test('sends the product with an enquiry from a product page', async ({ page }) => {
+  await page.goto('/en/services/apex-gloss-ppf');
+  const form = page.locator('.c-product-enquiry form');
+  await expect(form.getByText('Phantom Apex 8.5 mil PPF')).toBeVisible();
+  await form.getByLabel(NAME).fill('Product Lead');
+  await page.keyboard.press('Enter');
+  await form.getByLabel(PHONE).fill('0501234567');
+  const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/services/'));
+  await form.getByRole('button', { name: 'Get my quote' }).click();
+  expect((await request).postData()).toContain('"service":"apex-gloss-ppf"');
+  await expect(page.locator('.c-step-thanks')).toContainText('about Phantom Apex 8.5 mil PPF');
+});
+
+test('starts afresh on another product', async ({ page }) => {
+  await page.goto('/en/services/apex-gloss-ppf');
+  const form = page.locator('.c-product-enquiry form');
+  await form.getByLabel(NAME).fill('Sara');
+  await page.keyboard.press('Enter');
+  const related = page.locator('.c-product-related-link').first();
+  const name = await related.locator('.c-product-related-name').innerText();
+  await related.click();
+  await page.waitForURL((url) => !url.pathname.endsWith('apex-gloss-ppf'));
+  await page.locator('.c-product-enquiry').scrollIntoViewIfNeeded();
+  await expect(form.getByLabel(NAME)).toHaveValue('');
+  await expect(form.locator('.c-step-product')).toContainText(new RegExp(name, 'i'));
+});
